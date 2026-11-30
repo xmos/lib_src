@@ -313,6 +313,7 @@ pipeline {
                             withVenv {
                                 sh "python generate_mips_usage.py ../../tests/sim_tests ../rst"
                                 sh "python generate_memory_usage.py ../../tests/sim_tests/memory_usage.csv ../rst"
+                                sh "python check_resource_usage_matches.py"
                             }
                         }
                     }

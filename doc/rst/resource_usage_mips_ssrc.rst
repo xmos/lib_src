@@ -147,38 +147,38 @@ measurements. Allow additional headroom for buffering and communication.
      - 21
    * - 48 kHz
      - 10
-     - 2
-     - 12
-     - 6
-     - 22
+     - 1
+     - 11
+     - 5
+     - 21
      - 11
    * - 88.2 kHz
      - 7
-     - 16
+     - 15
      - 2
      - 18
-     - 10
-     - 22
+     - 9
+     - 21
    * - 96 kHz
      - 17
-     - 8
+     - 7
      - 19
-     - 3
-     - 23
-     - 11
+     - 2
+     - 22
+     - 10
    * - 176.4 kHz
      - 16
-     - 27
+     - 26
      - 13
-     - 28
+     - 27
      - 4
-     - 34
+     - 33
    * - 192 kHz
-     - 28
+     - 27
      - 17
-     - 29
-     - 15
-     - 35
-     - 5
+     - 28
+     - 14
+     - 34
+     - 4
 
 .. END GENERATED TABLES
