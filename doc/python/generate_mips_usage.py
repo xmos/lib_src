@@ -5,7 +5,7 @@
 
 The xmosdoc build runs this script using the four XS3 and VX4 ASRC and SSRC
 reports collected by Jenkins in tests/sim_tests. To run it manually, use:
-    python doc/python/generate_resource_usage.py <report-directory> doc/rst
+    python doc/python/generate_mips_usage.py <report-directory> doc/rst
 """
 
 import argparse
@@ -157,7 +157,7 @@ def main():
                 )
                 for architecture in ("xs3a", "vx4b")
             }
-            output = args.output / f"resource_usage_{src_type}.rst"
+            output = args.output / f"resource_usage_mips_{src_type}.rst"
             documents[output] = update_document(output, src_type, reports)
         for output, document in documents.items():
             output.write_text(document, encoding="utf-8")

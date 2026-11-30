@@ -34,3 +34,14 @@ By default, this will create a "_build" folder, containing sub-folders:
 	./expected	simulation output from the models
 	./output	plots and a csv format log file
 	./rst		a single rst file which incorporates all the plots and log file as a table
+
+RESOURCE USAGE DOCUMENTATION
+============================
+
+Local documentation builds use the existing MIPS and XS3 memory tables in
+``doc/rst`` without requiring measurement reports. Jenkins generates fresh
+reports and updates the tables before building the documentation. To update
+them locally after generating the reports, run from the repository root:
+
+	python doc/python/generate_mips_usage.py tests/sim_tests doc/rst
+	python doc/python/generate_memory_usage.py tests/sim_tests/memory_usage.csv doc/rst

@@ -50,6 +50,36 @@ The upsampling functions return the following error codes ::
   If voice quality (65 dB SNR) is required on xcore-200, use ds3_voice or us3_voice.
   If voice quality (75 dB SNR) is required on VPU-equipped XS3 devices, use ff3_96t_ds or ff3_96t_us.
 
+HiFi memory utilisation
+=======================
+
+For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
+
+.. BEGIN GENERATED MEMORY FIXED HIFI
+
+.. list-table:: Incremental XS3 memory usage by API profile (bytes)
+   :header-rows: 1
+   :width: 100%
+   :widths: 40 15 15 15 15
+
+   * - API profile
+     - Code
+     - Stack
+     - Library data
+     - Total
+   * - Fixed-factor-of-3 downsampler
+     - 920
+     - 64
+     - 576
+     - 1560
+   * - Fixed-factor-of-3 upsampler
+     - 908
+     - 64
+     - 580
+     - 1552
+
+.. END GENERATED MEMORY FIXED HIFI
+
 Shared API items
 ================
 
@@ -93,6 +123,32 @@ that are suitable for voice applications. They provide voice quality SNR (around
     These SRC components have been deprecated. For new designs targeting VPU-equipped XS3 devices,
     use the XS3-optimised components, which provide better voice quality and use approximately half
     the MIPS. See `ff3_voice_vpu_hdr`_.
+
+Voice memory utilisation
+========================
+
+For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
+
+.. BEGIN GENERATED MEMORY FIXED VOICE
+
+.. list-table:: Incremental XS3 memory usage by API profile (bytes)
+   :header-rows: 1
+   :width: 100%
+   :widths: 40 15 15 15 15
+
+   * - API profile
+     - Code
+     - Stack
+     - Library data
+     - Total
+   * - Fixed-factor voice API (scalar)
+     - 800
+     - 40
+     - 316
+     - 1156
+
+.. END GENERATED MEMORY FIXED VOICE
+
 ..
   .. doxygenvariable:: src_ff3v_fir_coefs_debug
 
@@ -131,6 +187,32 @@ Teams` v5 specification.
     optimised for the XS3 Vector Processing Unit currently overflow rather than saturate in cases
     where a full scale input causes a perturbation above full scale at the output.
     To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
+
+VPU memory utilisation
+======================
+
+This profile covers the fixed factor of 3 and 3/2 VPU APIs together.
+For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
+
+.. BEGIN GENERATED MEMORY FIXED VPU
+
+.. list-table:: Incremental XS3 memory usage by API profile (bytes)
+   :header-rows: 1
+   :width: 100%
+   :widths: 40 15 15 15 15
+
+   * - API profile
+     - Code
+     - Stack
+     - Library data
+     - Total
+   * - Fixed-factor VPU polyphase API
+     - 1088
+     - 76
+     - 0
+     - 1164
+
+.. END GENERATED MEMORY FIXED VPU
 
 .. _ff3_voice_vpu_hdr:
 
