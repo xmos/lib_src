@@ -176,15 +176,15 @@ described in :ref:`xs3_memory_measurement`.
      - Library data
      - Total
    * - HiFi SSRC (scalar)
-     - 4772
+     - 4756
      - 208
      - 25244
-     - 30224
+     - 30208
    * - HiFi SSRC (VPU)
-     - 4920
+     - 4904
      - 216
      - 25248
-     - 30384
+     - 30368
 
 .. END GENERATED MEMORY SSRC
 
@@ -226,15 +226,15 @@ described in :ref:`xs3_memory_measurement`.
      - Library data
      - Total
    * - HiFi ASRC (scalar)
-     - 5964
+     - 5948
      - 256
      - 22244
-     - 28464
+     - 28448
    * - HiFi ASRC (VPU)
-     - 4676
+     - 4660
      - 272
      - 22244
-     - 27192
+     - 27176
 
 .. END GENERATED MEMORY ASRC
 

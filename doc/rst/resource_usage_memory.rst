@@ -13,6 +13,11 @@ ASRC task uses two channels, one worker thread, four input samples per call and
 a FIFO depth of 50. Rows group related API entry points, such as a converter's
 init/process pair; the FIFO profile includes ASRC timestamp interpolation.
 
+Measurements use the dependency versions declared in ``lib_src/lib_build_info.cmake``.
+Existing sandbox checkouts can override those versions, so check the build's
+``manifest.txt`` and ensure the dependencies are clean and at the declared releases
+when reproducing the tables.
+
 Code is linked program code, stack is the compiler-calculated stack requirement,
 and library data is linked static data and BSS, including library coefficient
 tables. Total is the sum of those three columns. The measurements exclude the
