@@ -3,6 +3,7 @@
 
 import csv
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -332,3 +333,49 @@ def test_generator_rejects_missing_marker_without_writing(tmp_path):
     assert "ASRC TASK table markers" in result.stderr
     for name, original in originals.items():
         assert (docs / name).read_text(encoding="utf-8") == original
+
+
+def test_resource_usage_check_compares_with_commit(tmp_path):
+    scripts = tmp_path / "doc/python"
+    scripts.mkdir(parents=True)
+    checker = scripts / "check_resource_usage_matches.py"
+    shutil.copy(ROOT / "doc/python/check_resource_usage_matches.py", checker)
+    document = tmp_path / "doc/rst/multi_rate_hifi_src.rst"
+    document.parent.mkdir(parents=True)
+    document.write_text("Committed table\n", encoding="utf-8")
+    unrelated = document.parent / "unrelated.rst"
+    unrelated.write_text("Committed text\n", encoding="utf-8")
+
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "doc/rst"], check=True)
+    subprocess.run(
+        ["git", "-C", str(tmp_path), "-c", "user.name=Test",
+         "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
+         "commit", "-qm",
+         "Test baseline\n\nCo-authored-by: Copilot "
+         "<223556219+Copilot@users.noreply.github.com>"],
+        check=True,
+    )
+    command = [sys.executable, str(checker)]
+    unrelated.write_text("Unrelated change\n", encoding="utf-8")
+    assert subprocess.run(command, capture_output=True).returncode == 0
+
+    document.write_text("Updated table\n", encoding="utf-8")
+    subprocess.run(
+        ["git", "-C", str(tmp_path), "add", str(document)], check=True
+    )
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode == 1
+    assert "+Updated table" in result.stdout
+    assert "committed" in result.stderr.lower()
+    assert "MIPS CSV reports can be downloaded" in result.stderr
+    assert "doc/python/README.txt" in result.stderr
+    assert document.read_text(encoding="utf-8") == "Updated table\n"
+
+    document.write_text(
+        "".join(f"Updated row {i}\n" for i in range(40)), encoding="utf-8"
+    )
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode == 1
+    assert len(result.stdout.splitlines()) == 21
+    assert result.stdout.splitlines()[-1].startswith("Diff truncated;")

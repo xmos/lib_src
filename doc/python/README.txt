@@ -45,3 +45,25 @@ them locally after generating the reports, run from the repository root:
 
 	python doc/python/generate_mips_usage.py tests/sim_tests doc/rst
 	python doc/python/generate_memory_usage.py tests/sim_tests/memory_usage.csv doc/rst
+
+The four MIPS CSV reports can also be downloaded from the matching Jenkins
+run's archived artifacts into ``tests/sim_tests`` before running the MIPS
+generator. The memory CSV is stashed by Jenkins but not archived; generate it
+locally with the XS3 memory test.
+
+After collecting all reports, Jenkins regenerates the tables and checks them
+against the committed documentation. Individual measurement runs only produce
+reports; they do not check the tables. The MIPS generator requires all four
+converter and architecture reports. To run the same check locally after
+regenerating the tables, use the command below. On mismatch, it shows the first
+20 diff lines:
+
+	python doc/python/check_resource_usage_matches.py
+
+If the generated tables differ from the committed documentation and the
+changes are expected, review and commit them from the repository root:
+
+	git diff HEAD -- doc/rst
+	git add doc/rst/resource_usage_mips_asrc.rst doc/rst/resource_usage_mips_ssrc.rst doc/rst/multi_rate_hifi_src.rst doc/rst/fixed_ratio_src.rst doc/rst/asynchronous_fifo/asynchronous_fifo.rst doc/rst/asrc_task/asrc_task.rst
+	git diff --cached
+	git commit -m "Update resource usage documentation"
