@@ -301,6 +301,32 @@ The PID constants can be set in two ways:
   is 28,000,000 (for X kHz to X KHz; higher when the input frequency goes
   up, smaller when the output frequency goes up).
 
+Memory utilisation
+==================
+
+The FIFO profile includes ASRC timestamp interpolation. For the XS3
+measurement method, see :ref:`xs3_memory_measurement`.
+
+.. BEGIN GENERATED MEMORY FIFO
+
+.. list-table:: Incremental XS3 memory usage by API profile (bytes)
+   :header-rows: 1
+   :width: 100%
+   :widths: 40 15 15 15 15
+
+   * - API profile
+     - Code
+     - Stack
+     - Library data
+     - Total
+   * - Asynchronous FIFO and timestamp interpolation
+     - 1076
+     - 64
+     - 328
+     - 1468
+
+.. END GENERATED MEMORY FIFO
+
 API
 ===
 

@@ -110,12 +110,14 @@ pipeline {
                                         createVenv(reqFile: "requirements.txt")
                                         withVenv {
                                             dir("sim_tests") {
-                                                sh "pytest -q ../test_resource_usage.py"
+                                                sh "pytest -q ../test_mips_usage.py"
                                                 sh "pytest -n 1 -m prepare --junitxml=pytest_result_prepare.xml" // Build stage
                                                 sh "pytest -v -n auto -m main --junitxml=pytest_result_run.xml" // Run in parallel
                                                 archiveArtifacts artifacts: "mips_report*.csv", allowEmptyArchive: true
                                                 stash name: 'mips_reports_xs3a', includes: 'mips_report_asrc_xs3a.csv,mips_report_ssrc_xs3a.csv'
                                                 archiveArtifacts artifacts: "gprof_results*/*.png", allowEmptyArchive: true
+                                                sh "pytest -q ../test_memory_usage.py"
+                                                stash name: 'memory_usage_xs3a', includes: 'memory_usage.csv'
                                             }
                                         }
                                     }
@@ -303,10 +305,15 @@ pipeline {
                     dir("tests/sim_tests") {
                         unstash 'mips_reports_xs3a'
                         unstash 'mips_reports_vx4b'
+                        unstash 'memory_usage_xs3a'
                     }
                     dir("doc/python") {
                         withTools(params.TOOLS_VERSION_XS) {
                             createVenv(reqFile: "requirements.txt")
+                            withVenv {
+                                sh "python generate_mips_usage.py ../../tests/sim_tests ../rst"
+                                sh "python generate_memory_usage.py ../../tests/sim_tests/memory_usage.csv ../rst"
+                            }
                         }
                     }
 

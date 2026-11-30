@@ -13,7 +13,7 @@ from sim_tests import test_mrhf
 
 SCRIPT = (
     Path(__file__).resolve().parents[1]
-    / "doc/python/generate_resource_usage.py"
+    / "doc/python/generate_mips_usage.py"
 )
 RATES = (44100, 48000, 88200, 96000, 176400, 192000)
 DEVIATIONS = ("0.990099", "1.000000", "1.009999")
@@ -91,7 +91,7 @@ def run_generator(reports, output, source=None):
 
 def copy_documents(directory):
     for src_type in ("asrc", "ssrc"):
-        name = f"resource_usage_{src_type}.rst"
+        name = f"resource_usage_mips_{src_type}.rst"
         source = SCRIPT.parents[1] / "rst" / name
         (directory / name).write_text(source.read_text())
 
@@ -99,7 +99,7 @@ def copy_documents(directory):
 def test_generates_tables_from_correct_reports_and_deviation_maximum(tmp_path):
     write_reports(tmp_path)
     copy_documents(tmp_path)
-    path = tmp_path / "resource_usage_asrc.rst"
+    path = tmp_path / "resource_usage_mips_asrc.rst"
     text = path.read_text().replace(
         "The ASRC uses cascaded",
         "A custom introduction. The ASRC uses cascaded",
@@ -109,7 +109,7 @@ def test_generates_tables_from_correct_reports_and_deviation_maximum(tmp_path):
     assert result.returncode == 0, result.stderr
 
     asrc = path.read_text()
-    ssrc = (tmp_path / "resource_usage_ssrc.rst").read_text()
+    ssrc = (tmp_path / "resource_usage_mips_ssrc.rst").read_text()
     for document in (asrc, ssrc):
         assert document.count(".. list-table::") == 3
         for table in document.split(".. list-table::")[1:]:
@@ -143,7 +143,7 @@ def test_rejects_incomplete_or_invalid_reports(tmp_path, corruption, message):
     write_reports(tmp_path)
     copy_documents(tmp_path)
     originals = {
-        src_type: (tmp_path / f"resource_usage_{src_type}.rst").read_text()
+        src_type: (tmp_path / f"resource_usage_mips_{src_type}.rst").read_text()
         for src_type in ("asrc", "ssrc")
     }
     report = tmp_path / "mips_report_asrc_xs3a.csv"
@@ -160,7 +160,7 @@ def test_rejects_incomplete_or_invalid_reports(tmp_path, corruption, message):
     assert result.returncode != 0
     assert message in result.stderr
     for src_type, original in originals.items():
-        path = tmp_path / f"resource_usage_{src_type}.rst"
+        path = tmp_path / f"resource_usage_mips_{src_type}.rst"
         assert path.read_text() == original
 
 
@@ -175,8 +175,8 @@ def test_rejects_invalid_table_markers_without_modifying_documents(
 ):
     write_reports(tmp_path)
     copy_documents(tmp_path)
-    ssrc = tmp_path / "resource_usage_ssrc.rst"
-    asrc = tmp_path / "resource_usage_asrc.rst"
+    ssrc = tmp_path / "resource_usage_mips_ssrc.rst"
+    asrc = tmp_path / "resource_usage_mips_asrc.rst"
     original_asrc = asrc.read_text()
     ssrc.write_text(markers)
 

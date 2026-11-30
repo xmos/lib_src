@@ -158,7 +158,35 @@ refer to the :ref:`performance-plots` section of this document.
 SSRC resource utilisation
 -------------------------
 
-.. include:: ./resource_usage_ssrc.rst
+.. include:: ./resource_usage_mips_ssrc.rst
+
+The following XS3 memory measurements use the configuration and method
+described in :ref:`xs3_memory_measurement`.
+
+.. BEGIN GENERATED MEMORY SSRC
+
+.. list-table:: Incremental XS3 memory usage by API profile (bytes)
+   :header-rows: 1
+   :width: 100%
+   :widths: 40 15 15 15 15
+
+   * - API profile
+     - Code
+     - Stack
+     - Library data
+     - Total
+   * - HiFi SSRC (scalar)
+     - 4772
+     - 208
+     - 25244
+     - 30224
+   * - HiFi SSRC (VPU)
+     - 4920
+     - 216
+     - 25248
+     - 30384
+
+.. END GENERATED MEMORY SSRC
 
 ASRC performance
 ----------------
@@ -180,7 +208,35 @@ ASRC latency / group delay
 ASRC resource utilisation
 -------------------------
 
-.. include:: ./resource_usage_asrc.rst
+.. include:: ./resource_usage_mips_asrc.rst
+
+The following XS3 memory measurements use the configuration and method
+described in :ref:`xs3_memory_measurement`.
+
+.. BEGIN GENERATED MEMORY ASRC
+
+.. list-table:: Incremental XS3 memory usage by API profile (bytes)
+   :header-rows: 1
+   :width: 100%
+   :widths: 40 15 15 15 15
+
+   * - API profile
+     - Code
+     - Stack
+     - Library data
+     - Total
+   * - HiFi ASRC (scalar)
+     - 5964
+     - 256
+     - 22244
+     - 28464
+   * - HiFi ASRC (VPU)
+     - 4676
+     - 272
+     - 22244
+     - 27192
+
+.. END GENERATED MEMORY ASRC
 
 Implementation detail
 =====================

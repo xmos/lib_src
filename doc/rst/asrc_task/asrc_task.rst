@@ -61,6 +61,32 @@ It is strongly recommended that the system is tested for the desired channel cou
 The low level ASRC processing function call API accepts a minimum input frame size of four whereas most XMOS audio interfaces provide a single sample period frame. The ASRC subsystem integrates a serial to block back to serial conversion to support this. The input side works by stealing cycles from the ASRC using an interrupt and notifies the main ASRC loop using a single channel end when a complete frame of double buffered is available to process. The ASRC output side is handled by the asynchronous FIFO which supports a block `put` with single sample `get` and thus provides de-serialisation intrinsically.
 
 
+Memory utilisation
+==================
+
+The ASRC task profile includes the ASRC and FIFO. For the XS3 measurement
+method, see :ref:`xs3_memory_measurement`.
+
+.. BEGIN GENERATED MEMORY ASRC TASK
+
+.. list-table:: Incremental XS3 memory usage by API profile (bytes)
+   :header-rows: 1
+   :width: 100%
+   :widths: 40 15 15 15 15
+
+   * - API profile
+     - Code
+     - Stack
+     - Library data
+     - Total
+   * - ASRC task API (includes ASRC)
+     - 7936
+     - 4928
+     - 22744
+     - 35608
+
+.. END GENERATED MEMORY ASRC TASK
+
 Latency characterisation
 ========================
 

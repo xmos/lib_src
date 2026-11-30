@@ -10,4 +10,5 @@ lib_src: Sample rate conversion
     fixed_ratio_src
     asynchronous_fifo/asynchronous_fifo
     asrc_task/asrc_task
+    resource_usage_memory
     ../python/_build/rst/allPlots
