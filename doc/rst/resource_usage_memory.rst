@@ -7,7 +7,7 @@ The memory tables in the component sections give the incremental XS3 (xcore.ai) 
 required when each API profile is compiled and linked into a minimal
 application. Memory usage for other architectures will be similar. Values shown are differences
 (additional memory) from a matching baseline application built with XTC Tools 15.3.1, ``-Os`` and target
-``XK-EVK-XU316``. The converter profiles use two channels and four input
+``XK-EVK-XU316``. The multi-rate converter profiles use two channels and four input
 samples per call; the standalone FIFO uses two channels and a depth of 16. The
 ASRC task uses two channels, one worker thread, four input samples per call and
 a FIFO depth of 50. Rows group related API entry points, such as a converter's
