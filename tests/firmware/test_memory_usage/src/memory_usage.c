@@ -16,6 +16,8 @@
 #include "asrc_timestamp_interpolation.h"
 #include "src_low_level.h"
 #include "src_poly.h"
+#include "src_ff3_fir_coefs.h"
+#include "src_rat_fir_coefs.h"
 #include "src_ff3v_fir.h"
 
 /*
@@ -69,8 +71,8 @@ static struct {
 static struct {
     int32_t in3[3], out3[3];
     int32_t coefs24[3][24], state24[3][24];
-    int32_t coefs32[3][32], state32[3][32];
-    int32_t coefs48[2][48], state48[48];
+    int32_t state32[3][32];
+    int32_t state48[48];
 } app;
 #elif MEMORY_USAGE_API == 7
 static struct {
@@ -152,20 +154,19 @@ int main(void)
 #elif MEMORY_USAGE_API == 6
     int32_t *in3 = app.in3, *out3 = app.out3;
     int32_t (*coefs24)[24] = app.coefs24, (*state24)[24] = app.state24;
-    int32_t (*coefs32)[32] = app.coefs32, (*state32)[32] = app.state32;
-    int32_t (*coefs48)[48] = app.coefs48, *state48 = app.state48;
+    int32_t (*state32)[32] = app.state32, *state48 = app.state48;
     push_s32_48t(state48, in3[0]);
     src_ff3_72t_ds(in3, out3, coefs24, state24);
     src_ff3_72t_us(in3, out3, coefs24, state24[0]);
-    src_ff3_96t_ds(in3, out3, coefs32, state32);
-    src_ff3_96t_us(in3, out3, coefs32, state32[0]);
-    src_rat_2_3_96t_ds(in3, out3, coefs48, state48);
-    src_rat_3_2_96t_us(in3, out3, coefs32, state32[0]);
+    src_ff3_96t_ds(in3, out3, src_ff3_fir_coefs, state32);
+    src_ff3_96t_us(in3, out3, src_ff3_fir_coefs, state32[0]);
+    src_rat_2_3_96t_ds(in3, out3, src_rat_fir_ds_coefs, state48);
+    src_rat_3_2_96t_us(in3, out3, src_rat_fir_us_coefs, state32[0]);
     return (int)(conv_s32_24t(state24[0], coefs24[0])
                  + fir_s32_24t(state24[0], coefs24[0], in3[0])
-                 + conv_s32_32t(state32[0], coefs32[0])
-                 + fir_s32_32t(state32[0], coefs32[0], in3[0])
-                 + fir_s32_48t(state48, coefs48[0], in3[0]));
+                 + conv_s32_32t(state32[0], src_ff3_fir_coefs[0])
+                 + fir_s32_32t(state32[0], src_ff3_fir_coefs[0], in3[0])
+                 + fir_s32_48t(state48, src_rat_fir_ds_coefs[0], in3[0]));
 #elif MEMORY_USAGE_API == 7
     int32_t *samples = app.samples;
     asynchronous_fifo_t *fifo = (asynchronous_fifo_t *)app.storage;
