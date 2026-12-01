@@ -279,7 +279,7 @@ done_odd:
   retsp stack_size
 
 .atmp_odd:
-	.size	src_ff3_fir_inner_loop_asm_odd, .atmp-src_ff3_fir_inner_loop_asm_odd
+	.size	src_ff3_fir_inner_loop_asm_odd, .atmp_odd-src_ff3_fir_inner_loop_asm_odd
 	.align	8
 	.cc_bottom src_ff3_fir_inner_loop_asm_odd.function
 
