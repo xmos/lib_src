@@ -12,6 +12,9 @@ UNRELEASED
   * CHANGED: Renamed src_mrhf_adfir_inner_loop_asm_xs3.S to
     src_mrhf_inner_loops_asm_xs3.S (contains all four VPU inner loops)
   * ADDED: Documentation note about managing input signal levels to avoid clipping
+  * ADDED: Examples for SSRC and FF3 Hifi APIs
+  * ADDED: Documentation for memory usage of all APIs
+  * FIXED: ASRC/SSRC stack multipliers allocating too much memory
   * REMOVED: Support for legacy cmake build system
 
 2.7.1
