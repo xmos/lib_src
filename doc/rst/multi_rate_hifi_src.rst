@@ -157,6 +157,54 @@ The performance of the SSRC library is as follows:
 To see frequency plots illustrating the noise floor with respect to a sample rate converted tone
 refer to the :ref:`performance-plots` section of this document.
 
+.. _vpu_vs_scalar:
+
+VPU optimised and scalar implementations
+----------------------------------------
+
+On xcore.ai (XS3 architecture) and xcore-400 (VX4 architecture) the SSRC and ASRC use VPU optimised
+inner loops by default. This provides a significant speedup over the scalar implementation, greatly
+reducing the MIPS required (see :ref:`ssrc_resource_utilisation` and :ref:`asrc_resource_utilisation`
+for the measured scalar and VPU figures), while having no meaningful effect on audio quality.
+
+The VPU code accumulates and rounds intermediate results in a different order from the scalar
+implementation, so its output differs from the scalar output (and from the reference models) by a
+few least-significant bits of a 32-bit sample. In practice:
+
+ * The noise added by the VPU rounding is 160 dB or more below the signal, which is well below the
+   noise floor of the SRC itself (see the figures above). It does not change the THD+N or SNR
+   specification quoted for either converter.
+ * Measured with the same FFT analysis, the SNR of a 1 kHz tone converted by the VPU and scalar
+   builds is identical to within 0.1 dB.
+ * The output is not bit-exact with the scalar output or the reference models. If bit-exact
+   behaviour against the reference model is required, or the VPU is not available, the VPU code can
+   be disabled as described below.
+
+The :ref:`performance-plots` are generated from the reference models and so do not include the VPU
+rounding, which is far below the plotted noise floor.
+
+Some detail about how this is verified: the regression tests run the VPU and scalar builds of the
+SSRC and ASRC over every supported sample rate combination (and ASRC ratio deviation), and compare
+each with the reference model output. The VPU builds are compared using an absolute sample
+difference threshold of 34 rather than for bit-exactness; the largest difference seen across all
+tests is 33, just over 5 bits. Representative 1 kHz measurements of VPU against scalar output give a
+maximum sample difference of 10 for the SSRC and 30 for the ASRC, with an RMS difference of -170 dB
+and -162 dB relative to the signal respectively.
+
+Disabling the VPU
+~~~~~~~~~~~~~~~~~
+
+To use the scalar implementation, define ``SRC_USE_VPU=0`` when building the library and
+application, at the cost of a significantly higher MIPS requirement (see the resource usage tables
+referenced above). For example, in an application's ``CMakeLists.txt``:
+
+.. code-block:: cmake
+
+    set(APP_COMPILER_FLAGS -DSRC_USE_VPU=0)
+
+or add ``-DSRC_USE_VPU=0`` to the compiler flags of an ``xcommon`` application.
+
+.. _ssrc_resource_utilisation:
 
 SSRC resource utilisation
 -------------------------
@@ -207,6 +255,8 @@ ASRC latency / group delay
 --------------------------
 
 .. include:: ./latency_asrc.rst
+
+.. _asrc_resource_utilisation:
 
 ASRC resource utilisation
 -------------------------
