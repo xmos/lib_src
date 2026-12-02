@@ -36,6 +36,12 @@
     // General defines
     // ---------------
 
+    // Internal to lib_src, not part of the API. Largest number of samples that one input sample can
+    // expand to at the intermediate stage boundaries of the SSRC/ASRC filter chain. The worst case is
+    // a 2x interpolator followed by a 2x interpolator (e.g. 44.1kHz to 176.4kHz). The inter-stage buffer
+    // therefore needs this many samples per input sample and per channel processed by the instance.
+    #define        SRC_MRHF_MAX_INTERSTAGE_EXPANSION    4
+
 
     // Parameter values
     // ----------------

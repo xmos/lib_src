@@ -102,7 +102,7 @@ int					iFirDSCoefs[FILTER_DEFS_FIR_DS_N_TAPS]	 = {
 // ADFIR filters descriptor
 ADFIRDescriptor_t		sADFirDescriptor = 
 {
-	FILTER_DEFS_ADFIR_PHASE_N_TAPS,		FILTER_DEFS_ADFIR_N_PHASES + 2,		iADFirCoefs
+	FILTER_DEFS_ADFIR_PHASE_N_TAPS,		FILTER_DEFS_ADFIR_N_PHASES + 2,		(int*)iADFirCoefs
 };
 
 // ADFIR filter coefficients

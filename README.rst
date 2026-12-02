@@ -86,8 +86,6 @@ Required libraries (dependencies)
 Related application notes
 *************************
 
-The following application notes use or discuss this library:
-
 * `AN02003: SPDIF/ADAT/I2S Receive to I2S Slave Bridge with ASRC <https://www.xmos.com/file/an02003>`_
 * `AN02034: Making a sample rate converter for xcore <https://www.xmos.com/file/an02034-making-your-own-sample-rate-converter-on-xcore/>`_
 

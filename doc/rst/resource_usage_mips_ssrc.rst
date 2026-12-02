@@ -46,7 +46,7 @@ measurements. Allow additional headroom for buffering and communication.
      - 33
      - 54
    * - 96 kHz
-     - 49
+     - 50
      - 21
      - 53
      - 3

@@ -431,7 +431,7 @@ int unit_test_asrc(int test_case) {
     }
 
     asrc_state_t sASRCState[SRC_CHANNELS_PER_INSTANCE];                                   // ASRC state machine state
-    int iASRCStack[SRC_CHANNELS_PER_INSTANCE][ASRC_STACK_LENGTH_MULT * SRC_N_IN_SAMPLES * 100]; // Buffer between filter stages
+    int iASRCStack[SRC_CHANNELS_PER_INSTANCE][ASRC_STACK_LENGTH_MULT * SRC_N_IN_SAMPLES]; // Buffer between filter stages
     asrc_ctrl_t sASRCCtrl[SRC_CHANNELS_PER_INSTANCE];                                     // Control structure
     asrc_adfir_coefs_t asrc_adfir_coefs;                                                  // Adaptive filter coefficients
 
@@ -785,7 +785,8 @@ int unit_test_asrc_stereo(int test_case) {
     }
 
     asrc_state_t sASRCState[LOCAL_SRC_CHANNELS_PER_INSTANCE];                                   // ASRC state machine state
-    int iASRCStack[LOCAL_SRC_CHANNELS_PER_INSTANCE][ASRC_STACK_LENGTH_MULT * SRC_N_IN_SAMPLES * 100]; // Buffer between filter stages
+    // ASRC_STACK_LENGTH_MULT is sized for ASRC_N_CHANNELS channels per instance, this instance has LOCAL_SRC_CHANNELS_PER_INSTANCE
+    int iASRCStack[LOCAL_SRC_CHANNELS_PER_INSTANCE][(ASRC_STACK_LENGTH_MULT / ASRC_N_CHANNELS) * LOCAL_SRC_CHANNELS_PER_INSTANCE * SRC_N_IN_SAMPLES]; // Buffer between filter stages
     asrc_ctrl_t sASRCCtrl[LOCAL_SRC_CHANNELS_PER_INSTANCE];                                     // Control structure
     asrc_adfir_coefs_t asrc_adfir_coefs;                                                  // Adaptive filter coefficients
 

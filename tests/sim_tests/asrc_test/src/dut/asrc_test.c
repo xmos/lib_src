@@ -183,7 +183,7 @@ int main(int argc, char *argv[])
         } else if (strcmp(argv[index], "-e") == 0 && index + 1 < argc) {
             ratio_deviation = atof(argv[++index]);
         } else {
-            printf("Usage: -i input0 input1 -o output0 output1 -f input_rate -g output_rate -n samples -e deviation\n");
+            printf("Usage: -i input0..inputN -o output0..outputN -f input_rate -g output_rate -n samples -e deviation\n");
             return 1;
         }
     }
