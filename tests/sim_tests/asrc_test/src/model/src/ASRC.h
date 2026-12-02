@@ -33,7 +33,7 @@
 
 // General defines
 // ---------------
-#define ASRC_MAX_N_CHANNELS 1 // Max Number of channels processed by ASRC instance
+#define ASRC_MAX_N_CHANNELS 2 // Max number of channels processed by one ASRC instance. Must be >= num_channels_per_asrc_instance (MAX_ASRC_N_IO_CHANNELS in ASRC_wrapper.h)
 
 #define ASRC_STACK_LENGTH_MULT (ASRC_MAX_N_CHANNELS * 4)		   // Multiplier for stack length (stack length = this value x the number of input samples to process)
 #define ASRC_ADFIR_COEFS_LENGTH FILTER_DEFS_ADFIR_PHASE_N_TAPS // Length of AD FIR coefficients buffer

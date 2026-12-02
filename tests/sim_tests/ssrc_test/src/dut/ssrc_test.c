@@ -12,7 +12,10 @@
 
 #include "src.h"
 
+// Channels processed by the single SSRC instance. Overridden by the multi-channel build configs
+#ifndef SSRC_N_CHANNELS
 #define SSRC_N_CHANNELS 2
+#endif
 #define SSRC_N_IN_SAMPLES 4
 #define SSRC_N_OUT_IN_RATIO_MAX 5
 #define SSRC_STOP UINT32_MAX
@@ -170,16 +173,20 @@ int main(int argc, char *argv[])
         } else if (strcmp(argv[index], "-n") == 0 && index + 1 < argc) {
             total_samples = atoi(argv[++index]);
         } else {
-            printf("Usage: -i input0 input1 -o output0 output1 -f input_rate -g output_rate -n samples\n");
+            printf("Usage: -i input0..inputN -o output0..outputN -f input_rate -g output_rate -n samples\n");
             return 1;
         }
     }
 
-    if (input_rate < 0 || output_rate < 0 || total_samples < 0 ||
-        input_files[0] == NULL || input_files[1] == NULL ||
-        output_files[0] == NULL || output_files[1] == NULL) {
+    if (input_rate < 0 || output_rate < 0 || total_samples < 0) {
         printf("ERROR: invalid or missing arguments\n");
         return 1;
+    }
+    for (unsigned channel_index = 0; channel_index < SSRC_N_CHANNELS; channel_index++) {
+        if (input_files[channel_index] == NULL || output_files[channel_index] == NULL) {
+            printf("ERROR: invalid or missing arguments\n");
+            return 1;
+        }
     }
 
     channel_t ssrc_chan = chan_alloc();

@@ -53,8 +53,8 @@
 #define     SRC_MAX_NUM_SAMPS_OUT               (SRC_N_OUT_IN_RATIO_MAX * SRC_N_IN_SAMPLES)
 
 // These must be defined for lib_src
-#define     ASRC_N_IN_SAMPLES                   (SRC_N_IN_SAMPLES)                  // Used by SRC_STACK_LENGTH_MULT in src_mrhf_asrc.h
-#define     ASRC_N_CHANNELS                     (SRC_MAX_SRC_CHANNELS_PER_INSTANCE) // Used by SRC_STACK_LENGTH_MULT in src_mrhf_asrc.h
+#define     ASRC_N_IN_SAMPLES                   (SRC_N_IN_SAMPLES)                  // Used by ASRC_STACK_LENGTH_MULT in src_mrhf_asrc.h
+#define     ASRC_N_CHANNELS                     (SRC_MAX_SRC_CHANNELS_PER_INSTANCE) // Channels per instance. Used by ASRC_STACK_LENGTH_MULT in src_mrhf_asrc.h
 
 // Compatibility for XC and C
 #ifdef __XC__

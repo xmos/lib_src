@@ -31,7 +31,7 @@
 
     // General defines
     // ---------------
-    #define        SSRC_STACK_LENGTH_MULT                (SSRC_N_CHANNELS * SSRC_N_IN_SAMPLES)    // Multiplier for stack length (stack length = this value x the number of input samples to process)
+    #define        SSRC_STACK_LENGTH_MULT                (SSRC_N_CHANNELS * SRC_MRHF_MAX_INTERSTAGE_EXPANSION)    // Multiplier for stack length (stack length = this value x the number of input samples to process). SSRC_N_CHANNELS is the number of channels per instance
 
 
     // Parameter values

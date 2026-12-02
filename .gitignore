@@ -39,7 +39,6 @@
 *.gtkw
 **/CMakeFiles/*
 **/.vscode/*
-AGENTS.md
 
 # XMOS binaries
 *.xe
@@ -60,4 +59,3 @@ tests/sim_tests/gprof_results_*
 # Built documentation
 doc/_build/pdf/*.pdf
 **/doc/pdf/*.pdf
-AGENTS.md

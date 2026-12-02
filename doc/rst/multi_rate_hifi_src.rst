@@ -50,9 +50,12 @@ coefficients need be declared because these are shared amongst channels within t
 
 .. note:: ``lib_src`` expects ``SSRC_N_CHANNELS``/``ASRC_N_CHANNELS`` and
    ``SSRC_N_IN_SAMPLES``/``ASRC_N_IN_SAMPLES`` to be defined by the user. It will define
-   ``SSRC_STACK_LENGTH_MULT``/``ASRC_STACK_LENGTH_MULT`` based on these values.
-   ``SSRC_N_CHANNELS``/``ASRC_N_CHANNELS`` values are expected to match the ``n_in_samples``
-   parameter to the initialisation functions.
+   ``SSRC_STACK_LENGTH_MULT``/``ASRC_STACK_LENGTH_MULT`` based on the channel count (four inter-stage
+   samples per input sample per channel, the worst case for the filter chain).
+   ``SSRC_N_CHANNELS``/``ASRC_N_CHANNELS`` is the number of channels processed by one instance (not the
+   total across all instances) and ``SSRC_N_IN_SAMPLES``/``ASRC_N_IN_SAMPLES`` must match the ``n_in_samples``
+   parameter to the initialisation functions. Each channel of an instance needs its own stack buffer of
+   ``STACK_LENGTH_MULT * N_IN_SAMPLES`` words, as shown above.
 
 There is an initialisation call which sets up the variables within the structures associated with the SRC instance and clears the inter-stage buffers.
 Initialisation ensures the correct selection, ordering and configuration of the filtering stages, be they decimators, interpolators or pass-through blocks.
