@@ -44,6 +44,9 @@ void dsp_slave(chanend_t channel)
 {
     asrc_state_t state[ASRC_N_CHANNELS];
     int stack[ASRC_N_CHANNELS][ASRC_STACK_LENGTH_MULT * ASRC_N_IN_SAMPLES];
+    // Each channel's inter-stage buffer holds 4 samples per input sample for every channel in the instance
+    _Static_assert(sizeof(stack[0]) / sizeof(stack[0][0]) == 4 * ASRC_N_CHANNELS * ASRC_N_IN_SAMPLES,
+                   "ASRC stack row must be 4 * channels_per_instance * n_in_samples words");
     asrc_ctrl_t ctrl[ASRC_N_CHANNELS];
     asrc_adfir_coefs_t adfir_coefs;
     int input[ASRC_N_IN_SAMPLES * ASRC_N_CHANNELS];

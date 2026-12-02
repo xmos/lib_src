@@ -19,9 +19,9 @@ if(NOT BUILD_NATIVE)
     
     set(APP_COMPILER_FLAGS_scalar ${SSRC_COMPILER_FLAGS_COMMON} -DSRC_USE_VPU=0)
     set(APP_COMPILER_FLAGS_vpu ${SSRC_COMPILER_FLAGS_COMMON} -DSRC_USE_VPU=1)
-    # Eight channels in one instance, to exercise the per-instance stack sizing
-    set(APP_COMPILER_FLAGS_scalar_8ch ${SSRC_COMPILER_FLAGS_COMMON} -DSRC_USE_VPU=0 -DSSRC_N_CHANNELS=8)
-    set(APP_COMPILER_FLAGS_vpu_8ch ${SSRC_COMPILER_FLAGS_COMMON} -DSRC_USE_VPU=1 -DSSRC_N_CHANNELS=8)
+    # Eight channels in one instance with a block size of 8, to exercise the per-instance stack sizing
+    set(APP_COMPILER_FLAGS_scalar_8ch ${SSRC_COMPILER_FLAGS_COMMON} -DSRC_USE_VPU=0 -DSSRC_N_CHANNELS=8 -DSSRC_N_IN_SAMPLES=8)
+    set(APP_COMPILER_FLAGS_vpu_8ch ${SSRC_COMPILER_FLAGS_COMMON} -DSRC_USE_VPU=1 -DSSRC_N_CHANNELS=8 -DSSRC_N_IN_SAMPLES=8)
 
     include(${CMAKE_CURRENT_LIST_DIR}/../../../examples/deps.cmake)
 
