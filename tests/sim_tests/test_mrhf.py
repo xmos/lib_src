@@ -77,7 +77,7 @@ def test_asrc(sr_in, sr_out, fs_deviation, profile, compare_mode, request):
 @pytest.mark.main
 @pytest.mark.parametrize("profile,compare_mode", [("scalar_8ch", None), ("vpu_8ch", "abs_diff")])
 def test_ssrc_8ch(profile, compare_mode):
-    """ Eight channels in a single SSRC instance at one rate pair, to check the inter-stage stack is large enough.
+    """ Eight channels and a block size of 8 in a single SSRC instance at one rate pair, to check the inter-stage stack is large enough.
         Rate coverage is provided by the two channel test. """
     xe = Path(__file__).parent / "ssrc_test" / "bin" / profile / f"ssrc_test_{profile}.xe"
     run_dut(xe, 44100, 192000, "ssrc", NUM_SAMPLES_TO_PROCESS, compare_mode=compare_mode, profile=profile, num_channels=8)

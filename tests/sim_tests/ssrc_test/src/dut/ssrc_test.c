@@ -16,7 +16,11 @@
 #ifndef SSRC_N_CHANNELS
 #define SSRC_N_CHANNELS 2
 #endif
+// Block size. Overridden by the multi-channel build configs, as the stack size only differs from the old
+// (SSRC_N_CHANNELS * SSRC_N_IN_SAMPLES * SSRC_N_IN_SAMPLES) formula when this is not 4
+#ifndef SSRC_N_IN_SAMPLES
 #define SSRC_N_IN_SAMPLES 4
+#endif
 #define SSRC_N_OUT_IN_RATIO_MAX 5
 #define SSRC_STOP UINT32_MAX
 
@@ -44,6 +48,9 @@ void dsp_slave(chanend_t channel)
 {
     ssrc_state_t state[SSRC_N_CHANNELS];
     int stack[SSRC_N_CHANNELS][SSRC_STACK_LENGTH_MULT * SSRC_N_IN_SAMPLES];
+    // Each channel's inter-stage buffer holds 4 samples per input sample for every channel in the instance
+    _Static_assert(sizeof(stack[0]) / sizeof(stack[0][0]) == 4 * SSRC_N_CHANNELS * SSRC_N_IN_SAMPLES,
+                   "SSRC stack row must be 4 * channels_per_instance * n_in_samples words");
     ssrc_ctrl_t ctrl[SSRC_N_CHANNELS];
     int input[SSRC_N_IN_SAMPLES * SSRC_N_CHANNELS];
     int output[SSRC_N_IN_SAMPLES * SSRC_N_OUT_IN_RATIO_MAX * SSRC_N_CHANNELS] = {0};
