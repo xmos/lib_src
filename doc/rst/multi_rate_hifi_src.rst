@@ -180,8 +180,8 @@ few least-significant bits of a 32-bit sample. In practice:
    behaviour against the reference model is required, or the VPU is not available, the VPU code can
    be disabled as described below.
 
-The :ref:`performance-plots` are generated from the reference models and so do not include the VPU
-rounding, which is far below the plotted noise floor.
+The :ref:`performance-plots` include reference-model results and ASRC DUT results.
+The reference-model results exclude VPU rounding; the default XS3 ASRC DUT results include it.
 
 Some detail about how this is verified: the regression tests run the VPU and scalar builds of the
 SSRC and ASRC over every supported sample rate combination (and ASRC ratio deviation), and compare
