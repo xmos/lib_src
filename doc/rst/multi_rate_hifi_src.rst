@@ -171,22 +171,31 @@ few least-significant bits of a 32-bit sample. In practice:
  * The noise added by the VPU rounding is 160 dB or more below the signal, which is well below the
    noise floor of the SRC itself (see the figures above). It does not change the THD+N or SNR
    specification quoted for either converter.
- * Measured with the same FFT analysis, the SNR of a 1 kHz tone converted by the VPU and scalar
-   builds is identical to within 0.1 dB.
+ * Measured with the same FFT analysis at rate combinations spanning the supported range
+   (including 44.1 kHz to 48 kHz, 48 kHz to 192 kHz and 192 kHz to 44.1 kHz conversions), the SNR
+   of a 1 kHz tone converted by the VPU and scalar builds is identical to within 0.1 dB.
  * The output is not bit-exact with the scalar output or the reference models. If bit-exact
    behaviour against the reference model is required, or the VPU is not available, the VPU code can
    be disabled as described below.
 
-The :ref:`performance-plots` include reference-model results and ASRC DUT results.
-The reference-model results exclude VPU rounding; the default XS3 ASRC DUT results include it.
+The :ref:`performance-plots` include reference-model results and ASRC DUT results. The
+reference-model results exclude VPU rounding; the ASRC DUT results are produced by the default,
+VPU enabled, xcore.ai build and so include it. The DUT is run over every supported combination of
+input and output sample rates between 44.1 kHz and 192 kHz, at the nominal rate and at +/-100 PPM
+rate deviation, so the SNR figures annotated on those plots characterise the VPU implementation
+directly across the full set of rate ratios. They supersede characterisation published for
+earlier versions of the library.
 
 Some detail about how this is verified: the regression tests run the VPU and scalar builds of the
 SSRC and ASRC over every supported sample rate combination (and ASRC ratio deviation), and compare
 each with the reference model output. The VPU builds are compared using an absolute sample
-difference threshold of 34 rather than for bit-exactness; the largest difference seen across all
-tests is 33, just over 5 bits. Representative 1 kHz measurements of VPU against scalar output give a
-maximum sample difference of 10 for the SSRC and 30 for the ASRC, with an RMS difference of -170 dB
-and -162 dB relative to the signal respectively.
+difference threshold of 34 (out of a full-scale ``INT32_MAX``) rather than for bit-exactness; the
+largest difference seen across all tests is 33, just over 5 bits. Representative 1 kHz
+measurements of VPU against scalar output
+(SSRC at 44.1 kHz to 48 kHz, 48 kHz to 44.1 kHz, 96 kHz to 192 kHz and 192 kHz to 96 kHz; ASRC at
+44.1 kHz to 48 kHz, 48 kHz to 192 kHz and 192 kHz to 44.1 kHz) give a maximum sample difference of
+10 for the SSRC and 30 for the ASRC, with an RMS difference of -170 dB and -162 dB relative to the
+signal respectively.
 
 Disabling the VPU
 ~~~~~~~~~~~~~~~~~
