@@ -16,6 +16,8 @@
 #ifndef _FIRDS3_H_
 #define _FIRDS3_H_
 
+#include "src_coefs_level.h"
+
 	// ===========================================================================
 	//
 	// Defines
@@ -38,7 +40,11 @@
 	//#define		FIRDS3_COEFS_FILE						"FilterData/firds3_b_126.dat"
 
 	#define		FIRDS3_N_COEFS							144						// Number of coefficients must be a multiple of 6
+#if SRC_COEFS_ABSOLUTE_LEVEL
 	#define		FIRDS3_COEFS_FILE						"FilterData/firds3_b_144.dat"
+#else
+	#define		FIRDS3_COEFS_FILE						"FilterData/firds3_b_144_hr.dat"
+#endif
 
 
 

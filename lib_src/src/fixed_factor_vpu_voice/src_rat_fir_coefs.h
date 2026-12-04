@@ -6,7 +6,7 @@
 /*********************************/
 
 // Use src_rat_fir_gen.py script to regenare this file
-// python src_rat_fir_gen.py -gc True -nt 96
+// python src_rat_fir_gen.py -o <outpath> -gc -nt 96
 
 #ifndef _SRC_RAT_COEFS_H_
 #define _SRC_RAT_COEFS_H_

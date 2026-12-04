@@ -7,19 +7,28 @@
 //
 
 #include "src_ff3v_fir.h"
+#include "src_coefs_level.h"
 #include <stdint.h>
 
 /** Used for FIR compensation for decimation*/
 const unsigned src_ff3v_fir_comp_q_ds = 29;
 
+/** Used for FIR compensation for upsampling*/
+const unsigned src_ff3v_fir_comp_q_us = 27;
+
+#if SRC_COEFS_ABSOLUTE_LEVEL
 /** Used for FIR compensation for decimation*/
 const int32_t src_ff3v_fir_comp_ds = 1112549167;
 
 /** Used for FIR compensation for upsampling*/
-const unsigned src_ff3v_fir_comp_q_us = 27;
-
-/** Used for FIR compensation for upsampling*/
 const int32_t src_ff3v_fir_comp_us = 834411870;
+#else
+/** Used for FIR compensation for decimation, including the headroom gain */
+const int32_t src_ff3v_fir_comp_ds = 778608629;
+
+/** Used for FIR compensation for upsampling, including the headroom gain */
+const int32_t src_ff3v_fir_comp_us = 583956469;
+#endif
 
 /** Used for self testing src_ds3_voice and src_us3_voice functionality */
 int32_t src_ff3v_fir_coefs_debug[SRC_FF3V_FIR_NUM_PHASES * SRC_FF3V_FIR_TAPS_PER_PHASE] = {

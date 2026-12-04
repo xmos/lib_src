@@ -21,6 +21,7 @@ foreach(arch ${ARCH})
                                     -g
                                     -report
                                     -mno-dual-issue
+                                    -DSRC_COEFS_ABSOLUTE_LEVEL=1
     )
     XMOS_REGISTER_APP()
     unset(APP_COMPILER_FLAGS_${arch})
