@@ -514,6 +514,8 @@ All source files for the SSRC and ASRC are located within the ``multirate_hifi``
 
    This directory contains the pre-computed coefficients for all of the fixed FIR filters. The numbers are stored as signed Q1.31 format and are directly included in the source of FilterDefs.c. Both the .dat files used by the C compiler and the .sfp design source files originally created with the ScopeFIR tool are included.
 
+   The ``_hr.dat`` files are the default headroom coefficients (see :ref:`src_output_level`), generated from the absolute-level ``.dat`` files by ``python -m lib_src.headroom``. Only the first filter stage of each conversion uses them, so the attenuation is applied once; a BL filter that follows the DS stage uses the absolute-level coefficients.
+
 
  * src_mrhf_fir_inner_loop_asm.S / src_mrhf_fir_inner_loop_asm.h
 

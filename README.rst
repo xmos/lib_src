@@ -53,14 +53,15 @@ Features
 Known issues
 ************
 
-* Synchronous fixed factor of 3 and 3/2 downsample and oversample functions for voice applications
-    optimised for the XS3 Vector Processing Unit currently overflow rather than saturate in cases
-    where a full scale input causes a perturbation above full scale at the output.
-    To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
+* By default each conversion attenuates the signal by 3.1 dB (``SRC_COEFS_HEADROOM_DB``) so that
+    full-scale sinusoidal inputs with intersample peaks do not saturate, or overflow in the XS3 VPU
+    voice functions. Define ``SRC_COEFS_ABSOLUTE_LEVEL=1`` to keep the output level equal to the input
+    level; full-scale inputs with intersample peaks then saturate in the ASRC, SSRC and fixed factor of 3
+    functions, and overflow rather than saturate in the XS3 VPU voice functions.
 
 *  Inputting non-sinusoidal 0 dB FS signals into filters with saturation support (eg. ASRC and SSRC)
-    can potentially cause clipping in the filter banks due to the `Gibbs phenomenon <https://en.wikipedia.org/wiki/Gibbs_phenomenon>`_.
-    The required headroom depends on the waveform and conversion ratio; -1 dB FS does not prevent clipping in all cases.
+    can potentially cause clipping in the filter banks due to the `Gibbs phenomenon <https://en.wikipedia.org/wiki/Gibbs_phenomenon>`_,
+    including with the default 3.1 dB of headroom.
     Validate peak levels with the intended signals and apply enough input attenuation to keep all filter stages below full scale.
 
 ****************

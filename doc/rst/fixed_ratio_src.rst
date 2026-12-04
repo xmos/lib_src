@@ -184,9 +184,11 @@ Teams` v5 specification.
 
 .. warning::
     Synchronous fixed factor of 3 and 3/2 downsample and oversample functions for voice applications
-    optimised for the XS3 Vector Processing Unit currently overflow rather than saturate in cases
+    optimised for the XS3 Vector Processing Unit overflow rather than saturate in cases
     where a full scale input causes a perturbation above full scale at the output.
-    To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
+    The default coefficients attenuate by 3.1 dB so that full-scale sinusoidal inputs do not overflow.
+    With ``SRC_COEFS_ABSOLUTE_LEVEL=1`` (see :ref:`src_output_level`), ensure that the input amplitude
+    is always 3.5 dB below full scale.
 
 VPU memory utilisation
 ======================

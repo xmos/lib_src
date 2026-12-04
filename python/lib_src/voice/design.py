@@ -10,6 +10,8 @@ the C implementations index their coefficient arrays.
 import numpy as np
 from scipy import signal
 
+from ..headroom import HEADROOM_DB, HEADROOM_GAIN  # noqa: F401 (re-exported)
+
 FF3_FS = 48000
 FF3_NUM_PHASES = 3
 FF3_TAPS_PER_PHASE = 32
@@ -122,13 +124,14 @@ def rat_coefs_q30(taps, num_phases):
     return to_fixed(polyphase(taps, num_phases), 30)
 
 
-def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES):
+def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES, gain=1.0):
     """
     Coefficients and output compensation for the deprecated ff3v functions.
 
     The taps are normalised by sum(|taps|) so the accumulator can never exceed
     full scale. The output is then scaled back up by ``comp_*`` and shifted
-    right by ``comp_q_*`` with saturation.
+    right by ``comp_q_*`` with saturation. ``gain`` scales the compensation,
+    e.g. ``HEADROOM_GAIN`` for the default coefficient set.
 
     Returns a dict with ``coefs_debug`` (flat Q31), ``coefs``
     (``[num_phases][taps_per_phase]`` Q31, reversed phase order) and the
@@ -148,7 +151,7 @@ def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES):
         "coefs_debug": q31(scaled),
         "coefs": q31(polyphase(scaled, num_phases, reverse=True)),
         "comp_q_ds": q_ds,
-        "comp_ds": int(((2**q_ds) - 1) * pass_band_atten),
+        "comp_ds": int(((2**q_ds) - 1) * pass_band_atten * gain),
         "comp_q_us": q_us,
-        "comp_us": int(((2**q_us) - 1) * pass_band_atten * upsampling_atten),
+        "comp_us": int(((2**q_us) - 1) * pass_band_atten * upsampling_atten * gain),
     }

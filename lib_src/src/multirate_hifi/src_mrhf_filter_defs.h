@@ -12,6 +12,7 @@
 #define _SRC_MRHF_FILTER_DEFS_H_
 
 #include "use_vpu.h"
+#include "src_coefs_level.h"
 
     // ===========================================================================
     //
@@ -33,7 +34,10 @@
     #define        FILTER_DEFS_SSRC_FIR_UP192176_ID            8            // ID of UP192176 FIR filter
     #define        FILTER_DEFS_SSRC_FIR_DS_ID                9            // ID of DS FIR filter
     #define        FILTER_DEFS_SSRC_FIR_OS_ID                10            // ID of OS FIR filter
-    #define        FILTER_DEFS_SSRC_FIR_NONE_ID                11            // ID of disabled FIR filter
+    #define        FILTER_DEFS_SSRC_FIR_BL_F2_ID             11            // ID of BL FIR filter used after DS (unity gain)
+    #define        FILTER_DEFS_SSRC_FIR_BL9644_F2_ID         12            // ID of BL9644 FIR filter used after DS (unity gain)
+    #define        FILTER_DEFS_SSRC_FIR_BL8848_F2_ID         13            // ID of BL8848 FIR filter used after DS (unity gain)
+    #define        FILTER_DEFS_SSRC_FIR_NONE_ID                14            // ID of disabled FIR filter
 
     // ASRC FIR filters IDs
     #define        FILTER_DEFS_ASRC_FIR_BL_ID                0            // ID of BL FIR filter
@@ -47,7 +51,10 @@
     #define        FILTER_DEFS_ASRC_FIR_UPF_ID                8            // ID of UPF FIR filter
     #define        FILTER_DEFS_ASRC_FIR_UP192176_ID            9            // ID of UP192176 FIR filter
     #define        FILTER_DEFS_ASRC_FIR_DS_ID                10            // ID of DS FIR filter
-    #define        FILTER_DEFS_ASRC_FIR_NONE_ID                11            // ID of disabled FIR filter
+    #define        FILTER_DEFS_ASRC_FIR_BL_F2_ID             11            // ID of BL FIR filter used after DS (unity gain)
+    #define        FILTER_DEFS_ASRC_FIR_BL9644_F2_ID         12            // ID of BL9644 FIR filter used after DS (unity gain)
+    #define        FILTER_DEFS_ASRC_FIR_BL8848_F2_ID         13            // ID of BL8848 FIR filter used after DS (unity gain)
+    #define        FILTER_DEFS_ASRC_FIR_NONE_ID                14            // ID of disabled FIR filter
 
 
     #define        FILTER_DEFS_SSRC_N_FIR_ID                  (FILTER_DEFS_SSRC_FIR_NONE_ID + 1)        // Number of FIR IDs corresponding to real FIRs
@@ -71,32 +78,55 @@
     #define        FILTER_DEFS_FIR_MAX_TAPS_SHORT        FILTER_DEFS_FIR_DS_N_TAPS            // Maximum number of taps for short FIR filter
 
     // FIR filter coefficients files
-#if SRC_USE_VPU
+    // Filters used as the first stage (F1) carry the headroom gain unless SRC_COEFS_ABSOLUTE_LEVEL is set.
+#if SRC_COEFS_ABSOLUTE_LEVEL
     #define        FILTER_DEFS_FIR_BL_FILE                "FilterData/BL.dat"            // Coefficients file for BL FIR filter
     #define        FILTER_DEFS_FIR_BL9644_FILE            "FilterData/BL9644.dat"        // Coefficients file for BL9644 FIR filter
     #define        FILTER_DEFS_FIR_BL8848_FILE            "FilterData/BL8848.dat"        // Coefficients file for BL8848 filter
     #define        FILTER_DEFS_FIR_BLF_FILE               "FilterData/BLF.dat"        // Coefficients file for BLF FIR filter
     #define        FILTER_DEFS_FIR_BL19288_FILE           "FilterData/BL19288.dat"    // Coefficients file for BL19288 FIR filter
     #define        FILTER_DEFS_FIR_BL17696_FILE           "FilterData/BL17696.dat"    // Coefficients file for BL17696 filter
+    #define        FILTER_DEFS_FIR_DS_FILE                "FilterData/DS.dat"            // Coefficients file for DS filter
+#if SRC_USE_VPU
     #define        FILTER_DEFS_FIR_UP_FILE                "FilterData/UP_xs3.dat"            // Coefficients file for UP filter
     #define        FILTER_DEFS_FIR_UP4844_FILE            "FilterData/UP4844_xs3.dat"        // Coefficients file for UP4844 filter
     #define        FILTER_DEFS_FIR_UPF_FILE               "FilterData/UPF_xs3.dat"        // Coefficients file for UPF filter
     #define        FILTER_DEFS_FIR_UP192176_FILE          "FilterData/UP192176_xs3.dat"    // Coefficients file for UP192176 filter
-    #define        FILTER_DEFS_FIR_OS_FILE                "FilterData/OS_xs3.dat"            // Coefficients file for OS filter
 #else
-    #define        FILTER_DEFS_FIR_BL_FILE                "FilterData/BL.dat"            // Coefficients file for BL FIR filter
-    #define        FILTER_DEFS_FIR_BL9644_FILE            "FilterData/BL9644.dat"        // Coefficients file for BL9644 FIR filter
-    #define        FILTER_DEFS_FIR_BL8848_FILE            "FilterData/BL8848.dat"        // Coefficients file for BL8848 filter
-    #define        FILTER_DEFS_FIR_BLF_FILE            "FilterData/BLF.dat"        // Coefficients file for BLF FIR filter
-    #define        FILTER_DEFS_FIR_BL19288_FILE        "FilterData/BL19288.dat"    // Coefficients file for BL19288 FIR filter
-    #define        FILTER_DEFS_FIR_BL17696_FILE        "FilterData/BL17696.dat"    // Coefficients file for BL17696 filter
     #define        FILTER_DEFS_FIR_UP_FILE                "FilterData/UP.dat"            // Coefficients file for UP filter
     #define        FILTER_DEFS_FIR_UP4844_FILE            "FilterData/UP4844.dat"        // Coefficients file for UP4844 filter
-    #define        FILTER_DEFS_FIR_UPF_FILE            "FilterData/UPF.dat"        // Coefficients file for UPF filter
-    #define        FILTER_DEFS_FIR_UP192176_FILE        "FilterData/UP192176.dat"    // Coefficients file for UP192176 filter
+    #define        FILTER_DEFS_FIR_UPF_FILE               "FilterData/UPF.dat"        // Coefficients file for UPF filter
+    #define        FILTER_DEFS_FIR_UP192176_FILE          "FilterData/UP192176.dat"    // Coefficients file for UP192176 filter
+#endif
+#else
+    #define        FILTER_DEFS_FIR_BL_FILE                "FilterData/BL_hr.dat"            // Coefficients file for BL FIR filter
+    #define        FILTER_DEFS_FIR_BL9644_FILE            "FilterData/BL9644_hr.dat"        // Coefficients file for BL9644 FIR filter
+    #define        FILTER_DEFS_FIR_BL8848_FILE            "FilterData/BL8848_hr.dat"        // Coefficients file for BL8848 filter
+    #define        FILTER_DEFS_FIR_BLF_FILE               "FilterData/BLF_hr.dat"        // Coefficients file for BLF FIR filter
+    #define        FILTER_DEFS_FIR_BL19288_FILE           "FilterData/BL19288_hr.dat"    // Coefficients file for BL19288 FIR filter
+    #define        FILTER_DEFS_FIR_BL17696_FILE           "FilterData/BL17696_hr.dat"    // Coefficients file for BL17696 filter
+    #define        FILTER_DEFS_FIR_DS_FILE                "FilterData/DS_hr.dat"            // Coefficients file for DS filter
+#if SRC_USE_VPU
+    #define        FILTER_DEFS_FIR_UP_FILE                "FilterData/UP_xs3_hr.dat"            // Coefficients file for UP filter
+    #define        FILTER_DEFS_FIR_UP4844_FILE            "FilterData/UP4844_xs3_hr.dat"        // Coefficients file for UP4844 filter
+    #define        FILTER_DEFS_FIR_UPF_FILE               "FilterData/UPF_xs3_hr.dat"        // Coefficients file for UPF filter
+    #define        FILTER_DEFS_FIR_UP192176_FILE          "FilterData/UP192176_xs3_hr.dat"    // Coefficients file for UP192176 filter
+#else
+    #define        FILTER_DEFS_FIR_UP_FILE                "FilterData/UP_hr.dat"            // Coefficients file for UP filter
+    #define        FILTER_DEFS_FIR_UP4844_FILE            "FilterData/UP4844_hr.dat"        // Coefficients file for UP4844 filter
+    #define        FILTER_DEFS_FIR_UPF_FILE               "FilterData/UPF_hr.dat"        // Coefficients file for UPF filter
+    #define        FILTER_DEFS_FIR_UP192176_FILE          "FilterData/UP192176_hr.dat"    // Coefficients file for UP192176 filter
+#endif
+    // Unity-gain BL filters for use after the DS stage, which already carries the headroom gain
+    #define        FILTER_DEFS_FIR_BL_F2_FILE             "FilterData/BL.dat"            // Coefficients file for BL FIR filter after DS
+    #define        FILTER_DEFS_FIR_BL9644_F2_FILE         "FilterData/BL9644.dat"        // Coefficients file for BL9644 FIR filter after DS
+    #define        FILTER_DEFS_FIR_BL8848_F2_FILE         "FilterData/BL8848.dat"        // Coefficients file for BL8848 filter after DS
+#endif
+#if SRC_USE_VPU
+    #define        FILTER_DEFS_FIR_OS_FILE                "FilterData/OS_xs3.dat"            // Coefficients file for OS filter
+#else
     #define        FILTER_DEFS_FIR_OS_FILE                "FilterData/OS.dat"            // Coefficients file for OS filter
 #endif
-    #define        FILTER_DEFS_FIR_DS_FILE                "FilterData/DS.dat"            // Coefficients file for DS filter
 
     // ADFIR filter number of taps and phases
     #define        FILTER_DEFS_ADFIR_PROTOTYPE_N_TAPS    1920                                                                        // Number of taps of ADFIR filter prototype
@@ -158,6 +188,11 @@
     extern        int                                    iFirUP192176Coefs[FILTER_DEFS_FIR_UP192176_N_TAPS];
     extern        int                                    iFirDSCoefs[FILTER_DEFS_FIR_DS_N_TAPS];
     extern        int                                    iFirOSCoefs[FILTER_DEFS_FIR_OS_N_TAPS];
+#if !SRC_COEFS_ABSOLUTE_LEVEL
+    extern        int                                    iFirBLF2Coefs[FILTER_DEFS_FIR_BL_N_TAPS];
+    extern        int                                    iFirBL9644F2Coefs[FILTER_DEFS_FIR_BL9644_N_TAPS];
+    extern        int                                    iFirBL8848F2[FILTER_DEFS_FIR_BL8848_N_TAPS];
+#endif
 
     // ADFIR filter descriptor
     extern        ADFIRDescriptor_t                    sADFirDescriptor;

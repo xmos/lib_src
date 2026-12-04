@@ -2,6 +2,7 @@
 // This Software is subject to the terms of the XMOS Public Licence: Version 1.
 #ifndef _SRC_H_
 #define _SRC_H_
+#include "src_coefs_level.h"
 #include "src_mrhf_ssrc.h"
 #include "src_mrhf_asrc.h"
 #include "src_ff3_ds3.h"

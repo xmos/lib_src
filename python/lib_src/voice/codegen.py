@@ -52,12 +52,15 @@ def format_array_2d(values, per_line=6):
     return out
 
 
-def write_ff3_files(output_dir, name, taps_q31, coefs_q30, cmd, years="2023-2026"):
+def write_ff3_files(output_dir, name, taps_q31, coefs_q30, taps_q31_abs, coefs_q30_abs, cmd,
+                    years="2023-2026"):
     """
     Write ``<name>_coefs.h`` and ``<name>_coefs.c`` for the VPU ff3 SRC.
 
     ``taps_q31`` is the flat prototype used for debugging, ``coefs_q30`` is the
-    ``[num_phases][taps_per_phase]`` polyphase table.
+    ``[num_phases][taps_per_phase]`` polyphase table. These are the default
+    (headroom) set; ``taps_q31_abs`` and ``coefs_q30_abs`` are the absolute-level
+    set, selected by ``SRC_COEFS_ABSOLUTE_LEVEL``.
     """
     num_phases, taps_per_phase = np.shape(coefs_q30)
     name_up = name.upper()
@@ -91,24 +94,43 @@ extern const int32_t {name}_coefs[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE
 {banner}
 
 #include "{name}_coefs.h"
+#include "src_coefs_level.h"
 #include <stdint.h>
 
+#if SRC_COEFS_ABSOLUTE_LEVEL
 /** q31 coefficients to use for debugging ff3 sample rate conversion */
 const int32_t ALIGNMENT(8) {name}_coefs_debug[{name_up}_NUM_PHASES * {name_up}_TAPS_PER_PHASE] = {{
-{format_array_1d(taps_q31)}
+{format_array_1d(taps_q31_abs)}
 }};
 
 /** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
 const int32_t ALIGNMENT(8) {name}_coefs[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE] = {{
+{format_array_2d(coefs_q30_abs)}}};
+#else
+/** q31 coefficients to use for debugging ff3 sample rate conversion, attenuated by SRC_COEFS_HEADROOM_DB */
+const int32_t ALIGNMENT(8) {name}_coefs_debug[{name_up}_NUM_PHASES * {name_up}_TAPS_PER_PHASE] = {{
+{format_array_1d(taps_q31)}
+}};
+
+/** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering, attenuated by SRC_COEFS_HEADROOM_DB */
+const int32_t ALIGNMENT(8) {name}_coefs[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE] = {{
 {format_array_2d(coefs_q30)}}};
+#endif
 
 """
     _write(Path(output_dir) / f"{name}_coefs.h", header)
     _write(Path(output_dir) / f"{name}_coefs.c", source)
 
 
-def write_rat_files(output_dir, coefs_ds_q30, coefs_us_q30, cmd, years="2023-2026"):
-    """Write ``src_rat_fir_coefs.h`` and ``src_rat_fir_coefs.c`` for the VPU 3/2 SRC."""
+def write_rat_files(output_dir, coefs_ds_q30, coefs_us_q30, coefs_ds_q30_abs, coefs_us_q30_abs, cmd,
+                    years="2023-2026"):
+    """
+    Write ``src_rat_fir_coefs.h`` and ``src_rat_fir_coefs.c`` for the VPU 3/2 SRC.
+
+    ``coefs_ds_q30`` and ``coefs_us_q30`` are the default (headroom) set;
+    ``coefs_ds_q30_abs`` and ``coefs_us_q30_abs`` are the absolute-level set,
+    selected by ``SRC_COEFS_ABSOLUTE_LEVEL``.
+    """
     phases_ds, tph_ds = np.shape(coefs_ds_q30)
     phases_us, tph_us = np.shape(coefs_us_q30)
     num_taps = phases_ds * tph_ds
@@ -146,29 +168,44 @@ extern const int32_t src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_RAT_FIR
 {banner}
 
 #include "src_rat_fir_coefs.h"
+#include "src_coefs_level.h"
 #include <stdint.h>
 
+#if SRC_COEFS_ABSOLUTE_LEVEL
 /** q30 coefficients to use for the 48 -> 32 kHz polyphase rational factor downsampling */
 const int32_t ALIGNMENT(8) src_rat_fir_ds_coefs[SRC_RAT_FIR_NUM_PHASES_DS][SRC_RAT_FIR_TAPS_PER_PHASE_DS] = {{
-{format_array_2d(coefs_ds_q30)}
+{format_array_2d(coefs_ds_q30_abs)}
 }};
 
 /** q30 coefficients to use for the 32 -> 48 kHz polyphase rational factor upsampling */
 const int32_t ALIGNMENT(8) src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_RAT_FIR_TAPS_PER_PHASE_US] = {{
+{format_array_2d(coefs_us_q30_abs)}
+}};
+#else
+/** q30 coefficients to use for the 48 -> 32 kHz polyphase rational factor downsampling, attenuated by SRC_COEFS_HEADROOM_DB */
+const int32_t ALIGNMENT(8) src_rat_fir_ds_coefs[SRC_RAT_FIR_NUM_PHASES_DS][SRC_RAT_FIR_TAPS_PER_PHASE_DS] = {{
+{format_array_2d(coefs_ds_q30)}
+}};
+
+/** q30 coefficients to use for the 32 -> 48 kHz polyphase rational factor upsampling, attenuated by SRC_COEFS_HEADROOM_DB */
+const int32_t ALIGNMENT(8) src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_RAT_FIR_TAPS_PER_PHASE_US] = {{
 {format_array_2d(coefs_us_q30)}
 }};
+#endif
 
 """
     _write(Path(output_dir) / "src_rat_fir_coefs.h", header)
     _write(Path(output_dir) / "src_rat_fir_coefs.c", source)
 
 
-def write_legacy_ff3v_files(output_dir, legacy, cmd, years="2016-2026"):
+def write_legacy_ff3v_files(output_dir, legacy, legacy_abs, cmd, years="2016-2026"):
     """
     Write ``src_ff3v_fir.h`` and ``src_ff3v_fir.xc`` for the deprecated
-    src_ds3_voice/src_us3_voice functions. ``legacy`` is the dict returned by
-    ``design.legacy_ff3v_coefs``.
+    src_ds3_voice/src_us3_voice functions. ``legacy`` and ``legacy_abs`` are the
+    dicts returned by ``design.legacy_ff3v_coefs`` for the default (headroom) and
+    absolute-level sets; only their output compensation differs.
     """
+    assert all(legacy[k] == legacy_abs[k] for k in ("comp_q_ds", "comp_q_us"))
     num_phases, taps_per_phase = np.shape(legacy["coefs"])
 
     header = f"""\
@@ -214,19 +251,28 @@ extern const int32_t (*src_ff3v_fir_coefs_c)[SRC_FF3V_FIR_TAPS_PER_PHASE];
 //
 
 #include "src_ff3v_fir.h"
+#include "src_coefs_level.h"
 #include <stdint.h>
 
 /** Used for FIR compensation for decimation*/
 const unsigned src_ff3v_fir_comp_q_ds = {legacy["comp_q_ds"]};
 
-/** Used for FIR compensation for decimation*/
-const int32_t src_ff3v_fir_comp_ds = {legacy["comp_ds"]};
-
 /** Used for FIR compensation for upsampling*/
 const unsigned src_ff3v_fir_comp_q_us = {legacy["comp_q_us"]};
 
+#if SRC_COEFS_ABSOLUTE_LEVEL
+/** Used for FIR compensation for decimation*/
+const int32_t src_ff3v_fir_comp_ds = {legacy_abs["comp_ds"]};
+
 /** Used for FIR compensation for upsampling*/
+const int32_t src_ff3v_fir_comp_us = {legacy_abs["comp_us"]};
+#else
+/** Used for FIR compensation for decimation, including the headroom gain */
+const int32_t src_ff3v_fir_comp_ds = {legacy["comp_ds"]};
+
+/** Used for FIR compensation for upsampling, including the headroom gain */
 const int32_t src_ff3v_fir_comp_us = {legacy["comp_us"]};
+#endif
 
 /** Used for self testing src_ds3_voice and src_us3_voice functionality */
 int32_t src_ff3v_fir_coefs_debug[SRC_FF3V_FIR_NUM_PHASES * SRC_FF3V_FIR_TAPS_PER_PHASE] = {{

@@ -29,7 +29,16 @@
 //
 // ===========================================================================
 
-
+// Coefficients of the BL filters used after DS: unity gain in both coefficient sets
+#if SRC_COEFS_ABSOLUTE_LEVEL
+    #define        FIR_BL_F2_COEFS                iFirBLCoefs
+    #define        FIR_BL9644_F2_COEFS            iFirBL9644Coefs
+    #define        FIR_BL8848_F2_COEFS            iFirBL8848
+#else
+    #define        FIR_BL_F2_COEFS                iFirBLF2Coefs
+    #define        FIR_BL9644_F2_COEFS            iFirBL9644F2Coefs
+    #define        FIR_BL8848_F2_COEFS            iFirBL8848F2
+#endif
 
 
 // ===========================================================================
@@ -52,6 +61,9 @@ FIRDescriptor_t            sSSRCFirDescriptor[FILTER_DEFS_SSRC_N_FIR_ID] =
     {FIR_TYPE_OS2,                            FILTER_DEFS_FIR_UP192176_N_TAPS,    iFirUP192176Coefs},        // FILTER_DEFS_FIR_UP192176_ID
     {FIR_TYPE_DS2,                            FILTER_DEFS_FIR_DS_N_TAPS,            iFirDSCoefs},            // FILTER_DEFS_FIR_DS_ID
     {FIR_TYPE_OS2,                            FILTER_DEFS_FIR_OS_N_TAPS,            iFirOSCoefs},            // FILTER_DEFS_FIR_OS_ID
+    {FIR_TYPE_DS2,                            FILTER_DEFS_FIR_BL_N_TAPS,            FIR_BL_F2_COEFS},        // FILTER_DEFS_FIR_BL_F2_ID
+    {FIR_TYPE_SYNC,                            FILTER_DEFS_FIR_BL9644_N_TAPS,        FIR_BL9644_F2_COEFS},    // FILTER_DEFS_FIR_BL9644_F2_ID
+    {FIR_TYPE_SYNC,                            FILTER_DEFS_FIR_BL8848_N_TAPS,        FIR_BL8848_F2_COEFS},    // FILTER_DEFS_FIR_BL8848_F2_ID
     {FIR_TYPE_SYNC,                            0,                                    0}                        // FILTER_DEFS_FIR_NONE_ID
 };
 // ASRC  FIR filters descriptors (ordered by ID)
@@ -68,6 +80,9 @@ FIRDescriptor_t            sASRCFirDescriptor[FILTER_DEFS_ASRC_N_FIR_ID] =
     {FIR_TYPE_OS2,                            FILTER_DEFS_FIR_UPF_N_TAPS,            iFirUPFCoefs},            // FILTER_DEFS_FIR_UPF_ID
     {FIR_TYPE_OS2,                            FILTER_DEFS_FIR_UP192176_N_TAPS,    iFirUP192176Coefs},        // FILTER_DEFS_FIR_UP192176_ID
     {FIR_TYPE_DS2,                            FILTER_DEFS_FIR_DS_N_TAPS,            iFirDSCoefs},            // FILTER_DEFS_FIR_DS_ID
+    {FIR_TYPE_SYNC,                            FILTER_DEFS_FIR_BL_N_TAPS,            FIR_BL_F2_COEFS},        // FILTER_DEFS_FIR_BL_F2_ID
+    {FIR_TYPE_SYNC,                            FILTER_DEFS_FIR_BL9644_N_TAPS,        FIR_BL9644_F2_COEFS},    // FILTER_DEFS_FIR_BL9644_F2_ID
+    {FIR_TYPE_SYNC,                            FILTER_DEFS_FIR_BL8848_N_TAPS,        FIR_BL8848_F2_COEFS},    // FILTER_DEFS_FIR_BL8848_F2_ID
     {FIR_TYPE_SYNC,                            0,                                    0}                        // FILTER_DEFS_FIR_NONE_ID
 };
 
@@ -109,6 +124,17 @@ int DWORD_ALIGNED      iFirDSCoefs[FILTER_DEFS_FIR_DS_N_TAPS]     = {
 int DWORD_ALIGNED      iFirOSCoefs[FILTER_DEFS_FIR_OS_N_TAPS]     = {
     #include FILTER_DEFS_FIR_OS_FILE
 };
+#if !SRC_COEFS_ABSOLUTE_LEVEL
+int DWORD_ALIGNED      iFirBLF2Coefs[FILTER_DEFS_FIR_BL_N_TAPS]     = {
+    #include FILTER_DEFS_FIR_BL_F2_FILE
+};
+int DWORD_ALIGNED      iFirBL9644F2Coefs[FILTER_DEFS_FIR_BL9644_N_TAPS]     = {
+    #include FILTER_DEFS_FIR_BL9644_F2_FILE
+};
+int DWORD_ALIGNED      iFirBL8848F2[FILTER_DEFS_FIR_BL8848_N_TAPS]     = {
+    #include FILTER_DEFS_FIR_BL8848_F2_FILE
+};
+#endif
 
 
 

@@ -14,6 +14,7 @@ import pytest
 
 APP_DIR = Path(__file__).resolve().parents[2] / "examples" / "app_ssrc"
 EXAMPLE_EXECUTABLE = APP_DIR / "bin" / "app_ssrc.xe"
+HEADROOM_GAIN = 10 ** (-3.1 / 20)  # SRC_COEFS_HEADROOM_DB applied by the default coefficients
 
 
 @pytest.mark.prepare
@@ -85,7 +86,8 @@ def test_ssrc_example_capture(example_executable, tmp_path, input_rate, output_r
             imag = sum(value * math.sin(omega * index)
                        for index, value in enumerate(signal[start:], start))
             amplitude = 2 * math.hypot(real, imag) / (count - start) / (1 << 31)
-            assert 0.8 < amplitude < 1.0
+            expected_gain = 1.0 if name == "input" else HEADROOM_GAIN
+            assert 0.8 * expected_gain < amplitude < 1.0 * expected_gain
 
 
 @pytest.mark.main

@@ -137,8 +137,32 @@ To use this library, include ``lib_src`` in the application's ``APP_DEPENDENT_MO
 
 Applications should then include the ``src.h`` header file.
 
+.. _src_output_level:
+
+Output level and headroom
+-------------------------
+
+A full-scale digital signal can have peaks between its samples that exceed full scale. For example,
+the sequence ``1, 1, -1, -1`` is a sine at a quarter of the sample rate with a peak of +3 dB FS.
+Resampling reconstructs these peaks, which would saturate the filters, or overflow in the XS3 VPU
+voice components.
+
+``lib_src`` therefore provides two sets of filter coefficients, selected at compile time:
+
+* **Headroom (default)**: each conversion attenuates the signal by 3.1 dB
+  (``SRC_COEFS_HEADROOM_DB``), so full-scale sinusoidal inputs do not saturate or overflow.
+  Cascaded conversions, such as a fixed factor of 3 upsample followed by a downsample, each apply
+  the attenuation. SSRC between equal input and output rates passes samples through unchanged.
+* **Absolute level**: the output level equals the input level, but full-scale inputs with
+  intersample peaks saturate or overflow. Select these coefficients by defining
+  ``SRC_COEFS_ABSOLUTE_LEVEL`` as 1, either in the application's optional ``src_conf.h`` header or as
+  a compiler flag::
+
+    set(APP_COMPILER_FLAGS -DSRC_COEFS_ABSOLUTE_LEVEL=1)
+
 .. note::
 
     Inputting non-sinusoidal 0 dB FS signals into filters with saturation support (including ASRC and SSRC)
-    can potentially cause clipping in the filter banks due to the `Gibbs phenomenon <https://en.wikipedia.org/wiki/Gibbs_phenomenon>`_.
-    It is recommended to keep the input signal below -1 dB FS (about 10% headroom) to avoid potential clipping.
+    can potentially cause clipping in the filter banks due to the `Gibbs phenomenon <https://en.wikipedia.org/wiki/Gibbs_phenomenon>`_,
+    including an abrupt start of a full-scale signal. The default headroom covers sinusoidal signals;
+    attenuate the input further if such signals must not clip.

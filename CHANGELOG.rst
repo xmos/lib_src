@@ -4,6 +4,12 @@ lib_src change log
 UNRELEASED
 ----------
 
+  * CHANGED: By default, SRC coefficients attenuate each conversion by 3.1 dB so that
+    full-scale signals with intersample peaks do not saturate or overflow. Define
+    SRC_COEFS_ABSOLUTE_LEVEL=1 to keep the previous unity-gain coefficients
+  * ADDED: lib_src.headroom Python module to generate the HiFi headroom coefficients
+    (``python -m lib_src.headroom``)
+
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for
     xcore-400

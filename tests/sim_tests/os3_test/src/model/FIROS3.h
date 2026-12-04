@@ -16,6 +16,8 @@
 #ifndef _FIROS3_H_
 #define _FIROS3_H_
 
+#include "src_coefs_level.h"
+
 	// ===========================================================================
 	//
 	// Defines
@@ -30,7 +32,11 @@
 	#define		FIROS3_N_PHASES							3						// Number of output phases (3 as OS3 over-sample by 3)
 
 	// This filter has about 20dB attenuation at 8kHz -> For OS3 this is the recommended filter
+#if SRC_COEFS_ABSOLUTE_LEVEL
 	#define		FIROS3_COEFS_FILE						"FilterData/firos3_144.dat"
+#else
+	#define		FIROS3_COEFS_FILE						"FilterData/firos3_144_hr.dat"
+#endif
 	// This filter has more than 60dB attenuation at 8kHz
 	// #define		FIROS3_COEFS_FILE						"FilterData/firos3_b_144.dat"
 	

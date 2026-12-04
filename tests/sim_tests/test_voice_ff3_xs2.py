@@ -137,10 +137,11 @@ def test_voice_ff3_xs2(test_freq, arch):
     xe = file_dir / "ff3_voice_test" / "bin" / arch / f"ff3_voice_test_{arch}.xe"
     working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_xs2", dir=file_dir))
     taps = design.ff3_legacy_remez()
-    coefs = design.legacy_ff3v_coefs(taps)
+    # The default build uses the headroom compensation
+    coefs = design.legacy_ff3v_coefs(taps, gain=design.HEADROOM_GAIN)
     lim_16k, lim_48k = thdn_limits[test_freq]
     # Expected gain at the test frequency: one pass through the filter down, two for the round trip
-    filter_db = 20 * np.log10(np.abs(signal.freqz(taps, worN=[test_freq], fs=fsup)[1][0]))
+    filter_db = 20 * np.log10(np.abs(signal.freqz(taps, worN=[test_freq], fs=fsup)[1][0])) - design.HEADROOM_DB
 
     with tmp_dir(working_dir):
         sig48k = gen_sig(test_freq)
@@ -162,12 +163,13 @@ def test_voice_ff3_xs2(test_freq, arch):
 
 
 @pytest.mark.main
-@pytest.mark.parametrize("arch", ["xs2"])
+@pytest.mark.parametrize("arch", ["xs2_abs"])
 def test_voice_ff3_xs2_us_saturation(arch):
     """
-    Exercises the output saturation of src_us3_voice. The filter gain at 1 kHz is ~+0.43 dB,
-    so a 0.93 full scale input stays below full scale after ds3 but goes above it after us3.
-    The clipped output is only checked against the bit-exact model.
+    Exercises the output saturation of src_us3_voice with the absolute-level coefficients.
+    The filter gain at 1 kHz is ~+0.43 dB, so a 0.93 full scale input stays below full scale
+    after ds3 but goes above it after us3. The clipped output is only checked against the
+    bit-exact model.
     """
     test_freq = 1000
     vol = 0.93

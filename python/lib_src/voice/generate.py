@@ -51,8 +51,11 @@ def plot_response(taps, fs, name, output_dir):
 def gen_ff3(args):
     num_taps = args.num_phases * args.num_taps_per_phase
     taps = design.ff3_kaiser(num_taps)
+    taps_hr = taps * design.HEADROOM_GAIN
     codegen.write_ff3_files(
         args.output_dir, args.name,
+        design.to_fixed(taps_hr, 31),
+        design.ff3_coefs_q30(taps_hr, args.num_phases),
         design.to_fixed(taps, 31),
         design.ff3_coefs_q30(taps, args.num_phases),
         cmd=f"python -m lib_src.voice.generate ff3 -o <output_dir> -n {args.name} "
@@ -62,8 +65,11 @@ def gen_ff3(args):
 
 def gen_rat(args):
     taps = design.rat_kaiser(args.num_taps)
+    taps_hr = taps * design.HEADROOM_GAIN
     codegen.write_rat_files(
         args.output_dir,
+        design.rat_coefs_q30(taps_hr, design.RAT_NUM_PHASES_DS),
+        design.rat_coefs_q30(taps_hr, design.RAT_NUM_PHASES_US),
         design.rat_coefs_q30(taps, design.RAT_NUM_PHASES_DS),
         design.rat_coefs_q30(taps, design.RAT_NUM_PHASES_US),
         cmd=f"python -m lib_src.voice.generate rat -o <output_dir> -nt {args.num_taps}")
@@ -73,7 +79,9 @@ def gen_rat(args):
 def gen_ff3v(args):
     taps = design.ff3_legacy_remez()
     codegen.write_legacy_ff3v_files(
-        args.output_dir, design.legacy_ff3v_coefs(taps),
+        args.output_dir,
+        design.legacy_ff3v_coefs(taps, gain=design.HEADROOM_GAIN),
+        design.legacy_ff3v_coefs(taps),
         cmd="python -m lib_src.voice.generate ff3v -o <output_dir>")
     return taps, design.FF3_FS, "src_ff3v_fir"
 
