@@ -21,6 +21,7 @@ from pathlib import Path
 
 
 SR_LIST = (44100, 48000, 88200, 96000, 176400, 192000)
+HEADROOM_GAIN = 10 ** (-3.1 / 20)  # SRC_COEFS_HEADROOM_DB applied by the default coefficients
 
 
 def build_vcd_to_csv():
@@ -142,7 +143,7 @@ def analyse_latency(data, sample_rate, fifo_len, specialised=True): # specialise
     if specialised:
         zero_initial_data_end = sample_rate // 100 # Zero first 10ms to allow init filters to empty
         data[:zero_initial_data_end] = 0
-    step_seen = np.argmax(data > 0x60000000 // 2) # when step reaches half of the input step
+    step_seen = np.argmax(data > HEADROOM_GAIN * 0x60000000 / 2) # when step reaches half of the output step
     if not specialised:
         return step_seen
 

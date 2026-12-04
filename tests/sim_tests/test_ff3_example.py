@@ -24,6 +24,8 @@ OUTPUT_PHASE_OFFSET = 1  # Samples at SAMPLE_RATE (62.5 us each); tone phase onl
 INPUT_TOLERANCE = 1 # One bit due to float vs int32_t
 OUTPUT_TOLERANCE = 8  # Observed max error is 7.2 LSB for the 1Q31 value after gain compensation after passing through up and down sampling filters.
 GAIN_COMPENSATION_PER_CHANNEL = [0.99870157, 1.00046819, 1.00049196, 0.99882861]  # To account for frequency response curve of filter.
+# OS3 and DS3 each apply SRC_COEFS_HEADROOM_DB: ratio of the headroom to the absolute-level round-trip response
+HEADROOM_GAIN_PER_CHANNEL = [0.4897788205, 0.4897788191, 0.4897788193, 0.4897788196]
 APP_DIR = Path(__file__).resolve().parents[2] / "examples" / "app_ff3"
 EXAMPLE_EXECUTABLE = APP_DIR / "bin" / "app_ff3.xe"
 
@@ -65,7 +67,8 @@ def test_ff3_example(tmp_path):
             # The settled round trip shifts the 16-sample base period by one.
             phase_offset = 0 if name == "input" else OUTPUT_PHASE_OFFSET
             tolerance = INPUT_TOLERANCE if name == "input" else OUTPUT_TOLERANCE
-            gain = 1.0 if name == "input" else GAIN_COMPENSATION_PER_CHANNEL[channel]
+            gain = 1.0 if name == "input" else (GAIN_COMPENSATION_PER_CHANNEL[channel]
+                                                * HEADROOM_GAIN_PER_CHANNEL[channel])
             frames = np.arange(start, FRAMES)
             expected = gain * AMPLITUDE * FULL_SCALE * np.sin(
                 2 * np.pi * TONE_SPACING_HZ * (channel + 1)

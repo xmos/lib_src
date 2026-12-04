@@ -106,8 +106,8 @@ SSRCFiltersIDs_t        sFiltersIDs[SSRC_N_FS][SSRC_N_FS] =                // Fi
     },
     {    // Fsin = 176.4kHz
         // F1                                 F2                                   F3                                Phase step
-        {{FILTER_DEFS_SSRC_FIR_DS_ID,         FILTER_DEFS_SSRC_FIR_BL_ID,          FILTER_DEFS_PPFIR_NONE_ID},        FILTER_DEFS_PPFIR_PHASE_STEP_0},         // Fsout = 44.1kHz
-        {{FILTER_DEFS_SSRC_FIR_DS_ID,         FILTER_DEFS_SSRC_FIR_BL8848_ID,      FILTER_DEFS_PPFIR_HS320_ID},       FILTER_DEFS_PPFIR_PHASE_STEP_294},       // Fsout = 48kHz
+        {{FILTER_DEFS_SSRC_FIR_DS_ID,         FILTER_DEFS_SSRC_FIR_BL_F2_ID,       FILTER_DEFS_PPFIR_NONE_ID},        FILTER_DEFS_PPFIR_PHASE_STEP_0},         // Fsout = 44.1kHz
+        {{FILTER_DEFS_SSRC_FIR_DS_ID,         FILTER_DEFS_SSRC_FIR_BL8848_F2_ID,   FILTER_DEFS_PPFIR_HS320_ID},       FILTER_DEFS_PPFIR_PHASE_STEP_294},       // Fsout = 48kHz
         {{FILTER_DEFS_SSRC_FIR_BL_ID,         FILTER_DEFS_SSRC_FIR_NONE_ID,        FILTER_DEFS_PPFIR_NONE_ID},        FILTER_DEFS_PPFIR_PHASE_STEP_0},         // Fsout = 88.2kHz
         {{FILTER_DEFS_SSRC_FIR_BL17696_ID,    FILTER_DEFS_SSRC_FIR_NONE_ID,        FILTER_DEFS_PPFIR_HS320_ID},       FILTER_DEFS_PPFIR_PHASE_STEP_294},       // Fsout = 96kHz
         {{FILTER_DEFS_SSRC_FIR_NONE_ID,       FILTER_DEFS_SSRC_FIR_NONE_ID,        FILTER_DEFS_PPFIR_NONE_ID},        FILTER_DEFS_PPFIR_PHASE_STEP_0},         // Fsout = 176.4kHz
@@ -115,8 +115,8 @@ SSRCFiltersIDs_t        sFiltersIDs[SSRC_N_FS][SSRC_N_FS] =                // Fi
     },
     {    // Fsin = 192kHz
         // F1                                 F2                                   F3                                Phase step
-        {{FILTER_DEFS_SSRC_FIR_DS_ID,         FILTER_DEFS_SSRC_FIR_BL9644_ID,      FILTER_DEFS_PPFIR_HS294_ID},       FILTER_DEFS_PPFIR_PHASE_STEP_320},       // Fsout = 44.1kHz
-        {{FILTER_DEFS_SSRC_FIR_DS_ID,         FILTER_DEFS_SSRC_FIR_BL_ID,          FILTER_DEFS_PPFIR_NONE_ID},        FILTER_DEFS_PPFIR_PHASE_STEP_0},         // Fsout = 48kHz
+        {{FILTER_DEFS_SSRC_FIR_DS_ID,         FILTER_DEFS_SSRC_FIR_BL9644_F2_ID,   FILTER_DEFS_PPFIR_HS294_ID},       FILTER_DEFS_PPFIR_PHASE_STEP_320},       // Fsout = 44.1kHz
+        {{FILTER_DEFS_SSRC_FIR_DS_ID,         FILTER_DEFS_SSRC_FIR_BL_F2_ID,       FILTER_DEFS_PPFIR_NONE_ID},        FILTER_DEFS_PPFIR_PHASE_STEP_0},         // Fsout = 48kHz
         {{FITLER_DEFS_SSRC_FIR_BL19288_ID,    FILTER_DEFS_SSRC_FIR_NONE_ID,        FILTER_DEFS_PPFIR_HS294_ID},       FILTER_DEFS_PPFIR_PHASE_STEP_320},       // Fsout = 88.2kHz
         {{FILTER_DEFS_SSRC_FIR_BL_ID,         FILTER_DEFS_SSRC_FIR_NONE_ID,        FILTER_DEFS_PPFIR_NONE_ID},        FILTER_DEFS_PPFIR_PHASE_STEP_0},         // Fsout = 96kHz
         {{FILTER_DEFS_SSRC_FIR_UP192176_ID,   FILTER_DEFS_SSRC_FIR_NONE_ID,        FILTER_DEFS_PPFIR_HS294_ID},       FILTER_DEFS_PPFIR_PHASE_STEP_320},       // Fsout = 176.4kHz

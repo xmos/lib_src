@@ -36,6 +36,7 @@ else()
     set(APP_XC_SRCS "")
     set(APP_C_SRCS      ${APP_SOURCES})
     set(APP_INCLUDES    src/model
+                        ../../../lib_src/api
                         ../../../lib_src/src/multirate_hifi)
 endif()
 

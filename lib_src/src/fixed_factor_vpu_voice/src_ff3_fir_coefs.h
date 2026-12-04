@@ -6,7 +6,7 @@
 /*********************************/
 
 // Use src_ff3_fir_gen.py script to regenare this file
-// python src_ff3_fir_gen.py -gc True -ntp 32 -np 3
+// python src_ff3_fir_gen.py -o <output_path> -gc -n src_ff3_fir -ntp 32 -np 3
 
 #ifndef _SRC_FF3_COEFS_H_
 #define _SRC_FF3_COEFS_H_

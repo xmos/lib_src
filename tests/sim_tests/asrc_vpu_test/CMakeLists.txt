@@ -9,7 +9,8 @@ if(NOT BUILD_NATIVE)
     endif()
 
     if(DEFINED APP_HW_TARGET_VX OR APP_HW_TARGET STREQUAL "XK-EVK-XU416")
-        set(APP_COMPILER_FLAGS -O2)
+        # expected_wave_* data is for the absolute-level coefficients
+        set(APP_COMPILER_FLAGS -O2 -DSRC_COEFS_ABSOLUTE_LEVEL=1)
 
         set(APP_DEPENDENT_MODULES "lib_logging(3.4.0)" "lib_src")
 
@@ -31,7 +32,8 @@ if(NOT BUILD_NATIVE)
         )
     else()
         set(APP_PCA_ENABLE ON)
-        set(APP_COMPILER_FLAGS -O2 -fxscope)
+        # expected_wave_* data is for the absolute-level coefficients
+        set(APP_COMPILER_FLAGS -O2 -fxscope -DSRC_COEFS_ABSOLUTE_LEVEL=1)
 
         include("${CMAKE_CURRENT_LIST_DIR}/../../../examples/deps.cmake")
 
