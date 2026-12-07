@@ -80,7 +80,7 @@ def gen_ff3v(args):
     taps = design.ff3_legacy_remez()
     codegen.write_legacy_ff3v_files(
         args.output_dir,
-        design.legacy_ff3v_coefs(taps, gain=design.HEADROOM_GAIN),
+        design.legacy_ff3v_coefs(taps, gain=design.headroom_gain(taps)),
         design.legacy_ff3v_coefs(taps),
         cmd="python -m lib_src.voice.generate ff3v -o <output_dir>")
     return taps, design.FF3_FS, "src_ff3v_fir"

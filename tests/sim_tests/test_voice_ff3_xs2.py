@@ -19,11 +19,10 @@ import pytest
 from thdncalculator import THDN_and_freq
 from utils.src_test_utils import build_firmware_xcommon_cmake
 
-from lib_src.voice import design
+from lib_src.voice import design, ff3v
 
 fsup = 48000
 fsdown = 16000
-num_phases = design.LEGACY_FF3V_NUM_PHASES
 # Long enough for the AES17 THD+N method in audio_test_tools
 sig_len_s = 1.0
 # Skip the filter start-up before measuring the output level
@@ -46,34 +45,6 @@ def gen_sig(f, vol=0.8):
     sig_int = (vol * np.sin(2 * np.pi * f * time) * (2**31)).astype(np.int32)
     sig_int.tofile("sig_48k.bin")
     return sig_int
-
-
-def output_stage(acc, comp, comp_q):
-    """
-    Final stage of the src_ds3_voice/src_us3_voice functions: take bits [62:31] of
-    the 64-bit accumulator, multiply by comp and shift right by comp_q with saturation.
-    """
-    r = (acc >> 31).astype(np.int64)
-    r = np.array([int(x) * comp for x in r], dtype=object)
-    lim = 1 << (31 + comp_q)
-    r = np.clip(r, -lim, lim - 1)
-    return np.array([x >> comp_q for x in r], dtype=np.int32)
-
-
-def model_ds3(sig48k, coefs):
-    """Bit-exact model of the src_ds3_voice_add_sample/add_final_sample sequence."""
-    acc = np.convolve(sig48k.astype(np.int64), coefs["coefs_debug"].astype(np.int64))
-    # Each output is computed when the last of its three input samples arrives
-    acc = acc[num_phases - 1:len(sig48k):num_phases]
-    return output_stage(acc, coefs["comp_ds"], coefs["comp_q_ds"])
-
-
-def model_us3(sig16k, coefs):
-    """Bit-exact model of the src_us3_voice_input_sample/get_next_sample sequence."""
-    stuffed = np.zeros(len(sig16k) * num_phases, np.int64)
-    stuffed[0::num_phases] = sig16k
-    acc = np.convolve(stuffed, coefs["coefs_debug"].astype(np.int64))[:len(stuffed)]
-    return output_stage(acc, coefs["comp_us"], coefs["comp_q_us"])
 
 
 def check_thdn(name, sig, fs, fc, limit):
@@ -138,16 +109,17 @@ def test_voice_ff3_xs2(test_freq, arch):
     working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_xs2", dir=file_dir))
     taps = design.ff3_legacy_remez()
     # The default build uses the headroom compensation
-    coefs = design.legacy_ff3v_coefs(taps, gain=design.HEADROOM_GAIN)
+    gain = design.headroom_gain(taps)
+    coefs = design.legacy_ff3v_coefs(taps, gain=gain)
     lim_16k, lim_48k = thdn_limits[test_freq]
     # Expected gain at the test frequency: one pass through the filter down, two for the round trip
-    filter_db = 20 * np.log10(np.abs(signal.freqz(taps, worN=[test_freq], fs=fsup)[1][0])) - design.HEADROOM_DB
+    filter_db = 20 * np.log10(np.abs(signal.freqz(taps, worN=[test_freq], fs=fsup)[1][0]) * gain)
 
     with tmp_dir(working_dir):
         sig48k = gen_sig(test_freq)
 
-        py16k = model_ds3(sig48k, coefs)
-        py48k = model_us3(py16k, coefs)
+        py16k = ff3v.ds3(sig48k, coefs)
+        py48k = ff3v.us3(py16k, coefs)
         check_thdn("PY 16k", py16k, fsdown, test_freq, lim_16k)
         check_thdn("PY 48k", py48k, fsup, test_freq, lim_48k)
         check_gain("PY 16k", py16k, fsdown, sig48k, filter_db)
@@ -183,8 +155,8 @@ def test_voice_ff3_xs2_us_saturation(arch):
     with tmp_dir(working_dir):
         sig48k = gen_sig(test_freq, vol)
 
-        py16k = model_ds3(sig48k, coefs)
-        py48k = model_us3(py16k, coefs)
+        py16k = ff3v.ds3(sig48k, coefs)
+        py48k = ff3v.us3(py16k, coefs)
         num_sat = np.count_nonzero((py48k == int32_max) | (py48k == int32_min))
         print(f"16 kHz peak: {np.max(np.abs(py16k.astype(np.int64))) / 2**31:.4f} FS, "
               f"48 kHz saturated samples: {num_sat}")

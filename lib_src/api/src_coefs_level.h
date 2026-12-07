@@ -7,7 +7,8 @@
 #include "src_conf.h"
 #endif
 
-/** Gain reduction in dB applied by the default (headroom) coefficient set. */
+/** Gain reduction in dB applied by the default (headroom) coefficient set.
+ *  Filters whose peak passband gain exceeds 0 dB are attenuated further by that peak. */
 #define SRC_COEFS_HEADROOM_DB   3.1
 
 /**

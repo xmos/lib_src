@@ -124,6 +124,18 @@ def rat_coefs_q30(taps, num_phases):
     return to_fixed(polyphase(taps, num_phases), 30)
 
 
+def headroom_gain(taps):
+    """
+    Gain of the default (headroom) set for a prototype with unity DC gain.
+
+    HEADROOM_GAIN keeps a full-scale sine (peak up to sqrt(2) times its largest sample) below
+    full scale through unity gain; where the prototype's peak gain exceeds 1, the gain is
+    reduced by that peak too.
+    """
+    _, h = signal.freqz(taps, worN=8192)
+    return HEADROOM_GAIN / max(1.0, np.abs(h).max())
+
+
 def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES, gain=1.0):
     """
     Coefficients and output compensation for the deprecated ff3v functions.
@@ -131,7 +143,7 @@ def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES, gain=1.0):
     The taps are normalised by sum(|taps|) so the accumulator can never exceed
     full scale. The output is then scaled back up by ``comp_*`` and shifted
     right by ``comp_q_*`` with saturation. ``gain`` scales the compensation,
-    e.g. ``HEADROOM_GAIN`` for the default coefficient set.
+    e.g. ``headroom_gain(taps)`` for the default coefficient set.
 
     Returns a dict with ``coefs_debug`` (flat Q31), ``coefs``
     (``[num_phases][taps_per_phase]`` Q31, reversed phase order) and the

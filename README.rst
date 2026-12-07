@@ -53,7 +53,8 @@ Features
 Known issues
 ************
 
-* By default each conversion attenuates the signal by 3.1 dB (``SRC_COEFS_HEADROOM_DB``) so that
+* By default each conversion attenuates the signal by 3.1 dB (``SRC_COEFS_HEADROOM_DB``; 3.74 dB for
+    the src_ds3_voice/src_us3_voice filter, which has 0.64 dB of passband ripple) so that
     full-scale sinusoidal inputs with intersample peaks do not saturate, or overflow in the XS3 VPU
     voice functions. Define ``SRC_COEFS_ABSOLUTE_LEVEL=1`` to keep the output level equal to the input
     level; full-scale inputs with intersample peaks then saturate in the ASRC, SSRC and fixed factor of 3

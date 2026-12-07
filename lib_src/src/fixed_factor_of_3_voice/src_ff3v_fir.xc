@@ -25,10 +25,10 @@ const int32_t src_ff3v_fir_comp_ds = 1112549167;
 const int32_t src_ff3v_fir_comp_us = 834411870;
 #else
 /** Used for FIR compensation for decimation, including the headroom gain */
-const int32_t src_ff3v_fir_comp_ds = 778608629;
+const int32_t src_ff3v_fir_comp_ds = 722975462;
 
 /** Used for FIR compensation for upsampling, including the headroom gain */
-const int32_t src_ff3v_fir_comp_us = 583956469;
+const int32_t src_ff3v_fir_comp_us = 542231593;
 #endif
 
 /** Used for self testing src_ds3_voice and src_us3_voice functionality */

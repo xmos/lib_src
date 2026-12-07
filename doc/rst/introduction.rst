@@ -151,6 +151,8 @@ voice components.
 
 * **Headroom (default)**: each conversion attenuates the signal by 3.1 dB
   (``SRC_COEFS_HEADROOM_DB``), so full-scale sinusoidal inputs do not saturate or overflow.
+  A filter whose peak passband gain is above 0 dB is attenuated further by that peak: the
+  ``src_ds3_voice`` and ``src_us3_voice`` filter has 0.64 dB of passband ripple, so it attenuates by 3.74 dB.
   Cascaded conversions, such as a fixed factor of 3 upsample followed by a downsample, each apply
   the attenuation. SSRC between equal input and output rates passes samples through unchanged.
 * **Absolute level**: the output level equals the input level, but full-scale inputs with

@@ -6,9 +6,11 @@ UNRELEASED
 
   * CHANGED: By default, SRC coefficients attenuate each conversion by 3.1 dB so that
     full-scale signals with intersample peaks do not saturate or overflow. Define
-    SRC_COEFS_ABSOLUTE_LEVEL=1 to keep the previous unity-gain coefficients
+    SRC_COEFS_ABSOLUTE_LEVEL=1 to keep the previous unity-gain coefficients.
+    src_ds3_voice/src_us3_voice attenuate by 3.74 dB, which includes their 0.64 dB passband ripple
   * ADDED: lib_src.headroom Python module to generate the HiFi headroom coefficients
     (``python -m lib_src.headroom``)
+  * ADDED: lib_src.voice.ff3v bit-exact host model of src_ds3_voice/src_us3_voice
 
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for
