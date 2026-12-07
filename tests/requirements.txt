@@ -15,8 +15,8 @@
 #
 # Another repository might depend on python code defined in this one.  The
 # procedure to set up a suitable python environment for that repository may
-# pip-install this one as editable using this repository's setup.py file.  The
-# same modules should appear in the setup.py list as given below.
+# pip-install this one as editable using this repository's pyproject.toml file.  The
+# same modules should appear in the pyproject.toml list as given below.
 
 flake8==7.5.0
 pytest==9.2.0
@@ -25,7 +25,7 @@ pyyaml==6.0.3
 
 # Development dependencies
 #
-# Each link listed below specifies the path to a setup.py file which are
+# Each link listed below specifies the path to a pyproject.toml file which are
 # installed in editable mode with '-e $PATH' (without the quotes).
 #
 # If python code in this repository depends on python code under development
@@ -33,8 +33,8 @@ pyyaml==6.0.3
 # appear in this list instead of the released dependencies list.
 #
 # If this repository uses the setup functionality (e.g., script entry points)
-# of its own setup.py file, then this list must include an entry for that
-# setup.py file, e.g., '-e .' or '-e ./python' (without the quotes).
+# of its own pyproject.toml file, then this list must include an entry for that
+# pyproject.toml file, e.g., '-e .' or '-e ./python' (without the quotes).
 -e git+ssh://git@github.com/xmos/audio_test_tools@v4.6.0#egg=audio_test_tools&subdirectory=python
 -e git+ssh://git@github.com/xmos/xscope_fileio@v1.3.1#egg=xscope_fileio
 -e git+ssh://git@github0.xmos.com/xmos-int/xtagctl@v3.0.0#egg=xtagctl

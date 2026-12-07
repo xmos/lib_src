@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lib_src"
+version = "2.7.1"
+description = "Filter design, models and code generation for lib_src."
+authors = [
+]
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+# Same major and at least the same minor version as used by tests/requirements.txt
+dependencies = [
+    "numpy ~= 1.26",
+    "scipy ~= 1.17",
+    "matplotlib ~= 3.11",
+]
+
+[tool.setuptools.packages.find]
+include = ["lib_src*"]
