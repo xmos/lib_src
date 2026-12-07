@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lib_src_tests"
+version = "2.7.1"
+description = "Test utilities for lib_src."
+authors = [
+]
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+# The pinned versions give a controlled test environment.
+# doc/python also installs this package, so its dependencies are listed here too.
+dependencies = [
+    "pytest == 9.2.0",
+    "pytest-xdist == 3.8.0",
+    "matplotlib == 3.11.2",
+    "numpy == 1.26.4",
+    "soundfile == 0.14.0",
+    "scipy == 1.17.1",
+    "mpmath == 1.4.1",
+    "bitstring == 5.0.0",
+]
+
+[tool.setuptools]
+packages = ["utils"]
