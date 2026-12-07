@@ -114,10 +114,7 @@ def to_fixed(x, q):
 
 def ff3_coefs_q30(taps, num_phases=FF3_NUM_PHASES):
     """Q30 polyphase coefficients for the VPU ff3 SRC, ``[num_phases][taps_per_phase]``."""
-    # The coefficients have always been rounded to float32 before quantising.
-    # This is kept so the generated tables do not change.
-    phases = polyphase(taps, num_phases, reverse=True).astype(np.float32)
-    return to_fixed(phases, 30)
+    return to_fixed(polyphase(taps, num_phases, reverse=True), 30)
 
 
 def rat_coefs_q30(taps, num_phases):
