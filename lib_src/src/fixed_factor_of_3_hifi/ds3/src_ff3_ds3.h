@@ -13,7 +13,7 @@ extern "C" {
 
 /* Filters with "_b_" in their filenames have higher attenuation at
  * Nyquist (> 60dB compared with 20dB ) but with an earlier cutoff.
- * Files ending "_hr" are attenuated by SRC_COEFS_HEADROOM_DB.
+ * Files ending "_hr" include the headroom attenuation.
  */
 #if SRC_COEFS_ABSOLUTE_LEVEL
 #define   SRC_FF3_DS3_COEFS_FILE "FilterData/firds3_b_144.dat"

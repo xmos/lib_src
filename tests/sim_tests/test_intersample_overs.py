@@ -4,7 +4,7 @@
 Check both coefficient sets on the host C models and the generated VPU voice coefficients.
 
 With the default (headroom) set, full-scale signals with intersample peaks must not saturate
-and converting paths must attenuate by SRC_COEFS_HEADROOM_DB. With the absolute-level set
+and converting paths must attenuate by the 3.1 dB headroom. With the absolute-level set
 (SRC_COEFS_ABSOLUTE_LEVEL=1) the passband gain must be unity.
 """
 import math

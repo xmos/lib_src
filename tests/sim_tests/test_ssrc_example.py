@@ -14,7 +14,7 @@ import pytest
 
 APP_DIR = Path(__file__).resolve().parents[2] / "examples" / "app_ssrc"
 EXAMPLE_EXECUTABLE = APP_DIR / "bin" / "app_ssrc.xe"
-HEADROOM_GAIN = 10 ** (-3.1 / 20)  # SRC_COEFS_HEADROOM_DB applied by the default coefficients
+HEADROOM_GAIN = 10 ** (-3.1 / 20)  # 3.1 dB headroom applied by the default coefficients
 
 
 @pytest.mark.prepare

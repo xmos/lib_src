@@ -59,7 +59,7 @@ const int32_t ALIGNMENT(8) src_ff3_fir_coefs[SRC_FF3_FIR_NUM_PHASES][SRC_FF3_FIR
            256886,      -136326,},
 };
 #else
-/** q31 coefficients to use for debugging ff3 sample rate conversion, attenuated by SRC_COEFS_HEADROOM_DB */
+/** q31 coefficients to use for debugging ff3 sample rate conversion, with headroom attenuation */
 const int32_t ALIGNMENT(8) src_ff3_fir_coefs_debug[SRC_FF3_FIR_NUM_PHASES * SRC_FF3_FIR_TAPS_PER_PHASE] = {
        -92841,      -273817,      -190814,       205766,       553389,       359559,
       -392967,      -996061,      -617075,       680865,      1656080,       991265,
@@ -80,7 +80,7 @@ const int32_t ALIGNMENT(8) src_ff3_fir_coefs_debug[SRC_FF3_FIR_NUM_PHASES * SRC_
 
 };
 
-/** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering, attenuated by SRC_COEFS_HEADROOM_DB */
+/** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering, with headroom attenuation */
 const int32_t ALIGNMENT(8) src_ff3_fir_coefs[SRC_FF3_FIR_NUM_PHASES][SRC_FF3_FIR_TAPS_PER_PHASE] = {
     {
            -95407,       179779,      -308537,       495632,      -757715,      1114945,

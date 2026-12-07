@@ -21,7 +21,7 @@ from pathlib import Path
 
 
 SR_LIST = (44100, 48000, 88200, 96000, 176400, 192000)
-HEADROOM_GAIN = 10 ** (-3.1 / 20)  # SRC_COEFS_HEADROOM_DB applied by the default coefficients
+HEADROOM_GAIN = 10 ** (-3.1 / 20)  # 3.1 dB headroom applied by the default coefficients
 
 
 HW_TESTS_DIR = Path(__file__).parent

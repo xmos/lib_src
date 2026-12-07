@@ -7,16 +7,12 @@
 #include "src_conf.h"
 #endif
 
-/** Gain reduction in dB applied by the default (headroom) coefficient set.
- *  Filters whose peak passband gain exceeds 0 dB are attenuated further by that peak. */
-#define SRC_COEFS_HEADROOM_DB   3.1
-
 /**
  * Coefficient set selection.
  *
- * 0 (default): headroom coefficients. Converting paths attenuate by
- *   SRC_COEFS_HEADROOM_DB so that full-scale signals with intersample peaks
- *   (e.g. a full-scale fs/4 sine) do not saturate or overflow.
+ * 0 (default): headroom coefficients. Converting paths attenuate by 3.1 dB
+ *   (further by the peak passband gain where it exceeds 0 dB) so that full-scale
+ *   signals with intersample peaks (e.g. a full-scale fs/4 sine) do not saturate or overflow.
  * 1: absolute-level coefficients. Output level equals input level, but signals
  *   with intersample peaks above full scale saturate (or wrap in the VPU voice
  *   converters).

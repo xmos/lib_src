@@ -107,12 +107,12 @@ const int32_t ALIGNMENT(8) {name}_coefs_debug[{name_up}_NUM_PHASES * {name_up}_T
 const int32_t ALIGNMENT(8) {name}_coefs[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE] = {{
 {format_array_2d(coefs_q30_abs)}}};
 #else
-/** q31 coefficients to use for debugging ff3 sample rate conversion, attenuated by SRC_COEFS_HEADROOM_DB */
+/** q31 coefficients to use for debugging ff3 sample rate conversion, with headroom attenuation */
 const int32_t ALIGNMENT(8) {name}_coefs_debug[{name_up}_NUM_PHASES * {name_up}_TAPS_PER_PHASE] = {{
 {format_array_1d(taps_q31)}
 }};
 
-/** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering, attenuated by SRC_COEFS_HEADROOM_DB */
+/** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering, with headroom attenuation */
 const int32_t ALIGNMENT(8) {name}_coefs[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE] = {{
 {format_array_2d(coefs_q30)}}};
 #endif
@@ -182,12 +182,12 @@ const int32_t ALIGNMENT(8) src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_R
 {format_array_2d(coefs_us_q30_abs)}
 }};
 #else
-/** q30 coefficients to use for the 48 -> 32 kHz polyphase rational factor downsampling, attenuated by SRC_COEFS_HEADROOM_DB */
+/** q30 coefficients to use for the 48 -> 32 kHz polyphase rational factor downsampling, with headroom attenuation */
 const int32_t ALIGNMENT(8) src_rat_fir_ds_coefs[SRC_RAT_FIR_NUM_PHASES_DS][SRC_RAT_FIR_TAPS_PER_PHASE_DS] = {{
 {format_array_2d(coefs_ds_q30)}
 }};
 
-/** q30 coefficients to use for the 32 -> 48 kHz polyphase rational factor upsampling, attenuated by SRC_COEFS_HEADROOM_DB */
+/** q30 coefficients to use for the 32 -> 48 kHz polyphase rational factor upsampling, with headroom attenuation */
 const int32_t ALIGNMENT(8) src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_RAT_FIR_TAPS_PER_PHASE_US] = {{
 {format_array_2d(coefs_us_q30)}
 }};

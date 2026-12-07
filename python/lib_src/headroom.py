@@ -22,7 +22,6 @@ from pathlib import Path
 
 import numpy as np
 
-# Keep in step with SRC_COEFS_HEADROOM_DB in lib_src/api/src_coefs_level.h
 HEADROOM_DB = 3.1
 HEADROOM_GAIN = 10 ** (-HEADROOM_DB / 20)
 
