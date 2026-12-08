@@ -81,6 +81,7 @@ static inline void src_ff3_72t_ds(int32_t samp_in[3], int32_t samp_out[1], const
  */
 static inline void src_ff3_72t_us(int32_t samp_in[1], int32_t samp_out[3], const int32_t coefs_ff3[3][24], int32_t state_us[24])
 {
+    // The table is shared with the downsampler, so the x3 upsampling gain is applied here
     samp_out[0] = src_mul_sat_s64_to_s32(fir_s32_24t(0, state_us, coefs_ff3[2], samp_in[0]), 3);
     samp_out[1] = src_mul_sat_s64_to_s32(conv_s32_24t(0, state_us, coefs_ff3[1]), 3);
     samp_out[2] = src_mul_sat_s64_to_s32(conv_s32_24t(0, state_us, coefs_ff3[0]), 3);
@@ -131,6 +132,7 @@ static inline void src_ff3_96t_ds(int32_t samp_in[3], int32_t samp_out[1], const
  */
 static inline void src_ff3_96t_us(int32_t samp_in[1], int32_t samp_out[3], const int32_t coefs_ff3[3][32], int32_t state_us[32])
 {
+    // The table is shared with the downsampler, so the x3 upsampling gain is applied here
     samp_out[0] = src_mul_sat_s64_to_s32(fir_s32_32t(0, state_us, coefs_ff3[2], samp_in[0]), 3);
     samp_out[1] = src_mul_sat_s64_to_s32(conv_s32_32t(0, state_us, coefs_ff3[1]), 3);
     samp_out[2] = src_mul_sat_s64_to_s32(conv_s32_32t(0, state_us, coefs_ff3[0]), 3);
@@ -156,9 +158,10 @@ static inline void src_ff3_96t_us(int32_t samp_in[1], int32_t samp_out[3], const
  */
 static inline void src_rat_2_3_96t_ds(int32_t samp_in[3], int32_t samp_out[2], const int32_t coefs_ds[2][48], int32_t state_ds[48])
 {
+    // coefs_ds carries the x2 interpolation gain
     push_s32_48t(state_ds, samp_in[0]);
-    samp_out[0] = src_mul_sat_s64_to_s32(fir_s32_48t(0, state_ds, coefs_ds[0], samp_in[1]), 2);
-    samp_out[1] = src_mul_sat_s64_to_s32(fir_s32_48t(0, state_ds, coefs_ds[1], samp_in[2]), 2);
+    samp_out[0] = src_sat_s64_to_s32(fir_s32_48t(0, state_ds, coefs_ds[0], samp_in[1]));
+    samp_out[1] = src_sat_s64_to_s32(fir_s32_48t(0, state_ds, coefs_ds[1], samp_in[2]));
 }
 
 /**@}*/ // END: addtogroup src_rat_2_3_96t_ds
@@ -182,9 +185,10 @@ static inline void src_rat_2_3_96t_ds(int32_t samp_in[3], int32_t samp_out[2], c
  */
 static inline void src_rat_3_2_96t_us(int32_t samp_in[2], int32_t samp_out[3], const int32_t coefs_us[3][32], int32_t state_us[32])
 {
-    samp_out[0] = src_mul_sat_s64_to_s32(fir_s32_32t(0, state_us, coefs_us[0], samp_in[0]), 3);
-    samp_out[1] = src_mul_sat_s64_to_s32(conv_s32_32t(0, state_us, coefs_us[2]), 3);
-    samp_out[2] = src_mul_sat_s64_to_s32(fir_s32_32t(0, state_us, coefs_us[1], samp_in[1]), 3);
+    // coefs_us carries the x3 upsampling gain
+    samp_out[0] = src_sat_s64_to_s32(fir_s32_32t(0, state_us, coefs_us[0], samp_in[0]));
+    samp_out[1] = src_sat_s64_to_s32(conv_s32_32t(0, state_us, coefs_us[2]));
+    samp_out[2] = src_sat_s64_to_s32(fir_s32_32t(0, state_us, coefs_us[1], samp_in[1]));
 }
 
 /**@}*/ // END: addtogroup src_rat_3_2_96t_us

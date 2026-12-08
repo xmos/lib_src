@@ -51,8 +51,10 @@ def plot_response(taps, fs, name, output_dir):
 def gen_ff3(args):
     num_taps = args.num_phases * args.num_taps_per_phase
     taps = design.ff3_kaiser(num_taps)
+    taps_hr = taps * design.headroom_gain(taps)
     codegen.write_ff3_files(
         args.output_dir, args.name,
+        design.ff3_coefs_q30(taps_hr, args.num_phases),
         design.ff3_coefs_q30(taps, args.num_phases),
         cmd=f"python -m lib_src.voice.generate ff3 -o <output_dir> -n {args.name} "
             f"-ntp {args.num_taps_per_phase} -np {args.num_phases}")
@@ -61,10 +63,13 @@ def gen_ff3(args):
 
 def gen_rat(args):
     taps = design.rat_kaiser(args.num_taps)
+    taps_hr = taps * design.headroom_gain(taps)
     codegen.write_rat_files(
         args.output_dir,
-        design.rat_coefs_q30(taps, design.RAT_NUM_PHASES_DS),
-        design.rat_coefs_q30(taps, design.RAT_NUM_PHASES_US),
+        design.rat_ds_coefs_q30(taps_hr),
+        design.rat_us_coefs_q30(taps_hr),
+        design.rat_ds_coefs_q30(taps),
+        design.rat_us_coefs_q30(taps),
         cmd=f"python -m lib_src.voice.generate rat -o <output_dir> -nt {args.num_taps}")
     return taps, design.RAT_FS, "src_rat_fir"
 

@@ -154,8 +154,8 @@ def prototype(phases, reverse=False):
 
 
 def to_fixed(x, q):
-    """Quantise to int32 with ``q`` fractional bits, rounding toward zero."""
-    return (np.asarray(x) * 2.0 ** q).astype(np.int32)
+    """Quantise to int32 with ``q`` fractional bits, rounding to nearest (ties up)."""
+    return headroom.quantise(x, q).astype(np.int32)
 
 
 def ff3_coefs_q30(taps, num_phases=FF3_NUM_PHASES):
@@ -166,6 +166,16 @@ def ff3_coefs_q30(taps, num_phases=FF3_NUM_PHASES):
 def rat_coefs_q30(taps, num_phases):
     """Q30 polyphase coefficients for the VPU rational factor SRC."""
     return to_fixed(polyphase(taps, num_phases), 30)
+
+
+def rat_ds_coefs_q30(taps):
+    """Q30 table for the 48 -> 32 kHz SRC, with its x2 interpolation gain folded in."""
+    return rat_coefs_q30(np.asarray(taps) * RAT_NUM_PHASES_DS, RAT_NUM_PHASES_DS)
+
+
+def rat_us_coefs_q30(taps):
+    """Q30 table for the 32 -> 48 kHz SRC, with its x3 upsampling gain folded in."""
+    return rat_coefs_q30(np.asarray(taps) * RAT_NUM_PHASES_US, RAT_NUM_PHASES_US)
 
 
 def headroom_gain(taps):
