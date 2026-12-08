@@ -58,7 +58,8 @@ Known issues
     where a full scale input causes a perturbation above full scale at the output.
     To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
 
-* By default each conversion attenuates the signal by 3.1 dB so that
+* By default each conversion attenuates the signal by 3.1 dB (3.74 dB for
+    the src_ds3_voice/src_us3_voice filter, which has 0.64 dB of passband ripple) so that
     full-scale sinusoidal inputs with intersample peaks do not saturate. Set the CMake variable
     ``LIB_SRC_COEFS`` to ``ABSOLUTE`` to keep the output level equal to the input level; full-scale
     inputs with intersample peaks then saturate.

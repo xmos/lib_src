@@ -150,7 +150,8 @@ Resampling reconstructs these peaks, which would saturate the filters.
 
 * **Headroom (default)**: each conversion attenuates the signal by 3.1 dB,
   so full-scale sinusoidal inputs do not saturate.
-  A filter whose peak passband gain is above 0 dB is attenuated further by that peak.
+  A filter whose peak passband gain is above 0 dB is attenuated further by that peak: the
+  ``src_ds3_voice`` and ``src_us3_voice`` filter has 0.64 dB of passband ripple, so it attenuates by 3.74 dB.
   Cascaded conversions, such as a fixed factor of 3 upsample followed by a downsample, each apply
   the attenuation.
 * **Absolute level**: the output level equals the input level, but full-scale inputs with
