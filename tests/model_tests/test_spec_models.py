@@ -16,6 +16,7 @@ import pytest
 from scipy import signal
 
 from lib_src import headroom
+from lib_src.voice import design, vpu
 from utils import spec_ref, stimulus
 
 SETS = ["abs", "hr"]
@@ -42,7 +43,51 @@ class Filter:
         return self.fs_in * self.up // self.down
 
 
+FF3_TABLE = {s: design.ff3_table(s == "abs").astype(np.int64) for s in SETS}
+RAT_TABLE = {s: dict(zip(("ds", "us"), (t.astype(np.int64) for t in design.rat_tables(s == "abs"))))
+             for s in SETS}
+
+
+def ff3_h(s):
+    return design.prototype(FF3_TABLE[s], reverse=True)
+
+
+def rat_h(s, which):
+    return design.prototype(RAT_TABLE[s][which])
+
+
+def vpu_tol(taps_per_output, gain=1):
+    """Each vlmaccr product rounds by up to half an LSB, then the xN gain multiplies the error."""
+    return int(np.ceil(gain * taps_per_output / 2)) + 1
+
+
 FILTERS = [
+    Filter("vpu_ff3_ds", 1, 3, 48000,
+           run=lambda s, x: vpu.ff3_ds(coefs=FF3_TABLE[s]).process(x),
+           ref=lambda s, x: spec_ref.decimate(x, ff3_h(s), 3, 30, phase=2, clamp=spec_ref.ASYMM_CLAMP),
+           branches=lambda s: [ff3_h(s)],
+           taps_float=lambda s: ff3_h(s) / 2**30,
+           clamp=spec_ref.ASYMM_CLAMP, tol=vpu_tol(96)),
+    Filter("vpu_ff3_us", 3, 1, 16000,
+           run=lambda s, x: vpu.ff3_us(coefs=FF3_TABLE[s]).process(x),
+           ref=lambda s, x: spec_ref.interpolate(x, 3 * ff3_h(s), 3, 30, clamp=spec_ref.ASYMM_CLAMP),
+           branches=lambda s: [3 * ff3_h(s)[p::3] for p in range(3)],
+           taps_float=lambda s: 3 * ff3_h(s) / 2**30,
+           clamp=spec_ref.ASYMM_CLAMP, tol=vpu_tol(32, 3)),
+    Filter("vpu_rat_ds", 2, 3, 48000,
+           run=lambda s, x: vpu.rat_2_3_ds(coefs=RAT_TABLE[s]["ds"]).process(x),
+           ref=lambda s, x: spec_ref.resample(x, rat_h(s, "ds"), 2, 3, 30,
+                                              phase=2, clamp=spec_ref.ASYMM_CLAMP),
+           branches=lambda s: list(RAT_TABLE[s]["ds"]),
+           taps_float=lambda s: rat_h(s, "ds") / 2**30,
+           clamp=spec_ref.ASYMM_CLAMP, tol=vpu_tol(48)),
+    Filter("vpu_rat_us", 3, 2, 32000,
+           run=lambda s, x: vpu.rat_3_2_us(coefs=RAT_TABLE[s]["us"]).process(x),
+           ref=lambda s, x: spec_ref.resample(x, rat_h(s, "us"), 3, 2, 30,
+                                              clamp=spec_ref.ASYMM_CLAMP),
+           branches=lambda s: list(RAT_TABLE[s]["us"]),
+           taps_float=lambda s: rat_h(s, "us") / 2**30,
+           clamp=spec_ref.ASYMM_CLAMP, tol=vpu_tol(32)),
 ]
 
 

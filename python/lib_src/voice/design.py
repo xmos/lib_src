@@ -183,6 +183,19 @@ def headroom_gain(taps):
     return headroom.headroom_gain(headroom.peak_gain(taps))
 
 
+def ff3_table(absolute=False, num_taps=FF3_NUM_PHASES * FF3_TAPS_PER_PHASE):
+    """Q30 table of the library ff3 design for the headroom or absolute-level set."""
+    taps = ff3_kaiser(num_taps)
+    return ff3_coefs_q30(taps * (1.0 if absolute else headroom_gain(taps)))
+
+
+def rat_tables(absolute=False):
+    """Q30 ds and us tables of the library rat design for the headroom or absolute-level set."""
+    taps = rat_kaiser()
+    scaled = taps * (1.0 if absolute else headroom_gain(taps))
+    return rat_ds_coefs_q30(scaled), rat_us_coefs_q30(scaled)
+
+
 def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES):
     """
     Coefficients and output compensation for the deprecated ff3v functions.

@@ -8,6 +8,14 @@
 #include "src_poly.h"
 #include "src_rat_fir_coefs.h"
 
+#if SRC_COEFS_ABSOLUTE_LEVEL
+#define coefs_ds src_rat_fir_ds_coefs_abs
+#define coefs_us src_rat_fir_us_coefs_abs
+#else
+#define coefs_ds src_rat_fir_ds_coefs_hr
+#define coefs_us src_rat_fir_us_coefs_hr
+#endif
+
 #define BLOCK_FRAMES 160 // 10 ms at 16 kHz
 
 const char bin_in_48k[70] = "sig_48k.bin\0";
@@ -52,8 +60,8 @@ int main()
 
         for(int j = 0; j < n; j++)
         {
-            src_rat_2_3_96t_ds(&in_48k[j * 3], &out_32k[j * 2], src_rat_fir_ds_coefs, state_ds);
-            src_rat_3_2_96t_us(&out_32k[j * 2], &out_48k[j * 3], src_rat_fir_us_coefs, state_us);
+            src_rat_2_3_96t_ds(&in_48k[j * 3], &out_32k[j * 2], coefs_ds, state_ds);
+            src_rat_3_2_96t_us(&out_32k[j * 2], &out_48k[j * 3], coefs_us, state_us);
         }
 
         fwrite(out_32k, sizeof(int32_t), n * 2, out_32k_fp);

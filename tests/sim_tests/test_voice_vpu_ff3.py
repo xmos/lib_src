@@ -12,7 +12,8 @@ import shutil
 import contextlib
 import os
 
-from lib_src.voice import design
+from lib_src.voice import design, vpu
+from utils import stimulus
 
 fsup = 48000
 fsdown = 16000
@@ -139,11 +140,21 @@ def tmp_dir(new_dir):
         os.chdir(curdir)
         shutil.rmtree(new_dir)
 
-@pytest.mark.parametrize("num_taps", [96, 72])
+@pytest.mark.parametrize("config", ["96t", "72t", "96t_abs"])
 @pytest.mark.prepare
-def test_src_vpu_ff3_prepare(num_taps):
-    print(f"Building for num_taps {num_taps}")
-    build_firmware_xcommon_cmake(Path(__file__).parent / "vpu_ff3_test", config=f"{num_taps}t")
+def test_src_vpu_ff3_prepare(config):
+    print(f"Building {config}")
+    build_firmware_xcommon_cmake(Path(__file__).parent / "vpu_ff3_test", config=config)
+
+
+def check_bit_exact_vpu(sig48k, table):
+    """The C outputs match the VPU host model bit for bit."""
+    c16k = np.fromfile("sig_c_16k.bin", dtype=np.int32)
+    c48k = np.fromfile("sig_c_48k.bin", dtype=np.int32)
+    np.testing.assert_array_equal(c16k, vpu.ff3_ds(coefs=table).process(sig48k),
+                                  "16 kHz output differs from the VPU model")
+    np.testing.assert_array_equal(c48k, vpu.ff3_us(coefs=table).process(c16k),
+                                  "48 kHz output differs from the VPU model")
 
 @pytest.mark.parametrize(
     "test_freq", [
@@ -165,3 +176,22 @@ def test_src_vpu_ff3(test_freq, num_taps):
         _, sig_int = gen_sig(test_freq)
         run_py(sig_int, taps_int, test_freq, num_taps)
         run_c(test_freq, xe, num_taps)
+        check_bit_exact_vpu(sig_int, design.ff3_table(num_taps=num_taps))
+
+
+@pytest.mark.parametrize("config", ["96t", "96t_abs"])
+@pytest.mark.main
+def test_src_vpu_ff3_spec_stimuli(config):
+    """Adversarial, fs/4, DC and idle inputs through ds and us match the VPU model, for both sets."""
+    file_path = Path(__file__).parent
+    xe = file_path / "vpu_ff3_test" / "bin" / config / f"vpu_ff3_test_{config}.xe"
+    working_dir = Path(tempfile.mkdtemp(prefix="test_src_vpu_ff3_spec", dir=file_path))
+    table = design.ff3_table(config.endswith("_abs"))
+    proto = design.prototype(table, reverse=True)
+    sig = stimulus.spec_suite([stimulus.adversarial(proto)], stimulus.fs4_downsampler(3, 1200))
+    sig = sig[:len(sig) - len(sig) % 3].astype(np.int32)
+
+    with tmp_dir(working_dir):
+        sig.tofile("sig_48k.bin")
+        subprocess.check_output(["xsim", str(xe)])
+        check_bit_exact_vpu(sig, table)

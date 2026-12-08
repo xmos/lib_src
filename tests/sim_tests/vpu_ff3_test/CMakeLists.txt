@@ -10,10 +10,17 @@ set(APP_PCA_ENABLE ON)
 
 set(XMOS_SANDBOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../../)
 
-set(NUMTAPS 72 96)
+# <taps>t builds use the headroom coefficients, <taps>t_abs the absolute-level ones
+set(CONFIGS 72t 96t 96t_abs)
 set(NUM_PHASES 3)
 
-foreach(taps ${NUMTAPS})
+foreach(config ${CONFIGS})
+    string(REGEX MATCH "^[0-9]+" taps ${config})
+    if(config MATCHES "_abs$")
+        set(LIB_SRC_COEFS ABSOLUTE)
+    else()
+        set(LIB_SRC_COEFS HEADROOM)
+    endif()
     math(EXPR taps_per_phase "${taps} / ${NUM_PHASES}" OUTPUT_FORMAT DECIMAL)
     set( AUTOGEN_DIR ${CMAKE_CURRENT_LIST_DIR}/src/src.autogen )
     file(RELATIVE_PATH REL_AUTOGEN_DIR ${CMAKE_CURRENT_LIST_DIR} ${AUTOGEN_DIR})
@@ -28,19 +35,20 @@ foreach(taps ${NUMTAPS})
 
     message(STATUS "args = ${COEF_FILE_GEN_ARGS}")
 
-    add_custom_command(
-        OUTPUT ${AUTOGEN_C_FILE}
-        COMMAND python -m lib_src.voice.generate ${COEF_FILE_GEN_ARGS}
-        DEPENDS ${COEF_FILE_GEN_DIR}/generate.py ${COEF_FILE_GEN_DIR}/design.py ${COEF_FILE_GEN_DIR}/codegen.py
-        COMMENT "Generate ff3 filter coefficients file"
-        VERBATIM
-    )
+    if(NOT TARGET filter_coef_generation_${taps}t)
+        add_custom_command(
+            OUTPUT ${AUTOGEN_C_FILE}
+            COMMAND python -m lib_src.voice.generate ${COEF_FILE_GEN_ARGS}
+            DEPENDS ${COEF_FILE_GEN_DIR}/generate.py ${COEF_FILE_GEN_DIR}/design.py ${COEF_FILE_GEN_DIR}/codegen.py
+            COMMENT "Generate ff3 filter coefficients file"
+            VERBATIM
+        )
 
-    add_custom_target(filter_coef_generation_${taps}t
-                    DEPENDS ${AUTOGEN_C_FILE})
+        add_custom_target(filter_coef_generation_${taps}t
+                        DEPENDS ${AUTOGEN_C_FILE})
+    endif()
 
-
-    set(APP_COMPILER_FLAGS_${taps}t     "-g"
+    set(APP_COMPILER_FLAGS_${config}    "-g"
                                         "-O3"
                                         "-mno-dual-issue"
                                         "-DNUM_TAPS=${taps}"
@@ -54,7 +62,7 @@ foreach(taps ${NUMTAPS})
 
     XMOS_REGISTER_APP()
 
-    unset(APP_COMPILER_FLAGS_${taps}t)
+    unset(APP_COMPILER_FLAGS_${config})
 
     foreach(target ${APP_BUILD_TARGETS})
         add_dependencies(${target} filter_coef_generation_${taps}t)
