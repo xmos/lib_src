@@ -154,7 +154,7 @@ def prototype(phases, reverse=False):
 
 
 def to_fixed(x, q):
-    """Quantise to int32 with ``q`` fractional bits, rounding to nearest (ties up)."""
+    """Quantise to int32 with ``q`` fractional bits, rounding to nearest (ties to even)."""
     return headroom.quantise(x, q).astype(np.int32)
 
 
