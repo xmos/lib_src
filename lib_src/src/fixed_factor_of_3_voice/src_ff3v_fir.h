@@ -20,8 +20,6 @@ extern const int32_t src_ff3v_fir_comp_ds;
 extern const unsigned src_ff3v_fir_comp_q_us;
 extern const int32_t src_ff3v_fir_comp_us;
 
-extern int32_t src_ff3v_fir_coefs_debug[SRC_FF3V_FIR_NUM_PHASES * SRC_FF3V_FIR_TAPS_PER_PHASE];
-
 #if defined(__XC__)
 extern const int32_t (*src_ff3v_fir_coefs_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE];
 #define src_ff3v_fir_coefs src_ff3v_fir_coefs_xc

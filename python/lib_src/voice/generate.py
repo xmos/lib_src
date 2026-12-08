@@ -53,7 +53,6 @@ def gen_ff3(args):
     taps = design.ff3_kaiser(num_taps)
     codegen.write_ff3_files(
         args.output_dir, args.name,
-        design.to_fixed(taps, 31),
         design.ff3_coefs_q30(taps, args.num_phases),
         cmd=f"python -m lib_src.voice.generate ff3 -o <output_dir> -n {args.name} "
             f"-ntp {args.num_taps_per_phase} -np {args.num_phases}")

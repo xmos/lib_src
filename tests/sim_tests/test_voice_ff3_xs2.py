@@ -26,6 +26,9 @@ fsdown = 16000
 num_phases = design.LEGACY_FF3V_NUM_PHASES
 # Long enough for the AES17 THD+N method in audio_test_tools
 sig_len_s = 1.0
+# The saturation test only compares against the bit-exact model, so it only needs to cover
+# the filter start-up and around a hundred periods of the test tone
+sat_sig_len_s = 0.1
 # Skip the filter start-up before measuring the output level
 gain_skip_s = 0.1
 # The C output is bit-exact, so the gain only differs from the filter response by rounding
@@ -36,13 +39,13 @@ gain_tol_db = 0.01
 # The 16 kHz output of a decimated pure tone is limited only by arithmetic precision;
 # the 48 kHz output is limited by the ~-64 dB stopband of the filter (image rejection).
 thdn_limits = {
-    1000: (-175, -59),
-    7000: (-175, -61),
+    997: (-175, -59),
+    6997: (-175, -61),
 }
 
 
-def gen_sig(f, vol=0.8):
-    time = np.arange(0, sig_len_s, 1 / fsup)
+def gen_sig(f, vol=0.8, length_s=sig_len_s):
+    time = np.arange(0, length_s, 1 / fsup)
     sig_int = (vol * np.sin(2 * np.pi * f * time) * (2**31)).astype(np.int32)
     sig_int.tofile("sig_48k.bin")
     return sig_int
@@ -60,9 +63,17 @@ def output_stage(acc, comp, comp_q):
     return np.array([x >> comp_q for x in r], dtype=np.int32)
 
 
+def flat_taps(coefs):
+    """
+    Undo the polyphase split of ``coefs["coefs"]`` (reversed phase order, see
+    design.polyphase) to get the flat Q31 filter the C implementation applies.
+    """
+    return coefs["coefs"][::-1].T.reshape(-1).astype(np.int64)
+
+
 def model_ds3(sig48k, coefs):
     """Bit-exact model of the src_ds3_voice_add_sample/add_final_sample sequence."""
-    acc = np.convolve(sig48k.astype(np.int64), coefs["coefs_debug"].astype(np.int64))
+    acc = np.convolve(sig48k.astype(np.int64), flat_taps(coefs))
     # Each output is computed when the last of its three input samples arrives
     acc = acc[num_phases - 1:len(sig48k):num_phases]
     return output_stage(acc, coefs["comp_ds"], coefs["comp_q_ds"])
@@ -72,7 +83,7 @@ def model_us3(sig16k, coefs):
     """Bit-exact model of the src_us3_voice_input_sample/get_next_sample sequence."""
     stuffed = np.zeros(len(sig16k) * num_phases, np.int64)
     stuffed[0::num_phases] = sig16k
-    acc = np.convolve(stuffed, coefs["coefs_debug"].astype(np.int64))[:len(stuffed)]
+    acc = np.convolve(stuffed, flat_taps(coefs))[:len(stuffed)]
     return output_stage(acc, coefs["comp_us"], coefs["comp_q_us"])
 
 
@@ -129,7 +140,7 @@ def test_voice_ff3_xs2_prepare():
 
 
 @pytest.mark.main
-@pytest.mark.parametrize("test_freq", [1000, 7000])
+@pytest.mark.parametrize("test_freq", [997, 6997])
 @pytest.mark.parametrize("arch", ["xs2"])
 def test_voice_ff3_xs2(test_freq, arch):
     """ Runs a sine through ds3 and back through us3 in the simulator and checks THD+N """
@@ -165,11 +176,11 @@ def test_voice_ff3_xs2(test_freq, arch):
 @pytest.mark.parametrize("arch", ["xs2"])
 def test_voice_ff3_xs2_us_saturation(arch):
     """
-    Exercises the output saturation of src_us3_voice. The filter gain at 1 kHz is ~+0.43 dB,
+    Exercises the output saturation of src_us3_voice. The filter gain at 997 Hz is ~+0.44 dB,
     so a 0.93 full scale input stays below full scale after ds3 but goes above it after us3.
     The clipped output is only checked against the bit-exact model.
     """
-    test_freq = 1000
+    test_freq = 997
     vol = 0.93
     file_dir = Path(__file__).parent
     xe = file_dir / "ff3_voice_test" / "bin" / arch / f"ff3_voice_test_{arch}.xe"
@@ -179,7 +190,7 @@ def test_voice_ff3_xs2_us_saturation(arch):
     int32_min = np.iinfo(np.int32).min
 
     with tmp_dir(working_dir):
-        sig48k = gen_sig(test_freq, vol)
+        sig48k = gen_sig(test_freq, vol, sat_sig_len_s)
 
         py16k = model_ds3(sig48k, coefs)
         py48k = model_us3(py16k, coefs)

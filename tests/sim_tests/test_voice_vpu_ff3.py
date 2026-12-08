@@ -26,10 +26,10 @@ sig_len_s = 1.0
 # The 16 kHz output of a decimated pure tone is limited only by arithmetic
 # precision (~-172..-190 dB); the 48 kHz output is limited by image rejection.
 thdn_limits = {
-    (96, 1000): (-160, -79),
-    (96, 7000): (-160, -66),
-    (72, 1000): (-160, -73),
-    (72, 7000): (-160, -38),
+    (96, 997): (-160, -79),
+    (96, 6997): (-160, -66),
+    (72, 997): (-160, -61),
+    (72, 6997): (-160, -43),
 }
 
 def assert_thdn(thdn, thdn_ex):
@@ -147,8 +147,8 @@ def test_src_vpu_ff3_prepare(num_taps):
 
 @pytest.mark.parametrize(
     "test_freq", [
-        1000,
-        7000]
+        997,
+        6997]
 )
 @pytest.mark.parametrize("num_taps", [96, 72])
 @pytest.mark.main

@@ -150,9 +150,6 @@ For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
 .. END GENERATED MEMORY FIXED VOICE
 
 ..
-  .. doxygenvariable:: src_ff3v_fir_coefs_debug
-
-..
   .. doxygenvariable:: src_ff3v_fir_coefs
 
 Voice quality DS3 API
