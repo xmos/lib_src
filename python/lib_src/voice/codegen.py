@@ -144,18 +144,49 @@ const int32_t ALIGNMENT(8) src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_R
     _write(Path(output_dir) / "src_rat_fir_coefs.c", source)
 
 
-def write_legacy_ff3v_files(output_dir, legacy, cmd, years="2016-2026"):
+def write_legacy_ff3v_files(output_dir, legacy, legacy_abs, cmd, years="2016-2026"):
     """
-    Write ``src_ff3v_fir.h`` and ``src_ff3v_fir.xc`` for the deprecated
-    src_ds3_voice/src_us3_voice functions. ``legacy`` is the dict returned by
-    ``design.legacy_ff3v_coefs``.
+    Write ``src_ff3v_fir.h`` and ``src_ff3v_fir.xc`` for the src_ds3_voice/src_us3_voice
+    functions. ``legacy`` and ``legacy_abs`` are the dicts returned by
+    ``design.legacy_ff3v_coefs`` for the headroom (symbols ending ``_hr``) and
+    absolute-level (``_abs``) sets. Each set has a downsampler table (``_ds``) and an
+    upsampler table (``_us``) with the x3 gain; only the selected set is declared and defined.
     """
-    num_phases, taps_per_phase = np.shape(legacy["coefs"])
+    num_phases, taps_per_phase = np.shape(legacy["ds"])
+    dims = "[SRC_FF3V_FIR_NUM_PHASES][SRC_FF3V_FIR_TAPS_PER_PHASE]"
 
-    header = f"""\
-{_copyright(years)}
+    def decls(suffix):
+        out = []
+        for t in ("ds", "us"):
+            sym = f"src_ff3v_fir_coefs_{t}_{suffix}"
+            out.append(f"""#if defined(__XC__)
+extern const int32_t (*{sym}_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE];
+#define {sym} {sym}_xc
+#else
+extern const int32_t (*{sym}_c)[SRC_FF3V_FIR_TAPS_PER_PHASE];
+#define {sym} {sym}_c
+#endif""")
+        return "\n".join(out)
+
+    def defs(coefs, suffix, desc):
+        out = []
+        for t, what in (("ds", "src_ds3_voice"), ("us", "src_us3_voice (x3 gain included)")):
+            sym = f"src_ff3v_fir_coefs_{t}_{suffix}"
+            out.append(f"""/** Q30 {desc} coefficients for {what} */
+static const int32_t [[aligned(8)]] {sym}_i{dims} = {{
+{format_array_2d(coefs[t])}}};
+
+unsafe {{
+    const int32_t (* unsafe {sym}_c)[SRC_FF3V_FIR_TAPS_PER_PHASE] = {sym}_i;
+}}
+
+const int32_t (*{sym}_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE] = {sym}_i;
+""")
+        return "\n".join(out)
+
+    header = f"""{_copyright(years)}
 //
-// This file is generated using lib_src.voice.generate
+// This file is generated using python -m lib_src.coefs
 // {cmd}
 //
 // Do not modify it directly, changes may be overwritten!
@@ -164,29 +195,21 @@ def write_legacy_ff3v_files(output_dir, legacy, cmd, years="2016-2026"):
 #pragma once
 
 #include <stdint.h>
+#include "src_coefs_level.h"
 
 #define SRC_FF3V_FIR_NUM_PHASES ({num_phases})
 #define SRC_FF3V_FIR_TAPS_PER_PHASE ({taps_per_phase})
 
-extern const unsigned src_ff3v_fir_comp_q_ds;
-extern const int32_t src_ff3v_fir_comp_ds;
-
-extern const unsigned src_ff3v_fir_comp_q_us;
-extern const int32_t src_ff3v_fir_comp_us;
-
-#if defined(__XC__)
-extern const int32_t (*src_ff3v_fir_coefs_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE];
-#define src_ff3v_fir_coefs src_ff3v_fir_coefs_xc
+#if SRC_COEFS_ABSOLUTE_LEVEL
+{decls("abs")}
 #else
-extern const int32_t (*src_ff3v_fir_coefs_c)[SRC_FF3V_FIR_TAPS_PER_PHASE];
-#define src_ff3v_fir_coefs src_ff3v_fir_coefs_c
+{decls("hr")}
 #endif
 """
 
-    source = f"""\
-{_copyright(years)}
+    source = f"""{_copyright(years)}
 //
-// This file is generated using lib_src.voice.generate
+// This file is generated using python -m lib_src.coefs
 // {cmd}
 //
 // Do not modify it directly, changes may be overwritten!
@@ -195,27 +218,11 @@ extern const int32_t (*src_ff3v_fir_coefs_c)[SRC_FF3V_FIR_TAPS_PER_PHASE];
 #include "src_ff3v_fir.h"
 #include <stdint.h>
 
-/** Used for FIR compensation for decimation*/
-const unsigned src_ff3v_fir_comp_q_ds = {legacy["comp_q_ds"]};
-
-/** Used for FIR compensation for decimation*/
-const int32_t src_ff3v_fir_comp_ds = {legacy["comp_ds"]};
-
-/** Used for FIR compensation for upsampling*/
-const unsigned src_ff3v_fir_comp_q_us = {legacy["comp_q_us"]};
-
-/** Used for FIR compensation for upsampling*/
-const int32_t src_ff3v_fir_comp_us = {legacy["comp_us"]};
-
-/** Coefficients for use with src_ds3_voice and src_us3_voice functions */
-static const int32_t [[aligned(8)]] src_ff3v_fir_coefs_i[SRC_FF3V_FIR_NUM_PHASES][SRC_FF3V_FIR_TAPS_PER_PHASE] = {{
-{format_array_2d(legacy["coefs"])}}};
-
-unsafe {{
-    const int32_t (* unsafe src_ff3v_fir_coefs_c)[SRC_FF3V_FIR_TAPS_PER_PHASE] = src_ff3v_fir_coefs_i;
-}}
-
-const int32_t (*src_ff3v_fir_coefs_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE] = src_ff3v_fir_coefs_i;
+#if SRC_COEFS_ABSOLUTE_LEVEL
+{defs(legacy_abs, "abs", "absolute-level")}
+#else
+{defs(legacy, "hr", "headroom")}
+#endif
 """
     _write(Path(output_dir) / "src_ff3v_fir.h", header)
     _write(Path(output_dir) / "src_ff3v_fir.xc", source)

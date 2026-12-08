@@ -64,19 +64,13 @@ src_ds3_voice_add_final_sample://(int64_t sum, int32_t data[], int32_t coefs[], 
 
   bl src_ff3v_fir_impl
 
-  {ldc d0, 31; nop}
+  // Q30 coefficients: add 2^29 to round to nearest, saturate and extract bits [61:30]
+  {ldc c0, 32; ldc c1, 1}
+  shl c0, c0, 24
+  maccs r1, r0, c0, c1
+  {ldc d0, 30; nop}
+  lsats r1, r0, d0
   lextract r0, r1, r0, d0, 32
-
-  ldaw s, cp[src_ff3v_fir_comp_ds]
-  ldw s, s[0]
-  {ldc c0, 0; ldc c1, 0}
-  maccs c0, c1, r0, s
-
-  ldaw s, cp[src_ff3v_fir_comp_q_ds]
-  ldw s, s[0]
-
-  lsats c0, c1, s
-  lextract r0, c0, c1, s, 32
 
   ldd r4, r5, sp[0]
   ldd r6, r7, sp[1]

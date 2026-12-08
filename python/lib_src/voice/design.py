@@ -173,32 +173,25 @@ def headroom_gain(taps):
     return headroom.headroom_gain(headroom.peak_gain(taps))
 
 
-def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES):
+def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES, gain=1.0):
     """
-    Coefficients and output compensation for the deprecated ff3v functions.
+    Downsampler and upsampler coefficients for the src_ds3_voice/src_us3_voice functions.
 
-    The taps are normalised by sum(|taps|) so the accumulator can never exceed
-    full scale. The output is then scaled back up by ``comp_*`` and shifted
-    right by ``comp_q_*`` with saturation.
+    The downsampler table is the taps scaled by ``gain`` (e.g. ``headroom_gain(taps)`` for
+    the headroom set); the upsampler table also carries the upsampling gain of num_phases.
+    Both are rounded to Q30 and every output is the accumulator plus 2^29, saturated and
+    extracted at bit 30.
 
-    Returns a dict with ``coefs`` (``[num_phases][taps_per_phase]`` Q31,
-    reversed phase order) and the
-    ``comp_ds``, ``comp_q_ds``, ``comp_us`` and ``comp_q_us`` constants.
+    Returns a dict with ``ds_flat`` and ``us_flat`` (natural order Q30) and ``ds`` and
+    ``us`` (``[num_phases][taps_per_phase]`` Q30, reversed phase order).
     """
-    pass_band_atten = np.sum(np.abs(taps))
-    upsampling_atten = num_phases
-    scaled = np.asarray(taps) / pass_band_atten
-
-    q_ds = 30 - int(np.log2(pass_band_atten) + 0.5)
-    q_us = 30 - int(np.log2(pass_band_atten * upsampling_atten) + 0.5)
-
-    def q31(x):
-        return np.array([int(c * (2**31 - 1)) for c in np.ravel(x)], np.int64).reshape(np.shape(x))
-
-    return {
-        "coefs": q31(polyphase(scaled, num_phases, reverse=True)),
-        "comp_q_ds": q_ds,
-        "comp_ds": int(((2**q_ds) - 1) * pass_band_atten),
-        "comp_q_us": q_us,
-        "comp_us": int(((2**q_us) - 1) * pass_band_atten * upsampling_atten),
-    }
+    scaled = np.asarray(taps) * gain
+    out = {}
+    for name, t in (("ds", scaled), ("us", scaled * num_phases)):
+        flat = headroom.quantise(t, 30)
+        l1 = headroom.branch_l1(flat, [np.arange(len(flat))] if name == "ds"
+                                else [np.arange(p, len(flat), num_phases) for p in range(num_phases)])
+        assert headroom.scalar_wrap_free(l1, 30), f"Q30 {name} taps could wrap the 64-bit accumulator"
+        out[name + "_flat"] = flat
+        out[name] = headroom.quantise(polyphase(t, num_phases, reverse=True), 30)
+    return out
