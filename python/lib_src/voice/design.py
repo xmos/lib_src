@@ -195,3 +195,9 @@ def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES, gain=1.0):
         out[name + "_flat"] = flat
         out[name] = headroom.quantise(polyphase(t, num_phases, reverse=True), 30)
     return out
+
+
+def ff3v_tables(absolute=False):
+    """``legacy_ff3v_coefs`` of the library design for the headroom or absolute-level set."""
+    taps = ff3_legacy_remez()
+    return legacy_ff3v_coefs(taps, gain=1.0 if absolute else headroom_gain(taps))

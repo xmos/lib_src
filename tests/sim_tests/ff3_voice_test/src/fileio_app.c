@@ -14,6 +14,14 @@
 #define NUM_PHASES SRC_FF3V_FIR_NUM_PHASES
 #define TAPS_PER_PHASE SRC_FF3V_FIR_TAPS_PER_PHASE
 
+#if SRC_COEFS_ABSOLUTE_LEVEL
+#define coefs_ds src_ff3v_fir_coefs_ds_abs
+#define coefs_us src_ff3v_fir_coefs_us_abs
+#else
+#define coefs_ds src_ff3v_fir_coefs_ds_hr
+#define coefs_us src_ff3v_fir_coefs_us_hr
+#endif
+
 #define BLOCK_FRAMES 160 // 10 ms at 16 kHz
 
 static FILE * open_(const char * filename, const char * mode)
@@ -61,20 +69,20 @@ int main()
             int64_t sum = 0;
             for(int r = 0; r < NUM_PHASES - 1; r++)
             {
-                sum = src_ds3_voice_add_sample(sum, state_ds[r], src_ff3v_fir_coefs[r],
+                sum = src_ds3_voice_add_sample(sum, state_ds[r], coefs_ds[r],
                                                in_48k[j * NUM_PHASES + r]);
             }
             sum = src_ds3_voice_add_final_sample(sum, state_ds[NUM_PHASES - 1],
-                                                 src_ff3v_fir_coefs[NUM_PHASES - 1],
+                                                 coefs_ds[NUM_PHASES - 1],
                                                  in_48k[j * NUM_PHASES + NUM_PHASES - 1]);
             out_16k[j] = (int32_t)sum;
 
             out_48k[j * NUM_PHASES] = src_us3_voice_input_sample(state_us,
-                                          src_ff3v_fir_coefs[NUM_PHASES - 1], out_16k[j]);
+                                          coefs_us[NUM_PHASES - 1], out_16k[j]);
             for(int r = 1; r < NUM_PHASES; r++)
             {
                 out_48k[j * NUM_PHASES + r] = src_us3_voice_get_next_sample(state_us,
-                                                  src_ff3v_fir_coefs[NUM_PHASES - 1 - r]);
+                                                  coefs_us[NUM_PHASES - 1 - r]);
             }
         }
 

@@ -20,6 +20,14 @@
 #include "src_rat_fir_coefs.h"
 #include "src_ff3v_fir.h"
 
+#if SRC_COEFS_ABSOLUTE_LEVEL
+#define ff3v_ds_coefs src_ff3v_fir_coefs_ds_abs
+#define ff3v_us_coefs src_ff3v_fir_coefs_us_abs
+#else
+#define ff3v_ds_coefs src_ff3v_fir_coefs_ds_hr
+#define ff3v_us_coefs src_ff3v_fir_coefs_us_hr
+#endif
+
 /*
  * Build-only memory measurement, not a runnable application. CMakeLists.txt
  * lists the MEMORY_USAGE_API numeric selectors and their profile names.
@@ -146,10 +154,10 @@ int main(void)
 #elif MEMORY_USAGE_API == 5
     int32_t (*data)[SRC_FF3V_FIR_TAPS_PER_PHASE] = app.voice;
     int32_t sample = 0;
-    int64_t sum = src_ds3_voice_add_sample(0, data[0], src_ff3v_fir_coefs[0], sample);
-    sum = src_ds3_voice_add_final_sample(sum, data[1], src_ff3v_fir_coefs[1], sample);
-    sample = src_us3_voice_input_sample(data[2], src_ff3v_fir_coefs[2], sample);
-    return sample + (int32_t)src_us3_voice_get_next_sample(data[2], src_ff3v_fir_coefs[0])
+    int64_t sum = src_ds3_voice_add_sample(0, data[0], ff3v_ds_coefs[0], sample);
+    sum = src_ds3_voice_add_final_sample(sum, data[1], ff3v_ds_coefs[1], sample);
+    sample = src_us3_voice_input_sample(data[2], ff3v_us_coefs[2], sample);
+    return sample + (int32_t)src_us3_voice_get_next_sample(data[2], ff3v_us_coefs[0])
            + (int)sum;
 #elif MEMORY_USAGE_API == 6
     int32_t *in3 = app.in3, *out3 = app.out3;

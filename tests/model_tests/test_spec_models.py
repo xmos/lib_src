@@ -16,6 +16,7 @@ import pytest
 from scipy import signal
 
 from lib_src import headroom
+from lib_src.voice import design
 from utils import spec_ref, stimulus
 
 SETS = ["abs", "hr"]
@@ -42,7 +43,34 @@ class Filter:
         return self.fs_in * self.up // self.down
 
 
+FF3V_TABLES = {s: design.ff3v_tables(s == "abs") for s in SETS}
+
+
+def ff3v_h(s, table):
+    return FF3V_TABLES[s][table + "_flat"].astype(np.int64)
+
+
+# src_ds3_voice and src_us3_voice match the reference bit for bit (test_voice_ff3_xs2.py),
+# so the reference is their model
+def ff3v_ds3(s, x):
+    return spec_ref.ds3_voice(x, FF3V_TABLES[s])
+
+
+def ff3v_us3(s, x):
+    return spec_ref.us3_voice(x, FF3V_TABLES[s])
+
+
 FILTERS = [
+    Filter("ff3v_ds3", 1, 3, 48000,
+           run=ff3v_ds3,
+           ref=ff3v_ds3,
+           branches=lambda s: [ff3v_h(s, "ds")],
+           taps_float=lambda s: ff3v_h(s, "ds") / 2**30),
+    Filter("ff3v_us3", 3, 1, 16000,
+           run=ff3v_us3,
+           ref=ff3v_us3,
+           branches=lambda s: [ff3v_h(s, "us")[p::3] for p in range(3)],
+           taps_float=lambda s: ff3v_h(s, "us") / 2**30),
 ]
 
 
