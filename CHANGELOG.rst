@@ -12,6 +12,18 @@ UNRELEASED
   * ADDED: ``python -m lib_src.coefs`` generates every coefficient table for both
     sets; ``--check`` verifies the committed tables, their fs/4 peak and their
     accumulator range
+  * CHANGED: VPU voice coefficient tables have one symbol per set:
+    src_ff3_fir_coefs_hr/_abs, src_rat_fir_ds_coefs_hr/_abs and
+    src_rat_fir_us_coefs_hr/_abs replace src_ff3_fir_coefs, src_rat_fir_ds_coefs and
+    src_rat_fir_us_coefs. Only the selected set is declared and linked
+  * FIXED: VPU voice coefficients are rounded to nearest instead of truncated
+  * FIXED: The XS3 VPU voice SRCs (src_ff3_*, src_rat_*) saturate their outputs to
+    [INT32_MIN, INT32_MAX] instead of wrapping. fir_s32_* and conv_s32_* return the
+    unsaturated int64 sum of the rounded products; the src_poly.h functions sum branches
+    and apply the x3 gain in 64 bits before saturating
+  * CHANGED: src_rat_fir_ds_coefs_* and src_rat_fir_us_coefs_* include the x2 and x3
+    rational factor gains; src_rat_2_3_96t_ds and src_rat_3_2_96t_us no longer multiply
+  * ADDED: lib_src.voice.vpu bit-exact host model of the XS3 VPU voice SRCs
 
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for

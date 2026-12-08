@@ -53,11 +53,6 @@ Features
 Known issues
 ************
 
-* Synchronous fixed factor of 3 and 3/2 downsample and oversample functions for voice applications
-    optimised for the XS3 Vector Processing Unit currently overflow rather than saturate in cases
-    where a full scale input causes a perturbation above full scale at the output.
-    To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
-
 * By default each conversion attenuates the signal by 3.1 dB so that
     full-scale sinusoidal inputs with intersample peaks do not saturate. Set the CMake variable
     ``LIB_SRC_COEFS`` to ``ABSOLUTE`` to keep the output level equal to the input level; full-scale

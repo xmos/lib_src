@@ -179,11 +179,11 @@ fixed factor of 3/2 are designed for conversion between 48 kHz and 32 kHz.
 They have been designed for voice applications and, in particular, conformance to the `Microsoft
 Teams` v5 specification.
 
-.. warning::
-    Synchronous fixed factor of 3 and 3/2 downsample and oversample functions for voice applications
-    optimised for the XS3 Vector Processing Unit currently overflow rather than saturate in cases
-    where a full scale input causes a perturbation above full scale at the output.
-    To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
+.. note::
+    Outputs saturate to [INT32_MIN, INT32_MAX]. The default coefficients attenuate by 3.1 dB so that
+    full-scale sinusoidal inputs do not saturate; with ``LIB_SRC_COEFS=ABSOLUTE``
+    (see :ref:`src_output_level`) such inputs saturate cleanly. Each coefficient-sample product is
+    rounded, so outputs can differ from an exactly rounded result by up to half an LSB per tap.
 
 VPU memory utilisation
 ======================
