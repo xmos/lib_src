@@ -165,8 +165,8 @@ def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES):
     full scale. The output is then scaled back up by ``comp_*`` and shifted
     right by ``comp_q_*`` with saturation.
 
-    Returns a dict with ``coefs_debug`` (flat Q31), ``coefs``
-    (``[num_phases][taps_per_phase]`` Q31, reversed phase order) and the
+    Returns a dict with ``coefs`` (``[num_phases][taps_per_phase]`` Q31,
+    reversed phase order) and the
     ``comp_ds``, ``comp_q_ds``, ``comp_us`` and ``comp_q_us`` constants.
     """
     pass_band_atten = np.sum(np.abs(taps))
@@ -180,7 +180,6 @@ def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES):
         return np.array([int(c * (2**31 - 1)) for c in np.ravel(x)], np.int64).reshape(np.shape(x))
 
     return {
-        "coefs_debug": q31(scaled),
         "coefs": q31(polyphase(scaled, num_phases, reverse=True)),
         "comp_q_ds": q_ds,
         "comp_ds": int(((2**q_ds) - 1) * pass_band_atten),

@@ -23,9 +23,6 @@
 #define SRC_FF3_FIR_NUM_PHASES (3)
 #define SRC_FF3_FIR_TAPS_PER_PHASE (32)
 
-/** q31 coefficients to use for debugging ff3 sample rate conversion */
-extern const int32_t src_ff3_fir_coefs_debug[SRC_FF3_FIR_NUM_PHASES * SRC_FF3_FIR_TAPS_PER_PHASE];
-
 /** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
 extern const int32_t src_ff3_fir_coefs[SRC_FF3_FIR_NUM_PHASES][SRC_FF3_FIR_TAPS_PER_PHASE];
 

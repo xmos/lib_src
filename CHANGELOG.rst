@@ -22,6 +22,8 @@ UNRELEASED
   * CHANGED: Voice SRC coefficient files are now generated with
     ``python -m lib_src.voice.generate``. This replaces src_ff3_fir_gen.py,
     src_rat_fir_gen.py and src_ff3v_fir_generator.py
+  * REMOVED: Unused src_ff3_fir_coefs_debug and src_ff3v_fir_coefs_debug
+    coefficient arrays
 
 2.7.1
 -----

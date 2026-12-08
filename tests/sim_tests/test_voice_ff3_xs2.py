@@ -63,9 +63,17 @@ def output_stage(acc, comp, comp_q):
     return np.array([x >> comp_q for x in r], dtype=np.int32)
 
 
+def flat_taps(coefs):
+    """
+    Undo the polyphase split of ``coefs["coefs"]`` (reversed phase order, see
+    design.polyphase) to get the flat Q31 filter the C implementation applies.
+    """
+    return coefs["coefs"][::-1].T.reshape(-1).astype(np.int64)
+
+
 def model_ds3(sig48k, coefs):
     """Bit-exact model of the src_ds3_voice_add_sample/add_final_sample sequence."""
-    acc = np.convolve(sig48k.astype(np.int64), coefs["coefs_debug"].astype(np.int64))
+    acc = np.convolve(sig48k.astype(np.int64), flat_taps(coefs))
     # Each output is computed when the last of its three input samples arrives
     acc = acc[num_phases - 1:len(sig48k):num_phases]
     return output_stage(acc, coefs["comp_ds"], coefs["comp_q_ds"])
@@ -75,7 +83,7 @@ def model_us3(sig16k, coefs):
     """Bit-exact model of the src_us3_voice_input_sample/get_next_sample sequence."""
     stuffed = np.zeros(len(sig16k) * num_phases, np.int64)
     stuffed[0::num_phases] = sig16k
-    acc = np.convolve(stuffed, coefs["coefs_debug"].astype(np.int64))[:len(stuffed)]
+    acc = np.convolve(stuffed, flat_taps(coefs))[:len(stuffed)]
     return output_stage(acc, coefs["comp_us"], coefs["comp_q_us"])
 
 

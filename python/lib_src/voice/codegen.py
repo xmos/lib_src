@@ -29,16 +29,6 @@ def _copyright(years):
     return f"// Copyright {years} XMOS LIMITED.\n{LICENCE}"
 
 
-def format_array_1d(values, per_line=6):
-    """Format values as C initialiser lines, ``per_line`` values per line."""
-    out = ''
-    for i, v in enumerate(values):
-        out += ' ' + str(int(v)).rjust(12) + ','
-        if ((i + 1) % per_line) == 0:
-            out += '\n'
-    return out
-
-
 def format_array_2d(values, per_line=6):
     """Format a 2D array as nested C initialiser blocks, one block per row."""
     out = ''
@@ -52,12 +42,11 @@ def format_array_2d(values, per_line=6):
     return out
 
 
-def write_ff3_files(output_dir, name, taps_q31, coefs_q30, cmd, years="2023-2026"):
+def write_ff3_files(output_dir, name, coefs_q30, cmd, years="2023-2026"):
     """
     Write ``<name>_coefs.h`` and ``<name>_coefs.c`` for the VPU ff3 SRC.
 
-    ``taps_q31`` is the flat prototype used for debugging, ``coefs_q30`` is the
-    ``[num_phases][taps_per_phase]`` polyphase table.
+    ``coefs_q30`` is the ``[num_phases][taps_per_phase]`` polyphase table.
     """
     num_phases, taps_per_phase = np.shape(coefs_q30)
     name_up = name.upper()
@@ -77,9 +66,6 @@ def write_ff3_files(output_dir, name, taps_q31, coefs_q30, cmd, years="2023-2026
 #define {name_up}_NUM_PHASES ({num_phases})
 #define {name_up}_TAPS_PER_PHASE ({taps_per_phase})
 
-/** q31 coefficients to use for debugging ff3 sample rate conversion */
-extern const int32_t {name}_coefs_debug[{name_up}_NUM_PHASES * {name_up}_TAPS_PER_PHASE];
-
 /** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
 extern const int32_t {name}_coefs[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE];
 
@@ -92,11 +78,6 @@ extern const int32_t {name}_coefs[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE
 
 #include "{name}_coefs.h"
 #include <stdint.h>
-
-/** q31 coefficients to use for debugging ff3 sample rate conversion */
-const int32_t ALIGNMENT(8) {name}_coefs_debug[{name_up}_NUM_PHASES * {name_up}_TAPS_PER_PHASE] = {{
-{format_array_1d(taps_q31)}
-}};
 
 /** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
 const int32_t ALIGNMENT(8) {name}_coefs[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE] = {{
@@ -193,8 +174,6 @@ extern const int32_t src_ff3v_fir_comp_ds;
 extern const unsigned src_ff3v_fir_comp_q_us;
 extern const int32_t src_ff3v_fir_comp_us;
 
-extern int32_t src_ff3v_fir_coefs_debug[SRC_FF3V_FIR_NUM_PHASES * SRC_FF3V_FIR_TAPS_PER_PHASE];
-
 #if defined(__XC__)
 extern const int32_t (*src_ff3v_fir_coefs_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE];
 #define src_ff3v_fir_coefs src_ff3v_fir_coefs_xc
@@ -227,11 +206,6 @@ const unsigned src_ff3v_fir_comp_q_us = {legacy["comp_q_us"]};
 
 /** Used for FIR compensation for upsampling*/
 const int32_t src_ff3v_fir_comp_us = {legacy["comp_us"]};
-
-/** Used for self testing src_ds3_voice and src_us3_voice functionality */
-int32_t src_ff3v_fir_coefs_debug[SRC_FF3V_FIR_NUM_PHASES * SRC_FF3V_FIR_TAPS_PER_PHASE] = {{
-{format_array_1d(legacy["coefs_debug"])}
-}};
 
 /** Coefficients for use with src_ds3_voice and src_us3_voice functions */
 static const int32_t [[aligned(8)]] src_ff3v_fir_coefs_i[SRC_FF3V_FIR_NUM_PHASES][SRC_FF3V_FIR_TAPS_PER_PHASE] = {{
