@@ -142,10 +142,10 @@ For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
      - Library data
      - Total
    * - Fixed-factor voice API (scalar)
-     - 800
+     - 736
      - 40
-     - 316
-     - 1156
+     - 592
+     - 1368
 
 .. END GENERATED MEMORY FIXED VOICE
 
