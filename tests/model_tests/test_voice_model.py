@@ -37,7 +37,7 @@ MODELS = {
 @pytest.mark.parametrize("num_taps", [72, 96])
 def test_ff3_design_meets_spec(num_taps):
     design.check_response(design.ff3_kaiser(num_taps, check=False), design.FF3_FS,
-                          design.FF3_RESPONSE_BOUNDS)
+                          design.ff3_response_bounds(num_taps))
 
 
 def test_rat_design_meets_spec():

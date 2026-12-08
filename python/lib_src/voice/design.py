@@ -33,6 +33,20 @@ FF3_RESPONSE_BOUNDS = [
     (100, -0.05, 0.05),
 ]
 
+# 72 taps cannot fall from -2 dB at 7.5 kHz to -10 dB at 8 kHz with a flat
+# passband, so the 72 tap design trades 1 dB at 7.5 kHz for at least 10 dB of
+# attenuation at 8 kHz (the 16 kHz Nyquist frequency).
+FF3_72_RESPONSE_BOUNDS = [
+    (10500, None, -6),
+    (8000, None, -10),
+    (7500, -3, 0.05),
+    (6300, -0.05, 0.05),
+    (5000, -0.05, 0.05),
+    (200, -0.05, 0.05),
+    (180, -0.05, 0.05),
+    (100, -0.05, 0.05),
+]
+
 RAT_RESPONSE_BOUNDS = [
     (16000, None, -6),
     (15000, -2, 0.05),
@@ -64,12 +78,33 @@ def check_response(taps, fs, bounds):
                 f"{mag_db[idx]:.3f} dB at {freqs[idx]:.0f} Hz is below {min_db} dB"
 
 
+# firwin2 Kaiser parameters (transition start Hz, transition end Hz, beta) per
+# number of taps. The 72 tap design starts its transition earlier and uses a low
+# beta to reach -10 dB at 8 kHz, keeping ~-45 dB from 9 kHz (where the aliases
+# and images that land inside the 0-7 kHz voice band start) and ~-62 dB from
+# 12 kHz.
+FF3_KAISER_PARAMS = {
+    96: (7600, 8400, 4.0),
+    72: (7150, 8400, 1.2),
+}
+
+
+def ff3_response_bounds(num_taps):
+    """Response bounds the ``num_taps`` long ff3 Kaiser design must meet."""
+    return FF3_72_RESPONSE_BOUNDS if num_taps == 72 else FF3_RESPONSE_BOUNDS
+
+
 def ff3_kaiser(num_taps=FF3_NUM_PHASES * FF3_TAPS_PER_PHASE, check=True):
-    """8 kHz low-pass prototype for the 48 <-> 16 kHz VPU SRC (Kaiser, beta 4)."""
-    taps = signal.firwin2(num_taps, [0, 7600, 8400, 0.5 * FF3_FS], [1, 1, 0, 0],
-                          window=("kaiser", 4), fs=FF3_FS)
+    """
+    8 kHz low-pass prototype for the 48 <-> 16 kHz VPU SRC (Kaiser window).
+
+    Lengths without an entry in ``FF3_KAISER_PARAMS`` use the 96 tap parameters.
+    """
+    f_lo, f_hi, beta = FF3_KAISER_PARAMS.get(num_taps, FF3_KAISER_PARAMS[96])
+    taps = signal.firwin2(num_taps, [0, f_lo, f_hi, 0.5 * FF3_FS], [1, 1, 0, 0],
+                          window=("kaiser", beta), fs=FF3_FS)
     if check:
-        check_response(taps, FF3_FS, FF3_RESPONSE_BOUNDS)
+        check_response(taps, FF3_FS, ff3_response_bounds(num_taps))
     return taps
 
 
