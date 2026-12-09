@@ -70,13 +70,9 @@ def gen_rat(args):
 
 
 def gen_ff3v(args):
-    taps = design.ff3_legacy_remez()
     codegen.write_legacy_ff3v_files(
-        args.output_dir,
-        design.legacy_ff3v_coefs(taps, gain=design.headroom_gain(taps)),
-        design.legacy_ff3v_coefs(taps),
-        cmd="python -m lib_src.voice.generate ff3v -o <output_dir>")
-    return taps, design.FF3_FS, "src_ff3v_fir"
+        args.output_dir, design.ff3v_tables(absolute=False), design.ff3v_tables(absolute=True))
+    return design.ff3_legacy_remez(), design.FF3_FS, "src_ff3v_fir"
 
 
 def write_library_files(src_dir):

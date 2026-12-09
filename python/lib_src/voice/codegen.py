@@ -144,11 +144,11 @@ const int32_t ALIGNMENT(8) src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_R
     _write(Path(output_dir) / "src_rat_fir_coefs.c", source)
 
 
-def write_legacy_ff3v_files(output_dir, legacy, legacy_abs, cmd, years="2016-2026"):
+def write_legacy_ff3v_files(output_dir, legacy, legacy_abs, years="2016-2026"):
     """
     Write ``src_ff3v_fir.h`` and ``src_ff3v_fir.xc`` for the src_ds3_voice/src_us3_voice
     functions. ``legacy`` and ``legacy_abs`` are the dicts returned by
-    ``design.legacy_ff3v_coefs`` for the headroom (symbols ending ``_hr``) and
+    ``design.ff3v_tables`` for the headroom (symbols ending ``_hr``) and
     absolute-level (``_abs``) sets. Each set has a downsampler table (``_ds``) and an
     upsampler table (``_us``) with the x3 gain; only the selected set is declared and defined.
     """
@@ -187,7 +187,6 @@ const int32_t (*{sym}_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE] = {sym}_i;
     header = f"""{_copyright(years)}
 //
 // This file is generated using python -m lib_src.coefs
-// {cmd}
 //
 // Do not modify it directly, changes may be overwritten!
 //
@@ -210,7 +209,6 @@ const int32_t (*{sym}_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE] = {sym}_i;
     source = f"""{_copyright(years)}
 //
 // This file is generated using python -m lib_src.coefs
-// {cmd}
 //
 // Do not modify it directly, changes may be overwritten!
 //

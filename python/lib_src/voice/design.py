@@ -3,9 +3,10 @@
 """
 Filter design, polyphase decomposition and quantisation for the voice SRCs.
 
-Each prototype filter is designed at the higher (interpolated) sample rate and
-has unity DC gain. The polyphase layouts returned here match the order in which
-the C implementations index their coefficient arrays.
+Each prototype filter is designed at the higher (interpolated) sample rate. The
+ff3 and rat prototypes have unity DC gain; the ff3v Remez prototype has -0.69 dB at
+DC and +0.64 dB peak passband gain. The polyphase layouts returned here match the
+order in which the C implementations index their coefficient arrays.
 """
 import numpy as np
 from scipy import signal
@@ -169,7 +170,8 @@ def rat_coefs_q30(taps, num_phases):
 
 
 def headroom_gain(taps):
-    """Gain of the headroom set for a prototype with unity DC gain (``headroom.headroom_gain``)."""
+    """Gain of the headroom set for an absolute-level prototype (``headroom.headroom_gain``
+    of its peak gain)."""
     return headroom.headroom_gain(headroom.peak_gain(taps))
 
 
@@ -198,6 +200,16 @@ def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES, gain=1.0):
 
 
 def ff3v_tables(absolute=False):
-    """``legacy_ff3v_coefs`` of the library design for the headroom or absolute-level set."""
+    """
+    ``legacy_ff3v_coefs`` of the library design for the headroom or absolute-level set.
+
+    For the headroom set it asserts that a full-scale fs/4 sine does not saturate either
+    quantised table (``headroom.worst_case_sine_peak`` of the Q30 integers at Q31 scale).
+    """
     taps = ff3_legacy_remez()
-    return legacy_ff3v_coefs(taps, gain=1.0 if absolute else headroom_gain(taps))
+    out = legacy_ff3v_coefs(taps, gain=1.0 if absolute else headroom_gain(taps))
+    if not absolute:
+        for name, factor in (("ds", 1), ("us", LEGACY_FF3V_NUM_PHASES)):
+            peak = headroom.worst_case_sine_peak(out[name + "_flat"] * 2, factor)
+            assert peak < 1.0, f"headroom {name} table: fs/4 peak {peak:.4f} saturates"
+    return out

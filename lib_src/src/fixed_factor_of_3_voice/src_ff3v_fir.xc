@@ -2,7 +2,6 @@
 // This Software is subject to the terms of the XMOS Public Licence: Version 1.
 //
 // This file is generated using python -m lib_src.coefs
-// python -m lib_src.voice.generate ff3v -o <output_dir>
 //
 // Do not modify it directly, changes may be overwritten!
 //
