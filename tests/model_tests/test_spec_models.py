@@ -65,12 +65,14 @@ FILTERS = [
            run=ff3v_ds3_model,
            ref=lambda s, x: spec_ref.ds3_voice(x, FF3V_TABLES[s]),
            branches=lambda s: [ff3v_h(s, "ds")],
-           taps_float=lambda s: ff3v_h(s, "ds") / 2**30),
+           taps_float=lambda s: ff3v_h(s, "ds") / 2**30,
+           exact=lambda s, x: spec_ref.ds3_voice(x, FF3V_TABLES[s], clamp=None)),
     Filter("ff3v_us3", 3, 1, 16000,
            run=ff3v_us3_model,
            ref=lambda s, x: spec_ref.us3_voice(x, FF3V_TABLES[s]),
            branches=lambda s: [ff3v_h(s, "us")[p::3] for p in range(3)],
-           taps_float=lambda s: ff3v_h(s, "us") / 2**30),
+           taps_float=lambda s: ff3v_h(s, "us") / 2**30,
+           exact=lambda s, x: spec_ref.us3_voice(x, FF3V_TABLES[s], clamp=None)),
 ]
 
 

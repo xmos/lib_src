@@ -70,14 +70,14 @@ def fir(x, h, q, clamp=ASYMM_CLAMP):
     return round_clamp(exact_convolve(x, h)[:len(x)], q, clamp)
 
 
-def ds3_voice(x, coefs):
-    """src_ds3_voice with ``design.legacy_ff3v_coefs`` tables, bit for bit."""
-    return decimate(x, coefs["ds_flat"], 3, 30, phase=2)
+def ds3_voice(x, coefs, clamp=ASYMM_CLAMP):
+    """src_ds3_voice with ``design.ff3v_tables`` tables, bit for bit (unrounded with clamp=None)."""
+    return decimate(x, coefs["ds_flat"], 3, 30, phase=2, clamp=clamp)
 
 
-def us3_voice(x, coefs):
-    """src_us3_voice with ``design.legacy_ff3v_coefs`` tables, bit for bit."""
-    return interpolate(x, coefs["us_flat"], 3, 30)
+def us3_voice(x, coefs, clamp=ASYMM_CLAMP):
+    """src_us3_voice with ``design.ff3v_tables`` tables, bit for bit (unrounded with clamp=None)."""
+    return interpolate(x, coefs["us_flat"], 3, 30, clamp=clamp)
 
 
 def trim(out, ref):
