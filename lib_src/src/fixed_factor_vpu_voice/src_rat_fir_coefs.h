@@ -27,17 +27,26 @@
 #define SRC_RAT_FIR_NUM_PHASES_US (3)
 #define SRC_RAT_FIR_TAPS_PER_PHASE_US (32)
 
+/* The ds tables carry the x2 interpolation gain and the us tables the x3 upsampling gain */
 #if SRC_COEFS_ABSOLUTE_LEVEL
 /** q30 absolute-level coefficients to use for the 48 -> 32 kHz polyphase rational factor downsampling */
 extern const int32_t src_rat_fir_ds_coefs_abs[SRC_RAT_FIR_NUM_PHASES_DS][SRC_RAT_FIR_TAPS_PER_PHASE_DS];
 
 /** q30 absolute-level coefficients to use for the 32 -> 48 kHz polyphase rational factor upsampling */
 extern const int32_t src_rat_fir_us_coefs_abs[SRC_RAT_FIR_NUM_PHASES_US][SRC_RAT_FIR_TAPS_PER_PHASE_US];
+
+/** The coefficients of the set selected by LIB_SRC_COEFS */
+#define SRC_RAT_FIR_DS_COEFS src_rat_fir_ds_coefs_abs
+#define SRC_RAT_FIR_US_COEFS src_rat_fir_us_coefs_abs
 #else
 /** q30 headroom coefficients to use for the 48 -> 32 kHz polyphase rational factor downsampling */
 extern const int32_t src_rat_fir_ds_coefs_hr[SRC_RAT_FIR_NUM_PHASES_DS][SRC_RAT_FIR_TAPS_PER_PHASE_DS];
 
 /** q30 headroom coefficients to use for the 32 -> 48 kHz polyphase rational factor upsampling */
 extern const int32_t src_rat_fir_us_coefs_hr[SRC_RAT_FIR_NUM_PHASES_US][SRC_RAT_FIR_TAPS_PER_PHASE_US];
+
+/** The coefficients of the set selected by LIB_SRC_COEFS */
+#define SRC_RAT_FIR_DS_COEFS src_rat_fir_ds_coefs_hr
+#define SRC_RAT_FIR_US_COEFS src_rat_fir_us_coefs_hr
 #endif
 

@@ -10,7 +10,8 @@ This standalone XC/C application checks that legacy xcommon can build and link
   enters reset, and is cleared by the producer. It also handles a reset
   requested by the consumer.
 * Application code sees the coefficient set selected by ``LIB_SRC_COEFS``
-  (checked at compile time).
+  (checked at compile time), and the VPU voice tables named by
+  ``SRC_FF3_FIR_COEFS``, ``SRC_RAT_FIR_DS_COEFS`` and ``SRC_RAT_FIR_US_COEFS`` link.
 
 With the XMOS tools environment sourced and the dependencies checked out
 alongside the ``lib_src`` repository, run from this directory. The test uses

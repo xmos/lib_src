@@ -102,7 +102,8 @@ static inline void src_ff3_72t_us(int32_t samp_in[1], int32_t samp_out[3], const
  * 
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
- * @param coefs_ff3     Three-phase FIR coefficients array with [3][32] dimensions
+ * @param coefs_ff3     Three-phase Q30 FIR coefficients array with [3][32] dimensions,
+ *                      e.g. SRC_FF3_FIR_COEFS
  * @param state_ds      Three-phase FIR state array with [3][32] dimensions
  */
 static inline void src_ff3_96t_ds(int32_t samp_in[3], int32_t samp_out[1], const int32_t coefs_ff3[3][32], int32_t state_ds[3][32])
@@ -128,7 +129,8 @@ static inline void src_ff3_96t_ds(int32_t samp_in[3], int32_t samp_out[1], const
  * 
  * @param samp_in       Value to be upsampled
  * @param samp_out      Upsampled output
- * @param coefs_ff3     Three-phase FIR coefficients array with [3][32] dimensions
+ * @param coefs_ff3     Three-phase Q30 FIR coefficients array with [3][32] dimensions,
+ *                      e.g. SRC_FF3_FIR_COEFS (the table shared with src_ff3_96t_ds)
  * @param state_us      FIR state array with 32 elements in it
  * @note samp_in and samp_out have to be different memory locations
  */
@@ -155,7 +157,8 @@ static inline void src_ff3_96t_us(int32_t samp_in[1], int32_t samp_out[3], const
  * 
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
- * @param coefs_ds      Two-phase FIR coefficients array with [2][48] dimensions
+ * @param coefs_ds      Two-phase Q30 FIR coefficients array with [2][48] dimensions that
+ *                      includes the x2 interpolation gain, e.g. SRC_RAT_FIR_DS_COEFS
  * @param state_ds      FIR state array with 48 elements in it
  */
 static inline void src_rat_2_3_96t_ds(int32_t samp_in[3], int32_t samp_out[2], const int32_t coefs_ds[2][48], int32_t state_ds[48])
@@ -181,7 +184,8 @@ static inline void src_rat_2_3_96t_ds(int32_t samp_in[3], int32_t samp_out[2], c
  * 
  * @param samp_in       Values to be upsampled
  * @param samp_out      Upsampled output
- * @param coefs_us      Three-phase FIR coefficients array with [3][32] dimensions
+ * @param coefs_us      Three-phase Q30 FIR coefficients array with [3][32] dimensions that
+ *                      includes the x3 upsampling gain, e.g. SRC_RAT_FIR_US_COEFS
  * @param state_us      FIR state array with 32 elements in it
  * @note samp_in and samp_out have to be different memory locations
  */

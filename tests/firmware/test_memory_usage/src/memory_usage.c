@@ -20,15 +20,9 @@
 #include "src_rat_fir_coefs.h"
 #include "src_ff3v_fir.h"
 
-#if SRC_COEFS_ABSOLUTE_LEVEL
-#define ff3_coefs     src_ff3_fir_coefs_abs
-#define rat_ds_coefs  src_rat_fir_ds_coefs_abs
-#define rat_us_coefs  src_rat_fir_us_coefs_abs
-#else
-#define ff3_coefs     src_ff3_fir_coefs_hr
-#define rat_ds_coefs  src_rat_fir_ds_coefs_hr
-#define rat_us_coefs  src_rat_fir_us_coefs_hr
-#endif
+#define ff3_coefs     SRC_FF3_FIR_COEFS
+#define rat_ds_coefs  SRC_RAT_FIR_DS_COEFS
+#define rat_us_coefs  SRC_RAT_FIR_US_COEFS
 
 /*
  * Build-only memory measurement, not a runnable application. CMakeLists.txt

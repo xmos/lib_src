@@ -18,6 +18,7 @@ static ssrc_state_t state[SSRC_N_CHANNELS];
 static int stack[SSRC_N_CHANNELS][SSRC_STACK_LENGTH_MULT * SSRC_N_IN_SAMPLES];
 
 int fifo_check(void);
+int coefs_check(void);
 
 int main(void)
 {
@@ -47,6 +48,9 @@ int main(void)
     }
 
     if (fifo_check() != 0)
+        return 1;
+
+    if (coefs_check() != 0)
         return 1;
 
     puts("Legacy xcommon SSRC and asynchronous FIFO smoke test passed");
