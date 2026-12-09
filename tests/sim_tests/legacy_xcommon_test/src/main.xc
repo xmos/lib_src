@@ -18,6 +18,7 @@ static ssrc_state_t state[SSRC_N_CHANNELS];
 static int stack[SSRC_N_CHANNELS][SSRC_STACK_LENGTH_MULT * SSRC_N_IN_SAMPLES];
 
 int fifo_check(void);
+int ff3v_check(void);
 
 int main(void)
 {
@@ -49,6 +50,11 @@ int main(void)
     if (fifo_check() != 0)
         return 1;
 
-    puts("Legacy xcommon SSRC and asynchronous FIFO smoke test passed");
+    if (ff3v_check() != 0) {
+        puts("Expected silence from src_ds3_voice");
+        return 1;
+    }
+
+    puts("Legacy xcommon SSRC, asynchronous FIFO and ff3v voice smoke test passed");
     return 0;
 }
