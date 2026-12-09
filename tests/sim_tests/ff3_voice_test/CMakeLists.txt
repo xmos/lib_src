@@ -7,16 +7,16 @@ set(XMOS_SANDBOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../../)
 include(${CMAKE_CURRENT_LIST_DIR}/../../../examples/deps.cmake)
 set(APP_INCLUDES src)
 
-# xs2_abs builds with the absolute-level coefficients
-set(ARCH xs2 xs2_abs xs3)
+# The _abs builds use the absolute-level coefficients
+set(ARCH xs2 xs2_abs xs3 xs3_abs)
 
 foreach(arch ${ARCH})
-    if(arch STREQUAL "xs3")
+    if(arch MATCHES "^xs3")
         set(target "XK-EVK-XU316")
     else()
         set(target "XCORE-200-EXPLORER")
     endif()
-    if(arch STREQUAL "xs2_abs")
+    if(arch MATCHES "_abs$")
         set(LIB_SRC_COEFS ABSOLUTE)
     else()
         set(LIB_SRC_COEFS HEADROOM)
