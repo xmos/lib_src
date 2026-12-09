@@ -11,7 +11,7 @@ set(APP_PCA_ENABLE ON)
 set(XMOS_SANDBOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../../)
 
 # <taps>t builds use the headroom coefficients, <taps>t_abs the absolute-level ones
-set(CONFIGS 72t 96t 96t_abs)
+set(CONFIGS 72t 72t_abs 96t 96t_abs)
 set(NUM_PHASES 3)
 
 foreach(config ${CONFIGS})
@@ -40,6 +40,7 @@ foreach(config ${CONFIGS})
             OUTPUT ${AUTOGEN_C_FILE}
             COMMAND python -m lib_src.voice.generate ${COEF_FILE_GEN_ARGS}
             DEPENDS ${COEF_FILE_GEN_DIR}/generate.py ${COEF_FILE_GEN_DIR}/design.py ${COEF_FILE_GEN_DIR}/codegen.py
+                    ${COEF_FILE_GEN_DIR}/../headroom.py
             COMMENT "Generate ff3 filter coefficients file"
             VERBATIM
         )

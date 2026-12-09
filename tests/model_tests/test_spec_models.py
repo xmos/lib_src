@@ -56,9 +56,9 @@ def rat_h(s, which):
     return design.prototype(RAT_TABLE[s][which])
 
 
-def vpu_tol(taps_per_output, gain=1):
-    """Each vlmaccr product rounds by up to half an LSB, then the xN gain multiplies the error."""
-    return int(np.ceil(gain * taps_per_output / 2)) + 1
+# The bursts and fs/4 inputs are +-INT32_MAX, so each vlmaccr product is within |c|/2**30 LSB of
+# exact, far inside the half-LSB-per-tap bound. Measured: at most 1 LSB on every filter and set.
+VPU_TOL = 2
 
 
 # References with the same integer taps; clamp=None gives the unrounded output
@@ -87,28 +87,28 @@ FILTERS = [
            ref=ff3_ds_ref,
            branches=lambda s: [ff3_h(s)],
            taps_float=lambda s: ff3_h(s) / 2**30,
-           clamp=spec_ref.ASYMM_CLAMP, tol=vpu_tol(96),
+           clamp=spec_ref.ASYMM_CLAMP, tol=VPU_TOL,
            exact=lambda s, x: ff3_ds_ref(s, x, None), dc_tol=VPU_DC_TOL),
     Filter("vpu_ff3_us", 3, 1, 16000,
            run=lambda s, x: vpu.ff3_us(coefs=FF3_TABLE[s]).process(x),
            ref=ff3_us_ref,
            branches=lambda s: [3 * ff3_h(s)[p::3] for p in range(3)],
            taps_float=lambda s: 3 * ff3_h(s) / 2**30,
-           clamp=spec_ref.ASYMM_CLAMP, tol=vpu_tol(32, 3),
+           clamp=spec_ref.ASYMM_CLAMP, tol=VPU_TOL,
            exact=lambda s, x: ff3_us_ref(s, x, None), dc_tol=VPU_DC_TOL),
     Filter("vpu_rat_ds", 2, 3, 48000,
            run=lambda s, x: vpu.rat_2_3_ds(coefs=RAT_TABLE[s]["ds"]).process(x),
            ref=rat_ds_ref,
            branches=lambda s: list(RAT_TABLE[s]["ds"]),
            taps_float=lambda s: rat_h(s, "ds") / 2**30,
-           clamp=spec_ref.ASYMM_CLAMP, tol=vpu_tol(48),
+           clamp=spec_ref.ASYMM_CLAMP, tol=VPU_TOL,
            exact=lambda s, x: rat_ds_ref(s, x, None), dc_tol=VPU_DC_TOL),
     Filter("vpu_rat_us", 3, 2, 32000,
            run=lambda s, x: vpu.rat_3_2_us(coefs=RAT_TABLE[s]["us"]).process(x),
            ref=rat_us_ref,
            branches=lambda s: list(RAT_TABLE[s]["us"]),
            taps_float=lambda s: rat_h(s, "us") / 2**30,
-           clamp=spec_ref.ASYMM_CLAMP, tol=vpu_tol(32),
+           clamp=spec_ref.ASYMM_CLAMP, tol=VPU_TOL,
            exact=lambda s, x: rat_us_ref(s, x, None), dc_tol=VPU_DC_TOL),
 ]
 

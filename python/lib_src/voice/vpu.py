@@ -20,11 +20,18 @@ class vlmaccr:
 
     dtype = np.int64
 
+    def __init__(self, coefs):
+        """``coefs`` is the integer Q30 table the C function takes."""
+        coefs = np.asarray(coefs)
+        if not np.issubdtype(coefs.dtype, np.integer):
+            raise TypeError(f"coefs must be an integer Q30 table, not {coefs.dtype}")
+        super().__init__(coefs=coefs)
+
     def dot(self, state, coefs):
         return ((state * coefs + (1 << 29)) >> 30).sum()
 
-    def process(self, sig):
-        return np.clip(super().process(sig), INT32_MIN, INT32_MAX)
+    def process_block(self, samples):
+        return np.clip(super().process_block(samples), INT32_MIN, INT32_MAX)
 
 
 class ff3_ds(vlmaccr, ff3.ff3_ds):
