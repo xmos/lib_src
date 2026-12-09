@@ -11,8 +11,8 @@ Multistage paths call it once per stage, so every stage saturates (requirement 6
 """
 import numpy as np
 
-INT32_MAX = 2**31 - 1
-INT32_MIN = -(2**31)
+from lib_src.headroom import INT32_MAX, INT32_MIN
+
 ASYMM_CLAMP = (INT32_MIN, INT32_MAX)
 SYMM_CLAMP = (-INT32_MAX, INT32_MAX)
 

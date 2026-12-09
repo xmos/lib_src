@@ -51,9 +51,7 @@ def test_polyphase_roundtrip(num_phases, reverse):
     taps = np.arange(96, dtype=float)
     phases = design.polyphase(taps, num_phases, reverse)
     assert phases.shape == (num_phases, 96 // num_phases)
-    if reverse:
-        phases = phases[::-1]
-    np.testing.assert_array_equal(phases.T.reshape(-1), taps)
+    np.testing.assert_array_equal(design.prototype(phases, reverse), taps)
 
 
 @pytest.mark.parametrize("name", MODELS.keys())

@@ -6,8 +6,9 @@ factor 3/2 (48 <-> 32 kHz).
 
 Modules:
     design   -- filter design, polyphase decomposition and quantisation
-    ff3      -- float models of the fixed factor of 3 down/upsamplers
-    rat      -- float models of the rational factor 3/2 down/upsamplers
+    model    -- base class of the block-based models
+    ff3      -- models of the fixed factor of 3 down/upsamplers
+    rat      -- models of the rational factor 3/2 down/upsamplers
     codegen  -- writers for the generated C/XC coefficient files
     generate -- command line entry point (python -m lib_src.voice.generate)
 """

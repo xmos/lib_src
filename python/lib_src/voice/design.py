@@ -145,6 +145,14 @@ def polyphase(taps, num_phases, reverse=False):
     return np.ascontiguousarray(phases)
 
 
+def prototype(phases, reverse=False):
+    """Natural-order taps of a ``polyphase`` table: the inverse of ``polyphase``."""
+    phases = np.asarray(phases)
+    if reverse:
+        phases = phases[::-1]
+    return phases.T.reshape(-1)
+
+
 def to_fixed(x, q):
     """Quantise to int32 with ``q`` fractional bits, rounding toward zero."""
     return (np.asarray(x) * 2.0 ** q).astype(np.int32)

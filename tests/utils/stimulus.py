@@ -6,7 +6,7 @@ Q31 samples at the filter's input rate. ``sine_level_dbfs`` measures a sine at t
 """
 import numpy as np
 
-INT32_MAX = 2**31 - 1
+from lib_src.headroom import INT32_MAX
 
 
 def adversarial(branch_taps, pad=None):
