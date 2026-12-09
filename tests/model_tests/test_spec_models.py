@@ -16,7 +16,7 @@ import pytest
 from scipy import signal
 
 from lib_src import headroom
-from lib_src.voice import design
+from lib_src.voice import design, ff3v
 from utils import spec_ref, stimulus
 
 SETS = ["abs", "hr"]
@@ -50,25 +50,25 @@ def ff3v_h(s, table):
     return FF3V_TABLES[s][table + "_flat"].astype(np.int64)
 
 
-# src_ds3_voice and src_us3_voice match the reference bit for bit (test_voice_ff3_xs2.py),
-# so the reference is their model
-def ff3v_ds3(s, x):
-    return spec_ref.ds3_voice(x, FF3V_TABLES[s])
+# The lib_src.voice.ff3v models follow the src_ds3_voice/src_us3_voice assembly (polyphase
+# tables, wrapping 64-bit accumulator, lsats/lextract); xsim checks the assembly against the reference
+def ff3v_ds3_model(s, x):
+    return ff3v.ff3v_ds(coefs=FF3V_TABLES[s]["ds"]).process(x).astype(np.int64)
 
 
-def ff3v_us3(s, x):
-    return spec_ref.us3_voice(x, FF3V_TABLES[s])
+def ff3v_us3_model(s, x):
+    return ff3v.ff3v_us(coefs=FF3V_TABLES[s]["us"]).process(x).astype(np.int64)
 
 
 FILTERS = [
     Filter("ff3v_ds3", 1, 3, 48000,
-           run=ff3v_ds3,
-           ref=ff3v_ds3,
+           run=ff3v_ds3_model,
+           ref=lambda s, x: spec_ref.ds3_voice(x, FF3V_TABLES[s]),
            branches=lambda s: [ff3v_h(s, "ds")],
            taps_float=lambda s: ff3v_h(s, "ds") / 2**30),
     Filter("ff3v_us3", 3, 1, 16000,
-           run=ff3v_us3,
-           ref=ff3v_us3,
+           run=ff3v_us3_model,
+           ref=lambda s, x: spec_ref.us3_voice(x, FF3V_TABLES[s]),
            branches=lambda s: [ff3v_h(s, "us")[p::3] for p in range(3)],
            taps_float=lambda s: ff3v_h(s, "us") / 2**30),
 ]
