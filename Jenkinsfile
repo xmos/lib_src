@@ -100,6 +100,8 @@ pipeline {
                                         sh 'xmake'
                                         // xsim returns the application's exit code, so a test failure fails this step.
                                         sh 'xsim bin/legacy_xcommon_test.xe'
+                                        sh 'xmake clean && xmake LIB_SRC_COEFS=ABSOLUTE'
+                                        sh 'xsim bin/legacy_xcommon_test.xe'
                                     }
                                 }
                             }

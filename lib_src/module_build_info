@@ -15,8 +15,15 @@ endif
 MODULE_XCC_FLAGS = $(XCC_FLAGS) \
                    -Wno-missing-braces \
                    -O3 \
-                   -Wall \
-                   -DSRC_COEFS_ABSOLUTE_LEVEL=$(SRC_COEFS_ABSOLUTE_LEVEL_VALUE)
+                   -Wall
+
+# The EXTRA_*_FLAGS reach every source in the application, so code that includes
+# lib_src headers sees the same set as lib_src
+SRC_COEFS_FLAG = -DSRC_COEFS_ABSOLUTE_LEVEL=$(SRC_COEFS_ABSOLUTE_LEVEL_VALUE)
+EXTRA_C_FLAGS += $(SRC_COEFS_FLAG)
+EXTRA_CPP_FLAGS += $(SRC_COEFS_FLAG)
+EXTRA_XC_FLAGS += $(SRC_COEFS_FLAG)
+EXTRA_ASM_FLAGS += $(SRC_COEFS_FLAG)
 
 OPTIONAL_HEADERS += src_conf.h asrc_task_config.h
 

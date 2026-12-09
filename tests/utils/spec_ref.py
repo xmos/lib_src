@@ -8,6 +8,8 @@ adds half an LSB, floors, and clamps to the engine's range: ASYMM_CLAMP [INT32_M
 where outputs saturate on the CPU (lsats + lextract, or C as in the VPU voice SRCs),
 SYMM_CLAMP [-INT32_MAX, INT32_MAX] where they saturate on the XS3 VPU (vlsat).
 Multistage paths call it once per stage, so every stage saturates (requirement 6).
+With ``clamp=None`` the reference is the unrounded accumulator in float64, for measuring
+arithmetic noise.
 """
 import numpy as np
 
@@ -30,7 +32,12 @@ def exact_convolve(x, h):
 
 
 def round_clamp(acc, q, clamp=ASYMM_CLAMP):
-    """Round the exact accumulator ``acc`` (scale 2**q) to nearest, ties up, then clamp."""
+    """Round the exact accumulator ``acc`` (scale 2**q) to nearest, ties up, then clamp.
+
+    With ``clamp=None``, return the unrounded ``acc / 2**q`` as float64 instead.
+    """
+    if clamp is None:
+        return np.array([int(v) / 2**q for v in acc], dtype=np.float64)
     half = 1 << (q - 1)
     y = np.array([(int(v) + half) >> q for v in acc], dtype=object)
     return np.clip(y, clamp[0], clamp[1]).astype(np.int64)

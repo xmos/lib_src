@@ -4,6 +4,11 @@
 #include <stdio.h>
 #include "src.h"
 
+// The Makefile sets EXPECT_ABSOLUTE from LIB_SRC_COEFS; lib_src passes its own setting to application code
+#if SRC_COEFS_ABSOLUTE_LEVEL != EXPECT_ABSOLUTE
+#error "Application code sees a different coefficient set from LIB_SRC_COEFS"
+#endif
+
 #define SSRC_N_CHANNELS 1
 #define SSRC_N_IN_SAMPLES 4
 #define OUTPUT_SAMPLES (2 * SSRC_N_IN_SAMPLES)

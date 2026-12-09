@@ -34,6 +34,8 @@ class Filter:
     clamp: tuple = spec_ref.ASYMM_CLAMP
     tol: int = 1              # LSB: 1 on CPU engines, the per-product rounding bound on the VPU
     xfail: dict = None        # test name -> reason
+    exact: Callable = None    # (set, x) -> unrounded float output (spec_ref clamp=None); None skips the noise test
+    dc_tol: int = 0           # LSB allowed against the rounded DC reference
 
     @property
     def fs_out(self):
@@ -99,9 +101,9 @@ def test_fs4(f, s):
 
 @pytest.mark.parametrize("f,s", params("dc"))
 def test_idle_and_dc(f, s):
-    """Zero in gives exactly zero out; DC output matches the rounded reference.
+    """Zero in gives exactly zero out; DC output matches the rounded reference within ``dc_tol``.
 
-    CPU engines match exactly; the VPU rounds each product, so it matches within its bound.
+    CPU engines match exactly; the VPU rounds each product, so a small DC can differ.
     """
     n = 8 * len(f.taps_float(s))
     n -= n % (f.up * f.down)
@@ -109,7 +111,27 @@ def test_idle_and_dc(f, s):
     for level in stimulus.DC_LEVELS:
         x = stimulus.dc(level, n)
         y, r = spec_ref.trim(f.run(s, x), f.ref(s, x))
-        assert spec_ref.max_abs_error(y, r) <= (0 if f.tol == 1 else f.tol), f"DC {level}"
+        assert spec_ref.max_abs_error(y, r) <= f.dc_tol, f"DC {level}"
+
+
+NOISE_LIMIT_DBFS = -166.0
+
+
+@pytest.mark.parametrize("f,s", params("noise"))
+def test_arithmetic_noise(f, s):
+    """Arithmetic noise of a 1 kHz -1 dBFS sine is below -166 dBFS (requirement 15).
+
+    The noise is the output minus the unrounded reference with the same integer
+    coefficients; its power is relative to a full-scale sine.
+    """
+    if f.exact is None:
+        pytest.skip("no unrounded reference")
+    n = 16000 - 16000 % (f.up * f.down)
+    x = stimulus.sine(1000, f.fs_in, n, -1.0)
+    y, r = spec_ref.trim(f.run(s, x), f.exact(s, x))
+    err = np.asarray(y, dtype=np.float64) - r
+    noise_dbfs = 10 * np.log10(np.mean(err**2) / (headroom.INT32_MAX**2 / 2))
+    assert noise_dbfs < NOISE_LIMIT_DBFS, f"arithmetic noise {noise_dbfs:.1f} dBFS"
 
 
 def response_db(h_up, f):
