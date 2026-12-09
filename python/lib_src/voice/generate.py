@@ -77,6 +77,24 @@ def gen_ff3v(args):
     return taps, design.FF3_FS, "src_ff3v_fir"
 
 
+def write_library_files(src_dir):
+    """Write the voice coefficient files of lib_src under ``src_dir`` (lib_src/src or a mirror)."""
+    src_dir = Path(src_dir)
+    main(["ff3", "-o", str(src_dir / "fixed_factor_vpu_voice")])
+    main(["rat", "-o", str(src_dir / "fixed_factor_vpu_voice")])
+    main(["ff3v", "-o", str(src_dir / "fixed_factor_of_3_voice")])
+
+
+LIBRARY_FILES = [
+    "fixed_factor_vpu_voice/src_ff3_fir_coefs.c",
+    "fixed_factor_vpu_voice/src_ff3_fir_coefs.h",
+    "fixed_factor_vpu_voice/src_rat_fir_coefs.c",
+    "fixed_factor_vpu_voice/src_rat_fir_coefs.h",
+    "fixed_factor_of_3_voice/src_ff3v_fir.xc",
+    "fixed_factor_of_3_voice/src_ff3v_fir.h",
+]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Generate voice SRC coefficient files")
     sub = parser.add_subparsers(dest="filter", required=True)
