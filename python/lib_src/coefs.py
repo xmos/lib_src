@@ -18,9 +18,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-import numpy as np
-
-from . import headroom
 from .voice import design, generate
 
 SRC_DIR = Path(__file__).resolve().parents[2] / "lib_src" / "src"
@@ -41,30 +38,27 @@ def write_all(out_dir):
 
 
 def check_voice():
-    """VPU voice tables: the 40-bit vlmaccr accumulator limits a branch to L1 < 256 (Q30).
-
-    The ff3 table is shared by the downsampler and upsampler, which applies x3 after the
-    kernel, so its branches must also have L1 < 1.
-    """
+    """VPU voice tables: the static Q rules of ``design.check_ff3_table`` and ``check_rat_table``,
+    which the generator also asserts."""
     ok = True
-    for name, taps in (("ff3", design.ff3_kaiser()), ("rat", design.rat_kaiser())):
-        for set_name, gain in (("abs", 1.0), ("hr", design.headroom_gain(taps))):
-            scaled = taps * gain
-            if name == "ff3":
-                tables = {"": (design.ff3_coefs_q30(scaled), 3, 2**30)}
-            else:
-                tables = {"_ds": (design.rat_ds_coefs_q30(scaled), 2, 2**38),
-                          "_us": (design.rat_us_coefs_q30(scaled), 3, 2**38)}
-            for suffix, (coefs, factor, limit) in tables.items():
-                l1 = int(np.abs(coefs.astype(np.int64)).sum(axis=1).max())
-                good = l1 < limit
-                msg = f"{name}{suffix}_{set_name:3s} Q30 branch L1={l1 / 2**30:.3f}"
-                if set_name == "hr":
-                    peak = headroom.worst_case_sine_peak(design.to_fixed(scaled * factor, 31), factor)
-                    good &= peak < 1.0
-                    msg += f" fs/4_peak={peak:.4f}"
-                ok &= good
-                print(f"{msg} {'ok' if good else 'FAIL'}")
+    for set_name in ("abs", "hr"):
+        absolute = set_name == "abs"
+        rat_ds, rat_us = design.rat_tables(absolute)
+        checks = (("ff3", design.check_ff3_table, design.ff3_table(absolute)),
+                  ("rat_ds", design.check_rat_table, rat_ds),
+                  ("rat_us", design.check_rat_table, rat_us))
+        for name, check, table in checks:
+            msg = f"{name}_{set_name:3s} Q30"
+            try:
+                l1, peak = check(table, headroom_set=not absolute)
+            except AssertionError as e:
+                ok = False
+                print(f"{msg} FAIL: {e}")
+                continue
+            msg += f" branch L1={l1:.3f}"
+            if peak is not None:
+                msg += f" fs/4_peak={peak:.4f}"
+            print(f"{msg} ok")
     return ok
 
 

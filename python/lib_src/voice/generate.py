@@ -52,10 +52,12 @@ def gen_ff3(args):
     num_taps = args.num_phases * args.num_taps_per_phase
     taps = design.ff3_kaiser(num_taps)
     taps_hr = taps * design.headroom_gain(taps)
+    coefs_hr = design.ff3_coefs_q30(taps_hr, args.num_phases)
+    coefs_abs = design.ff3_coefs_q30(taps, args.num_phases)
+    design.check_ff3_table(coefs_hr, headroom_set=True)
+    design.check_ff3_table(coefs_abs, headroom_set=False)
     codegen.write_ff3_files(
-        args.output_dir, args.name,
-        design.ff3_coefs_q30(taps_hr, args.num_phases),
-        design.ff3_coefs_q30(taps, args.num_phases),
+        args.output_dir, args.name, coefs_hr, coefs_abs,
         cmd=f"python -m lib_src.voice.generate ff3 -o <output_dir> -n {args.name} "
             f"-ntp {args.num_taps_per_phase} -np {args.num_phases}")
     return taps, design.FF3_FS, args.name
@@ -64,12 +66,12 @@ def gen_ff3(args):
 def gen_rat(args):
     taps = design.rat_kaiser(args.num_taps)
     taps_hr = taps * design.headroom_gain(taps)
+    tables = [design.rat_ds_coefs_q30(taps_hr), design.rat_us_coefs_q30(taps_hr),
+              design.rat_ds_coefs_q30(taps), design.rat_us_coefs_q30(taps)]
+    for table, headroom_set in zip(tables, (True, True, False, False)):
+        design.check_rat_table(table, headroom_set)
     codegen.write_rat_files(
-        args.output_dir,
-        design.rat_ds_coefs_q30(taps_hr),
-        design.rat_us_coefs_q30(taps_hr),
-        design.rat_ds_coefs_q30(taps),
-        design.rat_us_coefs_q30(taps),
+        args.output_dir, *tables,
         cmd=f"python -m lib_src.voice.generate rat -o <output_dir> -nt {args.num_taps}")
     return taps, design.RAT_FS, "src_rat_fir"
 
