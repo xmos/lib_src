@@ -23,6 +23,8 @@ UNRELEASED
     constants
   * FIXED: src_ds3_voice and src_us3_voice outputs round to nearest instead of
     truncating; the upsampler no longer amplifies its truncation error by 6
+  * FIXED: src_ds3_voice_add_final_sample returns the decimated sample sign-extended
+    to int64; negative samples were zero-extended
 
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for

@@ -76,6 +76,11 @@ int main()
                                                  coefs_ds[NUM_PHASES - 1],
                                                  in_48k[j * NUM_PHASES + NUM_PHASES - 1]);
             out_16k[j] = (int32_t)sum;
+            if(sum != out_16k[j])
+            {
+                printf("Error: src_ds3_voice_add_final_sample result is not sign-extended\n");
+                exit(1);
+            }
 
             out_48k[j * NUM_PHASES] = src_us3_voice_input_sample(state_us,
                                           coefs_us[NUM_PHASES - 1], out_16k[j]);

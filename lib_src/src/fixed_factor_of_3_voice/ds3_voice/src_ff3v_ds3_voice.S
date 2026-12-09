@@ -71,10 +71,12 @@ src_ds3_voice_add_final_sample://(int64_t sum, int32_t data[], int32_t coefs[], 
   {ldc d0, 30; nop}
   lsats r1, r0, d0
   lextract r0, r1, r0, d0, 32
+  // Return the sample sign-extended to int64
+  ashr r1, r0, 32
 
   ldd r4, r5, sp[0]
   ldd r6, r7, sp[1]
-  {retsp STACKWORDS; ldc r1, 0}
+  retsp STACKWORDS
 
 .src_ds3_voice_add_final_sample_tmp:
   .size src_ds3_voice_add_final_sample, .src_ds3_voice_add_final_sample_tmp-src_ds3_voice_add_final_sample
