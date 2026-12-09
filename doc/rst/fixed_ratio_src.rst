@@ -152,7 +152,10 @@ For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
 The coefficients are in ``src_ff3v_fir.h``, one table per coefficient set: pass
 ``src_ff3v_fir_coefs_ds_hr`` (``src_ff3v_fir_coefs_ds_abs`` with ``LIB_SRC_COEFS=ABSOLUTE``) to the
 DS3 functions and ``src_ff3v_fir_coefs_us_hr`` (``src_ff3v_fir_coefs_us_abs``) to the US3 functions.
-Each call uses one phase of the table, ``coefs[phase]``.
+Each call uses one phase of the table, ``coefs[phase]``. Passing the US3 table to the DS3 functions,
+or the DS3 table to the US3 functions, gives the wrong gain. The delay lines (one per phase for DS3,
+one for US3) hold ``SRC_FF3V_FIR_TAPS_PER_PHASE`` samples each, must be 8-byte aligned and must be
+zeroed before first use.
 
 Voice quality DS3 API
 =====================

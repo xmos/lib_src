@@ -203,9 +203,16 @@ src_ff3_return_code_t src_os3_proc(src_os3_ctrl_t* src_os3_ctrl);
 
 /** This function performs the first two iterations of the downsampling process
  *
+ *  Each output sample takes three 48 kHz input samples: call this function for phases 0 and 1,
+ *  starting with ``sum`` = 0, then src_ds3_voice_add_final_sample() for phase 2.
+ *
  *  \param      sum      Partially accumulated value returned during previous cycle
- *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients
+ *  \param      data     Delay line of this phase (each phase has its own):
+ *                       SRC_FF3V_FIR_TAPS_PER_PHASE samples, 8-byte aligned and zeroed
+ *                       before first use
+ *  \param      coefs    Row ``phase`` of src_ff3v_fir_coefs_ds_hr (src_ff3v_fir_coefs_ds_abs with
+ *                       LIB_SRC_COEFS=ABSOLUTE). The src_ff3v_fir_coefs_us_* tables give the
+ *                       wrong gain
  *  \param      sample   The newest sample
  *  \returns    Partially accumulated value, passed as ``sum`` parameter next cycle
  */
@@ -215,29 +222,38 @@ int64_t src_ds3_voice_add_sample(int64_t sum, int32_t data[],
 /** This function performs the final iteration of the downsampling process
  *
  *  \param      sum      Partially accumulated value returned during previous cycle
- *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients
+ *  \param      data     Delay line of phase 2: SRC_FF3V_FIR_TAPS_PER_PHASE samples,
+ *                       8-byte aligned and zeroed before first use
+ *  \param      coefs    Row 2 of src_ff3v_fir_coefs_ds_hr (src_ff3v_fir_coefs_ds_abs with
+ *                       LIB_SRC_COEFS=ABSOLUTE)
  *  \param      sample   The newest sample
- *  \returns    The decimated sample
+ *  \returns    The decimated sample, rounded, saturated to 32 bits and sign-extended to int64
  */
 int64_t src_ds3_voice_add_final_sample(int64_t sum, int32_t data[],
                                        const int32_t coefs[], int32_t sample);
 
 /** This function performs the initial iteration of the upsampling process
  *
- *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients
+ *  Each 16 kHz input sample gives three output samples: call this function with row 2 of the
+ *  coefficients, then src_us3_voice_get_next_sample() with rows 1 and 0.
+ *
+ *  \param      data     Delay line: SRC_FF3V_FIR_TAPS_PER_PHASE samples, 8-byte aligned and
+ *                       zeroed before first use
+ *  \param      coefs    Row 2 of src_ff3v_fir_coefs_us_hr (src_ff3v_fir_coefs_us_abs with
+ *                       LIB_SRC_COEFS=ABSOLUTE). The src_ff3v_fir_coefs_ds_* tables give the
+ *                       wrong gain
  *  \param      sample   The newest sample
- *  \returns    A decimated sample
+ *  \returns    The first upsampled sample
  */
 int32_t src_us3_voice_input_sample(int32_t data[], const int32_t coefs[],
                                    int32_t sample);
 
 /** This function performs the final two iterations of the upsampling process
  *
- *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients
- *  \returns    A decimated sample
+ *  \param      data     Delay line passed to src_us3_voice_input_sample()
+ *  \param      coefs    Row 1, then row 0, of src_ff3v_fir_coefs_us_hr
+ *                       (src_ff3v_fir_coefs_us_abs with LIB_SRC_COEFS=ABSOLUTE)
+ *  \returns    The next upsampled sample
  */
 int32_t src_us3_voice_get_next_sample(int32_t data[], const int32_t coefs[]);
 

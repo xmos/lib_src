@@ -12,15 +12,15 @@ UNRELEASED
   * ADDED: ``python -m lib_src.coefs`` generates every coefficient table for both
     sets; ``--check`` verifies the committed tables, their fs/4 peak and their
     accumulator range
-  * CHANGED: src_ds3_voice and src_us3_voice no longer apply an output compensation.
-    The downsampler and upsampler have separate Q30 tables with the gain in the
-    coefficients (the upsampler table includes the x3 upsampling gain), and every output
-    is the accumulator rounded to nearest, saturated and extracted at bit 30. The
+  * CHANGED (breaking): src_ds3_voice and src_us3_voice no longer apply an output
+    compensation. The downsampler and upsampler have separate Q30 tables with the gain
+    in the coefficients (the upsampler table includes the x3 upsampling gain), and every
+    output is the accumulator rounded to nearest, saturated and extracted at bit 30. The
     headroom set attenuates by 3.74 dB, which includes the filter's 0.64 dB passband
-    ripple. src_ff3v_fir_coefs_ds_hr/_abs and src_ff3v_fir_coefs_us_hr/_abs replace
-    src_ff3v_fir_coefs; pass the ds table to src_ds3_voice_* and the us table to
-    src_us3_voice_*. Removed src_ff3v_fir_coefs_debug and the src_ff3v_fir_comp_*
-    constants
+    ripple. Pass src_ff3v_fir_coefs_ds_hr (or _ds_abs) to src_ds3_voice_* and
+    src_ff3v_fir_coefs_us_hr (or _us_abs) to src_us3_voice_*
+  * REMOVED: src_ff3v_fir_coefs and the src_ff3v_fir_comp_* constants, replaced by
+    src_ff3v_fir_coefs_ds_hr/_abs and src_ff3v_fir_coefs_us_hr/_abs
   * FIXED: src_ds3_voice and src_us3_voice outputs round to nearest instead of
     truncating; the upsampler no longer amplifies its truncation error by 6
   * FIXED: src_ds3_voice_add_final_sample returns the decimated sample sign-extended
