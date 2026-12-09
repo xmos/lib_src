@@ -10,6 +10,8 @@
 /**
  * @brief Saturates a 64-bit accumulator to int32_t
  *
+ * Done with lsats, not vlsat, so the clamp is asymmetric: [INT32_MIN, INT32_MAX].
+ *
  * @param acc   64-bit accumulator, 2 * acc must fit in 64 bits
  * @return      acc saturated to the int32_t range
  */
