@@ -8,10 +8,11 @@
 //           result is read back with a single ldd. sp[9] is padding.
 #define NSTACKWORDS     (10)
 
-#define acc             r0
-#define samples         r1
-#define coef            r2
-#define _32             r3
+#define acc_lo          r0
+#define acc_hi          r1
+#define samples         r2
+#define coef            r3
+#define _32             r11
 
 .text
 .issue_mode dual
@@ -20,14 +21,14 @@
 .align 16
 .cc_top FUNCTION_NAME.function,FUNCTION_NAME
 
-FUNCTION_NAME: // (int64_t * acc, const int32_t * samples, const int32_t * coef)
+FUNCTION_NAME: // (int64_t acc, const int32_t * samples, const int32_t * coef) -> int64_t
         dualentsp NSTACKWORDS
 
         // r4 - r10 are not used here
 
-    {   ldc r11, 0                      ;   ldc _32, 32                     }
+    {   ldc r11, 0                      ;                                   }
     {                                   ;   vsetc r11                       }
-    {                                   ;   vclrdr                          }
+    {   ldc _32, 32                     ;   vclrdr                          }
 
         // Element-wise macc into 8 40 bit accumulators: lane i gets taps i, i+8, i+16
     {                                   ;   vldc samples[0]                 }
@@ -37,27 +38,22 @@ FUNCTION_NAME: // (int64_t * acc, const int32_t * samples, const int32_t * coef)
     {   add samples, samples, _32       ;   vlmacc coef[0]                  }
 
     {   add coef, coef, _32             ;   vldc samples[0]                 }
-    {                                   ;   vlmacc coef[0]                  }
+    {   ldc r2, 32                      ;   vlmacc coef[0]                  }
 
         // Saturate the 40 bit lanes to 32 bit, then sum them into a single
         // 40 bit accumulator by vlmaccr against a vector of q30 ones
         ldaw r11, cp[src_vpu_sat_sum_consts]
-    {   ldaw r1, sp[0]                  ;   vlsat r11[0]                    } // vR = sat32(acc[0 - 7]) // r1 -> tmp vector
-    {   add r11, r11, _32               ;   vstr r1[0]                      }
+    {   ldaw r3, sp[0]                  ;   vlsat r11[0]                    } // vR = sat32(acc[0 - 7]) // r3 -> tmp vector
+    {   add r11, r11, r2                ;   vstr r3[0]                      } // r11 -> q30 ones
     {                                   ;   vldc r11[0]                     } // vC = q30 ones
-    {                                   ;   vclrdr                          }
-    {   add r2, r1, 4                   ;   vlmaccr r1[0]                   } // acc[0] = sum(lanes)
-    {                                   ;   vstr r1[0]                      } // tmp[0] = vR[0]
+    {   ldc r11, 0                      ;   vclrdr                          } // r11 = 0, the ladd carry-in
+    {   add r2, r3, 4                   ;   vlmaccr r3[0]                   } // acc[0] = sum(lanes)
+    {                                   ;   vstr r3[0]                      } // tmp[0] = vR[0]
     {                                   ;   vstd r2[0]                      } // tmp[1] = vD[0]
-
-        // *acc += (int64_t)(vD[0] : vR[0]), vD[0] already holds the sign-extended high word
         ldd r3, r2, sp[0]                   // r3 = vD[0], r2 = vR[0]
-        ldd r11, r1, acc[0]                 // r11 = acc hi, r1 = acc lo
-        // ladd only uses bit 0 of the carry-in operand, and acc is 8-byte aligned
-        // (required by ldd), so acc doubles as a zero carry-in
-        ladd r2, r1, r1, r2, acc            // r2 = carry
-        ladd r2, r3, r3, r11, r2
-        std r3, r1, acc[0]
+        // acc += (int64_t)(vD[0] : vR[0]), vD[0] already holds the sign-extended high word
+        ladd r11, acc_lo, acc_lo, r2, r11   // r11 = carry
+        ladd r11, acc_hi, acc_hi, r3, r11
         retsp NSTACKWORDS
 
 .cc_bottom FUNCTION_NAME.function;
