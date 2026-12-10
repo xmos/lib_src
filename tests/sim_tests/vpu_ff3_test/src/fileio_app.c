@@ -10,14 +10,14 @@
 #include "test_src_96t_coefs.h"
 #define downsample src_ff3_96t_ds
 #define upsample src_ff3_96t_us
-#define coefs TEST_SRC_96T_COEFS
+#define coefs test_src_96t_coefs
 #define NUM_PHASES TEST_SRC_96T_NUM_PHASES
 #define NUM_TAPS_PER_PHASE TEST_SRC_96T_TAPS_PER_PHASE
 #elif (NUM_TAPS == 72)
 #include "test_src_72t_coefs.h"
 #define downsample src_ff3_72t_ds
 #define upsample src_ff3_72t_us
-#define coefs TEST_SRC_72T_COEFS
+#define coefs test_src_72t_coefs
 #define NUM_PHASES TEST_SRC_72T_NUM_PHASES
 #define NUM_TAPS_PER_PHASE TEST_SRC_72T_TAPS_PER_PHASE
 #else

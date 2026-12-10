@@ -189,29 +189,29 @@ VPU coefficient tables
 ======================
 
 The caller passes the coefficient table to each function. Only the set selected by
-``LIB_SRC_COEFS`` is declared and linked, and a macro names it, so application code does not
-depend on the set:
+``LIB_SRC_COEFS`` is declared and linked, and the table's name without a suffix is a macro for
+it, so application code does not depend on the set:
 
 .. list-table:: VPU voice coefficient tables
    :header-rows: 1
 
    * - Functions
-     - Macro for the selected set
+     - Selected set
      - Set H symbol (``HEADROOM``)
      - Set A symbol (``ABSOLUTE``)
      - Rate gain
    * - ``src_ff3_96t_ds``, ``src_ff3_96t_us``
-     - ``SRC_FF3_FIR_COEFS``
+     - ``src_ff3_fir_coefs``
      - ``src_ff3_fir_coefs_hr``
      - ``src_ff3_fir_coefs_abs``
      - None; ``src_ff3_96t_us`` applies x3 in 64 bits
    * - ``src_rat_2_3_96t_ds``
-     - ``SRC_RAT_FIR_DS_COEFS``
+     - ``src_rat_fir_ds_coefs``
      - ``src_rat_fir_ds_coefs_hr``
      - ``src_rat_fir_ds_coefs_abs``
      - x2, in the table
    * - ``src_rat_3_2_96t_us``
-     - ``SRC_RAT_FIR_US_COEFS``
+     - ``src_rat_fir_us_coefs``
      - ``src_rat_fir_us_coefs_hr``
      - ``src_rat_fir_us_coefs_abs``
      - x3, in the table

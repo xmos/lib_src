@@ -8,8 +8,8 @@
 #include "src_poly.h"
 #include "src_rat_fir_coefs.h"
 
-#define coefs_ds SRC_RAT_FIR_DS_COEFS
-#define coefs_us SRC_RAT_FIR_US_COEFS
+#define coefs_ds src_rat_fir_ds_coefs
+#define coefs_us src_rat_fir_us_coefs
 
 #define BLOCK_FRAMES 160 // 10 ms at 16 kHz
 

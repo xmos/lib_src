@@ -8,7 +8,7 @@
 // Links only if lib_src defines the tables of the set that application code selects
 int coefs_check(void)
 {
-    const void * volatile tables[] = {SRC_FF3_FIR_COEFS, SRC_RAT_FIR_DS_COEFS, SRC_RAT_FIR_US_COEFS};
+    const void * volatile tables[] = {src_ff3_fir_coefs, src_rat_fir_ds_coefs, src_rat_fir_us_coefs};
 
     for (unsigned i = 0; i < sizeof(tables) / sizeof(tables[0]); ++i) {
         if (tables[i] == NULL)

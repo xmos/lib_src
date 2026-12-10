@@ -28,11 +28,11 @@
 /** q30 absolute-level coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
 extern const int32_t src_ff3_fir_coefs_abs[SRC_FF3_FIR_NUM_PHASES][SRC_FF3_FIR_TAPS_PER_PHASE];
 /** The coefficients of the set selected by LIB_SRC_COEFS */
-#define SRC_FF3_FIR_COEFS src_ff3_fir_coefs_abs
+#define src_ff3_fir_coefs src_ff3_fir_coefs_abs
 #else
 /** q30 headroom coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
 extern const int32_t src_ff3_fir_coefs_hr[SRC_FF3_FIR_NUM_PHASES][SRC_FF3_FIR_TAPS_PER_PHASE];
 /** The coefficients of the set selected by LIB_SRC_COEFS */
-#define SRC_FF3_FIR_COEFS src_ff3_fir_coefs_hr
+#define src_ff3_fir_coefs src_ff3_fir_coefs_hr
 #endif
 

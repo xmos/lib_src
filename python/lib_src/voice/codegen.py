@@ -49,7 +49,7 @@ def write_ff3_files(output_dir, name, coefs_q30, coefs_q30_abs, cmd, years="2023
     ``coefs_q30`` is the ``[num_phases][taps_per_phase]`` polyphase table of the headroom
     set (symbol ending ``_hr``); ``coefs_q30_abs`` is the absolute-level set (``_abs``).
     Only the set selected by ``SRC_COEFS_ABSOLUTE_LEVEL`` is declared and defined, and
-    ``<NAME>_COEFS`` names it.
+    ``<name>_coefs`` names it.
     """
     num_phases, taps_per_phase = np.shape(coefs_q30)
     name_up = name.upper()
@@ -75,12 +75,12 @@ def write_ff3_files(output_dir, name, coefs_q30, coefs_q30_abs, cmd, years="2023
 /** q30 absolute-level coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
 extern const int32_t {name}_coefs_abs{dims};
 /** The coefficients of the set selected by LIB_SRC_COEFS */
-#define {name_up}_COEFS {name}_coefs_abs
+#define {name}_coefs {name}_coefs_abs
 #else
 /** q30 headroom coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
 extern const int32_t {name}_coefs_hr{dims};
 /** The coefficients of the set selected by LIB_SRC_COEFS */
-#define {name_up}_COEFS {name}_coefs_hr
+#define {name}_coefs {name}_coefs_hr
 #endif
 
 """
@@ -114,7 +114,7 @@ def write_rat_files(output_dir, coefs_ds_q30, coefs_us_q30, coefs_ds_q30_abs, co
     ``coefs_ds_q30`` and ``coefs_us_q30`` are the headroom set (symbols ending ``_hr``);
     ``coefs_ds_q30_abs`` and ``coefs_us_q30_abs`` are the absolute-level set (``_abs``).
     Only the set selected by ``SRC_COEFS_ABSOLUTE_LEVEL`` is declared and defined, and
-    ``SRC_RAT_FIR_DS_COEFS`` and ``SRC_RAT_FIR_US_COEFS`` name it. The ds table carries the
+    ``src_rat_fir_ds_coefs`` and ``src_rat_fir_us_coefs`` name it. The ds table carries the
     x2 interpolation gain and the us table the x3 upsampling gain.
     """
     phases_ds, tph_ds = np.shape(coefs_ds_q30)
@@ -152,8 +152,8 @@ extern const int32_t src_rat_fir_ds_coefs_abs{dims_ds};
 extern const int32_t src_rat_fir_us_coefs_abs{dims_us};
 
 /** The coefficients of the set selected by LIB_SRC_COEFS */
-#define SRC_RAT_FIR_DS_COEFS src_rat_fir_ds_coefs_abs
-#define SRC_RAT_FIR_US_COEFS src_rat_fir_us_coefs_abs
+#define src_rat_fir_ds_coefs src_rat_fir_ds_coefs_abs
+#define src_rat_fir_us_coefs src_rat_fir_us_coefs_abs
 #else
 /** q30 headroom coefficients to use for the 48 -> 32 kHz polyphase rational factor downsampling */
 extern const int32_t src_rat_fir_ds_coefs_hr{dims_ds};
@@ -162,8 +162,8 @@ extern const int32_t src_rat_fir_ds_coefs_hr{dims_ds};
 extern const int32_t src_rat_fir_us_coefs_hr{dims_us};
 
 /** The coefficients of the set selected by LIB_SRC_COEFS */
-#define SRC_RAT_FIR_DS_COEFS src_rat_fir_ds_coefs_hr
-#define SRC_RAT_FIR_US_COEFS src_rat_fir_us_coefs_hr
+#define src_rat_fir_ds_coefs src_rat_fir_ds_coefs_hr
+#define src_rat_fir_us_coefs src_rat_fir_us_coefs_hr
 #endif
 
 """

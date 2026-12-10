@@ -20,10 +20,6 @@
 #include "src_rat_fir_coefs.h"
 #include "src_ff3v_fir.h"
 
-#define ff3_coefs     SRC_FF3_FIR_COEFS
-#define rat_ds_coefs  SRC_RAT_FIR_DS_COEFS
-#define rat_us_coefs  SRC_RAT_FIR_US_COEFS
-
 /*
  * Build-only memory measurement, not a runnable application. CMakeLists.txt
  * lists the MEMORY_USAGE_API numeric selectors and their profile names.
@@ -162,15 +158,15 @@ int main(void)
     push_s32_48t(state48, in3[0]);
     src_ff3_72t_ds(in3, out3, coefs24, state24);
     src_ff3_72t_us(in3, out3, coefs24, state24[0]);
-    src_ff3_96t_ds(in3, out3, ff3_coefs, state32);
-    src_ff3_96t_us(in3, out3, ff3_coefs, state32[0]);
-    src_rat_2_3_96t_ds(in3, out3, rat_ds_coefs, state48);
-    src_rat_3_2_96t_us(in3, out3, rat_us_coefs, state32[0]);
+    src_ff3_96t_ds(in3, out3, src_ff3_fir_coefs, state32);
+    src_ff3_96t_us(in3, out3, src_ff3_fir_coefs, state32[0]);
+    src_rat_2_3_96t_ds(in3, out3, src_rat_fir_ds_coefs, state48);
+    src_rat_3_2_96t_us(in3, out3, src_rat_fir_us_coefs, state32[0]);
     int64_t acc = conv_s32_24t(0, state24[0], coefs24[0]);
     acc = fir_s32_24t(acc, state24[0], coefs24[0], in3[0]);
-    acc = conv_s32_32t(acc, state32[0], ff3_coefs[0]);
-    acc = fir_s32_32t(acc, state32[0], ff3_coefs[0], in3[0]);
-    acc = fir_s32_48t(acc, state48, rat_ds_coefs[0], in3[0]);
+    acc = conv_s32_32t(acc, state32[0], src_ff3_fir_coefs[0]);
+    acc = fir_s32_32t(acc, state32[0], src_ff3_fir_coefs[0], in3[0]);
+    acc = fir_s32_48t(acc, state48, src_rat_fir_ds_coefs[0], in3[0]);
     return (int)acc;
 #elif MEMORY_USAGE_API == 7
     int32_t *samples = app.samples;
