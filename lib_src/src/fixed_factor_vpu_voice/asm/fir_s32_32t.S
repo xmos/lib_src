@@ -24,6 +24,11 @@
 .align 16
 .cc_top FUNCTION_NAME.function,FUNCTION_NAME
 
+        // q30 ones for the final reduction, the last lane is 0 as it is already in acc[7]
+.Lones:
+.word 0x40000000, 0x40000000, 0x40000000, 0x40000000
+.word 0x40000000, 0x40000000, 0x40000000, 0x00000000
+
 FUNCTION_NAME: // (int64_t acc, int32_t * state, const int32_t * coef, int32_t new_samp) -> int64_t
         dualentsp NSTACKWORDS
 
@@ -61,23 +66,21 @@ FUNCTION_NAME: // (int64_t acc, int32_t * state, const int32_t * coef, int32_t n
     {   add r11, r11, _32               ;   vlmacc coef[0]                  }
 
     {   add coef, coef, _32             ;   vldc r11[0]                     }
-    {                                   ;   vlmacc coef[0]                  }
+    {   ldaw buff, sp[STACK_VEC_TMP]    ;   vlmacc coef[0]                  }
 
-        // Saturate the 40 bit lanes to 32 bit, then sum them into a single
-        // 40 bit accumulator by vlmaccr against a vector of q30 ones
-        ldaw r11, cp[src_vpu_sat_sum_consts]
-    {   ldaw buff, sp[STACK_VEC_TMP]    ;   vlsat r11[0]                    } // vR = sat32(acc[0 - 7]) // buff -> tmp vector
-    {   add r11, r11, _32               ;   vstr buff[0]                    } // r11 -> q30 ones
-    {                                   ;   vldc r11[0]                     } // vC = q30 ones
-    {   ldc r11, 0                      ;   vclrdr                          } // r11 = 0, the ladd carry-in
-    {   add r3, buff, 4                 ;   vlmaccr buff[0]                 } // acc[0] = sum(lanes)
+        // Sum the 8 lanes into a single 40 bit accumulator by vlmaccr against a vector of q30 ones.
+        // Lanes 0 - 6 go through memory, so they have to fit in 32 bits (the coefficients are designed
+        // for that), lane 7 stays in acc[7] at its full 40 bits, hence the 0 at the end of the ones.
+    {   ldap r11, .Lones                ;   vstr buff[0]                    } // tmp = vR = lanes
+    {   add r3, buff, 4                 ;   vldc r11[0]                     } // vC = q30 ones, 0 in lane 7
+    {   ldc r11, 0                      ;   vlmaccr buff[0]                 } // acc[0] = acc[7] + sum(lanes 0 - 6) // r11 = 0, the ladd carry-in
     {                                   ;   vstr buff[0]                    } // tmp[0] = vR[0]
     {                                   ;   vstd r3[0]                      } // tmp[1] = vD[0]
-        ldw r4, sp[0]
         ldd r3, r2, sp[STACK_VEC_TMP / 2]   // r3 = vD[0], r2 = vR[0]
         // acc += (int64_t)(vD[0] : vR[0]), vD[0] already holds the sign-extended high word
         ladd r11, acc_lo, acc_lo, r2, r11   // r11 = carry
         ladd r11, acc_hi, acc_hi, r3, r11
+        ldw r4, sp[0]
         retsp NSTACKWORDS
 
 .cc_bottom FUNCTION_NAME.function;

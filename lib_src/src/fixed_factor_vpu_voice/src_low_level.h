@@ -9,14 +9,15 @@
 /**
  * @brief Performs VPU-optimised convolution for s32 type integers, accumulating into 64 bits
  *
- * The products are accumulated in 8 40-bit VPU lanes, each lane is saturated
- * to 32 bits, and the 8 lanes are summed exactly and added to acc.
+ * The products are accumulated in 8 40-bit VPU lanes, and the 8 lanes are summed
+ * exactly and added to acc.
  *
  * @param acc       64-bit accumulator to add the result to
  * @param samples   Samples array
  * @param coef      FIR coefficients array
  * @note Both samples and coef has to have 24 values int32_t in them
  * @note Both samples and coef have to be word aligned
+ * @note Lanes 0 - 6 (products i, i + 8, ... for i < 7) must not exceed the int32_t range
  * @return          acc + result
  */
 int64_t conv_s32_24t(int64_t acc, const int32_t * samples, const int32_t * coef);
@@ -32,6 +33,7 @@ int64_t conv_s32_24t(int64_t acc, const int32_t * samples, const int32_t * coef)
  * @param new_samp  New sample to put in the state
  * @note Both state and coef has to have 24 values int32_t in them
  * @note Both state and coef have to be word aligned
+ * @note Lanes 0 - 6 (products i, i + 8, ... for i < 7) must not exceed the int32_t range
  * @return          acc + result
  */
 int64_t fir_s32_24t(int64_t acc, int32_t * state, const int32_t * coef, int32_t new_samp);
@@ -39,14 +41,15 @@ int64_t fir_s32_24t(int64_t acc, int32_t * state, const int32_t * coef, int32_t 
 /**
  * @brief Performs VPU-optimised convolution for s32 type integers, accumulating into 64 bits
  *
- * The products are accumulated in 8 40-bit VPU lanes, each lane is saturated
- * to 32 bits, and the 8 lanes are summed exactly and added to acc.
+ * The products are accumulated in 8 40-bit VPU lanes, and the 8 lanes are summed
+ * exactly and added to acc.
  *
  * @param acc       64-bit accumulator to add the result to
  * @param samples   Samples array
  * @param coef      FIR coefficients array
  * @note Both samples and coef has to have 32 values int32_t in them
  * @note Both samples and coef have to be word aligned
+ * @note Lanes 0 - 6 (products i, i + 8, ... for i < 7) must not exceed the int32_t range
  * @return          acc + result
  */
 int64_t conv_s32_32t(int64_t acc, const int32_t * samples, const int32_t * coef);
@@ -62,6 +65,7 @@ int64_t conv_s32_32t(int64_t acc, const int32_t * samples, const int32_t * coef)
  * @param new_samp  New sample to put in the state
  * @note Both state and coef has to have 32 values int32_t in them
  * @note Both state and coef have to be word aligned
+ * @note Lanes 0 - 6 (products i, i + 8, ... for i < 7) must not exceed the int32_t range
  * @return          acc + result
  */
 int64_t fir_s32_32t(int64_t acc, int32_t * state, const int32_t * coef, int32_t new_samp);
@@ -87,6 +91,7 @@ void push_s32_48t(int32_t * state, int32_t new_samp);
  * @param new_samp  New sample to put in the state
  * @note Both state and coef has to have 48 values int32_t in them
  * @note Both state and coef have to be word aligned
+ * @note Lanes 0 - 6 (products i, i + 8, ... for i < 7) must not exceed the int32_t range
  * @return          acc + result
  */
 int64_t fir_s32_48t(int64_t acc, int32_t * state, const int32_t * coef, int32_t new_samp);
