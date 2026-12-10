@@ -71,7 +71,9 @@ pipeline {
                                 dir(REPO_NAME) {
                                     checkoutScmShallow()
                                     dir("examples") {
-                                        xcoreBuild()
+                                        withTools(params.TOOLS_VERSION_XS) {
+                                            xcoreBuild()
+                                        }
                                     }
                                 } // dir("${REPO_NAME}")
                             } // steps
