@@ -162,11 +162,13 @@ int main(void)
     src_ff3_96t_us(in3, out3, src_ff3_fir_coefs, state32[0]);
     src_rat_2_3_96t_ds(in3, out3, src_rat_fir_ds_coefs, state48);
     src_rat_3_2_96t_us(in3, out3, src_rat_fir_us_coefs, state32[0]);
-    return (int)(conv_s32_24t(state24[0], coefs24[0])
-                 + fir_s32_24t(state24[0], coefs24[0], in3[0])
-                 + conv_s32_32t(state32[0], src_ff3_fir_coefs[0])
-                 + fir_s32_32t(state32[0], src_ff3_fir_coefs[0], in3[0])
-                 + fir_s32_48t(state48, src_rat_fir_ds_coefs[0], in3[0]));
+    int64_t acc = 0;
+    conv_s32_24t(&acc, state24[0], coefs24[0]);
+    fir_s32_24t(&acc, state24[0], coefs24[0], in3[0]);
+    conv_s32_32t(&acc, state32[0], src_ff3_fir_coefs[0]);
+    fir_s32_32t(&acc, state32[0], src_ff3_fir_coefs[0], in3[0]);
+    fir_s32_48t(&acc, state48, src_rat_fir_ds_coefs[0], in3[0]);
+    return (int)acc;
 #elif MEMORY_USAGE_API == 7
     int32_t *samples = app.samples;
     asynchronous_fifo_t *fifo = (asynchronous_fifo_t *)app.storage;

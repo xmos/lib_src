@@ -10,8 +10,6 @@
 #include "test_src_96t_coefs.h"
 #define downsample src_ff3_96t_ds
 #define upsample src_ff3_96t_us
-#define do_fir fir_s32_32t
-#define do_conv conv_s32_32t
 #define coefs test_src_96t_coefs
 #define NUM_PHASES TEST_SRC_96T_NUM_PHASES
 #define NUM_TAPS_PER_PHASE TEST_SRC_96T_TAPS_PER_PHASE
@@ -19,8 +17,6 @@
 #include "test_src_72t_coefs.h"
 #define downsample src_ff3_72t_ds
 #define upsample src_ff3_72t_us
-#define do_fir fir_s32_24t
-#define do_conv conv_s32_24t
 #define coefs test_src_72t_coefs
 #define NUM_PHASES TEST_SRC_72T_NUM_PHASES
 #define NUM_TAPS_PER_PHASE TEST_SRC_72T_TAPS_PER_PHASE
@@ -73,20 +69,8 @@ int main()
 
         for(int j = 0; j < n; j++)
         {
-            int64_t acc = 0;
-
-            // Not testing the high-level API for now
-            //downsample(&in_48k[j * 3], &out_16k[j], coefs, state_ds);
-            acc += do_fir(state_ds[0], &coefs[0][0], in_48k[j * 3 + 0]);
-            acc += do_fir(state_ds[1], &coefs[1][0], in_48k[j * 3 + 1]);
-            acc += do_fir(state_ds[2], &coefs[2][0], in_48k[j * 3 + 2]);
-            out_16k[j] = (int32_t)acc;
-
-            // Not testing the high-level API for now
-            //upsample(&out_16k[j], &out_48k[j * 3], coefs, state_us);
-            out_48k[j * 3 + 0] = do_fir(state_us, &coefs[2][0], out_16k[j]) * 3;
-            out_48k[j * 3 + 1] = do_conv(state_us, &coefs[1][0]) * 3;
-            out_48k[j * 3 + 2] = do_conv(state_us, &coefs[0][0]) * 3;
+            downsample(&in_48k[j * 3], &out_16k[j], coefs, state_ds);
+            upsample(&out_16k[j], &out_48k[j * 3], coefs, state_us);
         }
 
         fwrite(out_16k, sizeof(int32_t), n, out_16k_fp);
