@@ -124,22 +124,40 @@ that are suitable for voice applications. They provide voice quality SNR (around
     use the XS3-optimised components, which provide better voice quality and use approximately half
     the MIPS. See `ff3_voice_vpu_hdr`_.
 
-.. _voice_mips_measurement:
+.. _ff3v_resource_utilisation:
 
-Voice CPU usage
-===============
+Voice resource utilisation
+==========================
 
-Each voice function is timed in the simulator over 1000 calls, built with XTC Tools 15.3.1 and
-``-O3``. A thread cycle is one instruction issue slot of a logical core. The counts include the
-call and argument setup and do not depend on the sample values. MIPS per channel is the thread
-cycles per 16 kHz sample multiplied by 16 kHz. With up to five active logical cores, each logical
-core provides 100 MIPS on a 500 MHz xcore-200 device and 120 MIPS on a 600 MHz XS3 device.
+The tables show the MHz per channel and the thread cycles per call of each voice function.
+A thread cycle is one instruction issue slot of a logical core. MHz per channel is the thread
+cycles per 16 kHz sample multiplied by 16 kHz, rounded up to 0.01 MHz. With up to five active
+logical cores, each logical core runs at 100 MHz on a 500 MHz xcore-200 device and at 120 MHz on
+a 600 MHz XS3 device.
+
+Measurements use the simulator, XTC Tools 15.3.1 and ``-O3``, and time 1000 calls of each
+function. The counts include the call and argument setup and do not depend on the sample values.
 
 .. BEGIN GENERATED MIPS FIXED VOICE
 
-.. _src_ff3v_mips:
+.. _fig_ff3v_mhz:
 
-.. list-table:: Voice SRC thread cycles per call
+.. list-table:: Voice SRC usage per channel (MHz): Scalar (xcore-200 and XS3)
+   :header-rows: 1
+   :width: 100%
+   :widths: 46 27 27
+
+   * - Conversion
+     - xcore-200
+     - XS3
+   * - 48 kHz to 16 kHz (``src_ds3_voice``)
+     - 4.24
+     - 4.18
+   * - 16 kHz to 48 kHz (``src_us3_voice``)
+     - 3.91
+     - 3.91
+
+.. list-table:: Voice SRC thread cycles per call: Scalar (xcore-200 and XS3)
    :header-rows: 1
    :width: 100%
    :widths: 46 18 18 18
@@ -165,27 +183,10 @@ core provides 100 MIPS on a 500 MHz xcore-200 device and 120 MIPS on a 600 MHz X
      - 76
      - 76
 
-.. list-table:: Voice SRC MIPS per channel
-   :header-rows: 1
-   :width: 100%
-   :widths: 46 27 27
-
-   * - Conversion
-     - xcore-200
-     - XS3
-   * - 48 kHz to 16 kHz (``src_ds3_voice``)
-     - 4.24
-     - 4.18
-   * - 16 kHz to 48 kHz (``src_us3_voice``)
-     - 3.91
-     - 3.91
-
 .. END GENERATED MIPS FIXED VOICE
 
-Voice memory utilisation
-========================
-
-For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
+The following XS3 memory measurements use the configuration and method
+described in :ref:`xs3_memory_measurement`.
 
 .. BEGIN GENERATED MEMORY FIXED VOICE
 
@@ -243,17 +244,19 @@ Teams` v5 specification.
     where a full scale input causes a perturbation above full scale at the output.
     To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
 
-VPU CPU usage
-=============
+.. _ff3_vpu_resource_utilisation:
 
-Each function is called 16000 times per second for one channel. For the measurement method, see
-:ref:`voice_mips_measurement`.
+VPU resource utilisation
+========================
+
+Each function is called 16000 times per second for one channel. The MHz and thread cycles use the
+method described in :ref:`ff3v_resource_utilisation`.
 
 .. BEGIN GENERATED MIPS FIXED VPU
 
-.. _src_ff3_vpu_mips:
+.. _fig_ff3_vpu_mhz:
 
-.. list-table:: VPU voice SRC CPU usage per channel (XS3)
+.. list-table:: Voice SRC usage per channel (MHz): XS3 VPU
    :header-rows: 1
    :width: 100%
    :widths: 34 30 18 18
@@ -261,7 +264,7 @@ Each function is called 16000 times per second for one channel. For the measurem
    * - Function
      - Conversion
      - Thread cycles per call
-     - MIPS
+     - MHz
    * - ``src_ff3_96t_ds``
      - 48 kHz to 16 kHz
      - 147
@@ -281,11 +284,9 @@ Each function is called 16000 times per second for one channel. For the measurem
 
 .. END GENERATED MIPS FIXED VPU
 
-VPU memory utilisation
-======================
-
-This profile covers the fixed factor of 3 and 3/2 VPU APIs together.
-For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
+The following XS3 memory measurements use the configuration and method
+described in :ref:`xs3_memory_measurement`. The profile covers the fixed factor
+of 3 and 3/2 VPU APIs together.
 
 .. BEGIN GENERATED MEMORY FIXED VPU
 
@@ -315,8 +316,8 @@ Fixed factor of 3 VPU implementation
 The filters use about half of the cycles of the previous fixed factor of 3 functions but at
 the same time offer a much improved filter response thanks to an increased filter length of 96 taps
 (compared with 72 taps) and use of a Kaiser window with a beta of 4.0.
-The filter specification is shown in :numref:`src_ff3_vpu_filter` and the CPU usage in
-:numref:`src_ff3_vpu_mips`.
+The filter specification is shown in :numref:`src_ff3_vpu_filter` and the MHz usage in
+:numref:`fig_ff3_vpu_mhz`.
 
 .. _src_ff3_vpu_filter:
 .. list-table:: Fixed Factor of 3 Voice VPU SRC characteristics
@@ -371,7 +372,7 @@ Voice quality US3 VPU API
 Fixed factor of 3/2 VPU implementation
 ======================================
 
-The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase architecture to achieve the non-integer rate ratio. Downsampling takes two phases while upsampling takes three. The filters have been designed with a Kaiser window with a beta of 3.2. The filter specification is shown in :numref:`src_ff3_2_vpu_filter` and the CPU usage in :numref:`src_ff3_vpu_mips`.
+The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase architecture to achieve the non-integer rate ratio. Downsampling takes two phases while upsampling takes three. The filters have been designed with a Kaiser window with a beta of 3.2. The filter specification is shown in :numref:`src_ff3_2_vpu_filter` and the MHz usage in :numref:`fig_ff3_vpu_mhz`.
 
 .. _src_ff3_2_vpu_filter:
 .. list-table:: Fixed Factor of 3/2 Voice VPU SRC characteristics

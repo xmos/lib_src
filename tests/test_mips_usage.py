@@ -167,24 +167,37 @@ def test_generates_tables_from_correct_reports_and_deviation_maximum(tmp_path):
 
     voice = (tmp_path / "fixed_ratio_src.rst").read_text()
     scalar = generated(voice, "FIXED VOICE")
-    assert scalar.count(".. list-table::") == 2
+    label, scalar_mhz, scalar_cycles = scalar.split(".. list-table::")
+    assert ".. _fig_ff3v_mhz:" in label
+    assert scalar_mhz.startswith(
+        " Voice SRC usage per channel (MHz): Scalar (xcore-200 and XS3)\n"
+    )
+    assert scalar_cycles.startswith(
+        " Voice SRC thread cycles per call: Scalar (xcore-200 and XS3)\n"
+    )
     assert (
         "   * - ``src_ds3_voice_add_sample``\n     - 2\n     - 85\n     - 83\n"
-    ) in scalar
+    ) in scalar_cycles
     assert (
         "   * - ``src_ds3_voice_add_final_sample``\n"
         "     - 1\n     - 95\n     - 95\n"
-    ) in scalar
+    ) in scalar_cycles
     assert (
         "   * - 48 kHz to 16 kHz (``src_ds3_voice``)\n"
         "     - 4.24\n     - 4.18\n"
-    ) in scalar
+    ) in scalar_mhz
     assert (
         "   * - 16 kHz to 48 kHz (``src_us3_voice``)\n"
         "     - 3.91\n     - 3.91\n"
-    ) in scalar
+    ) in scalar_mhz
     vpu = generated(voice, "FIXED VPU")
     assert vpu.count(".. list-table::") == 1
+    assert (
+        ".. _fig_ff3_vpu_mhz:\n\n"
+        ".. list-table:: Voice SRC usage per channel (MHz): XS3 VPU\n"
+    ) in vpu
+    assert "     - MHz\n" in vpu
+    assert "MIPS" not in scalar + vpu
     assert (
         "   * - ``src_ff3_96t_ds``\n     - 48 kHz to 16 kHz\n"
         "     - 147\n     - 2.36\n"

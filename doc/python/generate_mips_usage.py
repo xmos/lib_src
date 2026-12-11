@@ -151,18 +151,38 @@ def read_voice_report(path, functions):
     return results
 
 
-def voice_mips(cycles):
-    """Return MIPS per channel for cycles spent per 16 kHz sample."""
-    mips = cycles * VOICE_CALL_RATE / Decimal(1000000)
-    return mips.quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+def voice_mhz(cycles):
+    """Return MHz per channel for cycles spent per 16 kHz sample."""
+    mhz = cycles * VOICE_CALL_RATE / Decimal(1000000)
+    return mhz.quantize(Decimal("0.01"), rounding=ROUND_CEILING)
 
 
 def render_scalar_voice(reports):
     calls = dict(SCALAR_VOICE)
     lines = [
-        ".. _src_ff3v_mips:",
+        ".. _fig_ff3v_mhz:",
         "",
-        ".. list-table:: Voice SRC thread cycles per call",
+        ".. list-table:: Voice SRC usage per channel (MHz): "
+        "Scalar (xcore-200 and XS3)",
+        "   :header-rows: 1",
+        "   :width: 100%",
+        "   :widths: 46 27 27",
+        "",
+        "   * - Conversion",
+        "     - xcore-200",
+        "     - XS3",
+    ]
+    for conversion, names in SCALAR_VOICE_CONVERSIONS:
+        lines.append(f"   * - {conversion}")
+        for architecture in ("xs2a", "xs3a"):
+            cycles = sum(
+                calls[name] * reports[architecture][name] for name in names
+            )
+            lines.append(f"     - {voice_mhz(cycles)}")
+    lines.extend((
+        "",
+        ".. list-table:: Voice SRC thread cycles per call: "
+        "Scalar (xcore-200 and XS3)",
         "   :header-rows: 1",
         "   :width: 100%",
         "   :widths: 46 18 18 18",
@@ -171,39 +191,21 @@ def render_scalar_voice(reports):
         "     - Calls per 16 kHz sample",
         "     - xcore-200",
         "     - XS3",
-    ]
+    ))
     for name, count in SCALAR_VOICE:
         lines.extend((f"   * - ``{name}``", f"     - {count}"))
         lines.extend(
             f"     - {reports[architecture][name]}"
             for architecture in ("xs2a", "xs3a")
         )
-    lines.extend((
-        "",
-        ".. list-table:: Voice SRC MIPS per channel",
-        "   :header-rows: 1",
-        "   :width: 100%",
-        "   :widths: 46 27 27",
-        "",
-        "   * - Conversion",
-        "     - xcore-200",
-        "     - XS3",
-    ))
-    for conversion, names in SCALAR_VOICE_CONVERSIONS:
-        lines.append(f"   * - {conversion}")
-        for architecture in ("xs2a", "xs3a"):
-            cycles = sum(
-                calls[name] * reports[architecture][name] for name in names
-            )
-            lines.append(f"     - {voice_mips(cycles)}")
     return "\n".join(lines)
 
 
 def render_vpu_voice(reports):
     lines = [
-        ".. _src_ff3_vpu_mips:",
+        ".. _fig_ff3_vpu_mhz:",
         "",
-        ".. list-table:: VPU voice SRC CPU usage per channel (XS3)",
+        ".. list-table:: Voice SRC usage per channel (MHz): XS3 VPU",
         "   :header-rows: 1",
         "   :width: 100%",
         "   :widths: 34 30 18 18",
@@ -211,7 +213,7 @@ def render_vpu_voice(reports):
         "   * - Function",
         "     - Conversion",
         "     - Thread cycles per call",
-        "     - MIPS",
+        "     - MHz",
     ]
     for name, conversion in VPU_VOICE:
         cycles = reports["xs3a"][name]
@@ -219,7 +221,7 @@ def render_vpu_voice(reports):
             f"   * - ``{name}``",
             f"     - {conversion}",
             f"     - {cycles}",
-            f"     - {voice_mips(cycles)}",
+            f"     - {voice_mhz(cycles)}",
         ))
     return "\n".join(lines)
 
