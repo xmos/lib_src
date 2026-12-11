@@ -2,6 +2,7 @@
 # This Software is subject to the terms of the XMOS Public Licence: Version 1.
 
 import csv
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -15,23 +16,11 @@ SCRIPT = (
     Path(__file__).resolve().parents[1]
     / "doc/python/generate_mips_usage.py"
 )
+_spec = importlib.util.spec_from_file_location("generate_mips_usage", SCRIPT)
+generator = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(generator)
 RATES = (44100, 48000, 88200, 96000, 176400, 192000)
 DEVIATIONS = ("0.990099", "1.000000", "1.009999")
-SCALAR_VOICE = (
-    "src_ds3_voice_add_sample",
-    "src_ds3_voice_add_final_sample",
-    "src_us3_voice_input_sample",
-    "src_us3_voice_get_next_sample",
-)
-VOICE_FUNCTIONS = {
-    "xs2a": SCALAR_VOICE,
-    "xs3a": SCALAR_VOICE + (
-        "src_ff3_96t_ds",
-        "src_ff3_96t_us",
-        "src_rat_2_3_96t_ds",
-        "src_rat_3_2_96t_us",
-    ),
-}
 DOCUMENTS = (
     "resource_usage_mips_asrc.rst",
     "resource_usage_mips_ssrc.rst",
@@ -97,7 +86,7 @@ def write_reports(directory):
                                 offset = ("0.1", "0.2", "1.3")[deviation_index]
                                 value = base + float(offset)
                                 writer.writerow(row + [profile, value])
-    for architecture, functions in VOICE_FUNCTIONS.items():
+    for architecture, functions in generator.VOICE_FUNCTIONS.items():
         path = directory / f"mips_report_voice_{architecture}.csv"
         with path.open("w", newline="", encoding="utf-8") as report:
             writer = csv.writer(report)

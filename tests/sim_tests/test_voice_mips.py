@@ -18,22 +18,10 @@ APP = Path(__file__).parent / "voice_mips_test"
 REFERENCE_HZ = 100_000_000
 # A logical core issues at most one instruction every five core clocks.
 ISSUE_SLOTS = 5
-SCALAR = (
-    "src_ds3_voice_add_sample",
-    "src_ds3_voice_add_final_sample",
-    "src_us3_voice_input_sample",
-    "src_us3_voice_get_next_sample",
-)
-VPU = (
-    "src_ff3_96t_ds",
-    "src_ff3_96t_us",
-    "src_rat_2_3_96t_ds",
-    "src_rat_3_2_96t_us",
-)
-# Architecture: (build config, core clock in Hz, functions measured)
+# Architecture: (build config, core clock in Hz)
 ARCHITECTURES = {
-    "xs2a": ("xs2", 500_000_000, SCALAR),
-    "xs3a": ("xs3", 600_000_000, SCALAR + VPU),
+    "xs2a": ("xs2", 500_000_000),
+    "xs3a": ("xs3", 600_000_000),
 }
 RESULT_RE = re.compile(r"^voice_mips (\w+) (\d+) (\d+)\r?$", re.MULTILINE)
 
@@ -57,10 +45,13 @@ def test_voice_mips_prepare():
 @pytest.mark.main
 @pytest.mark.parametrize("architecture", ARCHITECTURES)
 def test_voice_mips(architecture):
-    """Write mips_report_voice_<architecture>.csv with cycles per API call."""
+    """Write mips_report_voice_<architecture>.csv with cycles per API call.
+
+    generate_mips_usage.py checks the report lists every voice function.
+    """
     report = Path(__file__).parent / f"mips_report_voice_{architecture}.csv"
     report.unlink(missing_ok=True)
-    config, core_hz, functions = ARCHITECTURES[architecture]
+    config, core_hz = ARCHITECTURES[architecture]
     xe = APP / "bin" / config / f"voice_mips_test_{config}.xe"
 
     result = subprocess.run(
@@ -68,12 +59,12 @@ def test_voice_mips(architecture):
     )
     assert result.returncode == 0, result.stdout + result.stderr
     cycles = parse_cycles(result.stdout, core_hz)
-    assert sorted(cycles) == sorted(functions), result.stdout
+    assert cycles, result.stdout
     for name, value in cycles.items():
         assert value > 0, f"{name}: {value} cycles"
 
     with report.open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output)
         writer.writerow(("function", "cycles"))
-        for name in functions:
-            writer.writerow((name, f"{cycles[name]:.2f}"))
+        for name, value in cycles.items():
+            writer.writerow((name, f"{value:.2f}"))
