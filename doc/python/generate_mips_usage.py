@@ -141,7 +141,7 @@ def read_voice_report(path, functions):
                 raise ValueError(
                     f"{path}:{reader.line_num}: invalid cycles value {value}"
                 )
-            results[name] = value.to_integral_value(rounding=ROUND_HALF_UP)
+            results[name] = value
 
     missing = set(functions) - results.keys()
     if missing:
@@ -155,6 +155,11 @@ def voice_mhz(cycles):
     """Return MHz per channel for cycles spent per 16 kHz sample."""
     mhz = cycles * VOICE_CALL_RATE / Decimal(1000000)
     return mhz.quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+
+
+def whole_cycles(cycles):
+    """Return cycles rounded to the nearest whole cycle for display."""
+    return cycles.to_integral_value(rounding=ROUND_HALF_UP)
 
 
 def render_scalar_voice(reports):
@@ -195,7 +200,7 @@ def render_scalar_voice(reports):
     for name, count in SCALAR_VOICE:
         lines.extend((f"   * - ``{name}``", f"     - {count}"))
         lines.extend(
-            f"     - {reports[architecture][name]}"
+            f"     - {whole_cycles(reports[architecture][name])}"
             for architecture in ("xs2a", "xs3a")
         )
     return "\n".join(lines)
@@ -220,7 +225,7 @@ def render_vpu_voice(reports):
         lines.extend((
             f"   * - ``{name}``",
             f"     - {conversion}",
-            f"     - {cycles}",
+            f"     - {whole_cycles(cycles)}",
             f"     - {voice_mhz(cycles)}",
         ))
     return "\n".join(lines)

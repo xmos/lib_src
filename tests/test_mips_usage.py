@@ -173,11 +173,11 @@ def test_generates_tables_from_correct_reports_and_deviation_maximum(tmp_path):
     ) in scalar_cycles
     assert (
         "   * - 48 kHz to 16 kHz (``src_ds3_voice``)\n"
-        "     - 4.98\n     - 9.78\n"
+        "     - 4.99\n     - 9.79\n"
     ) in scalar_mhz
     assert (
         "   * - 16 kHz to 48 kHz (``src_us3_voice``)\n"
-        "     - 6.12\n     - 10.92\n"
+        "     - 6.11\n     - 10.91\n"
     ) in scalar_mhz
     vpu = generated(voice, "FIXED VPU")
     assert vpu.count(".. list-table::") == 1
@@ -189,11 +189,11 @@ def test_generates_tables_from_correct_reports_and_deviation_maximum(tmp_path):
     assert "MIPS" not in scalar + vpu
     assert (
         "   * - ``src_ff3_96t_ds``\n     - 48 kHz to 16 kHz\n"
-        "     - 240\n     - 3.84\n"
+        "     - 240\n     - 3.85\n"
     ) in vpu
     assert (
         "   * - ``src_rat_3_2_96t_us``\n     - 32 kHz to 48 kHz\n"
-        "     - 271\n     - 4.34\n"
+        "     - 271\n     - 4.33\n"
     ) in vpu
     assert "src_ds3_voice" not in vpu
     assert ".. BEGIN GENERATED MEMORY FIXED VPU" in voice

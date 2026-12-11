@@ -26,7 +26,8 @@ static int32_t ff3v_sample = 0x01234567;
 
 #if defined(__XS3A__)
 static int32_t vpu_in[3] = {0x01234567, -0x01234567, 0x00765432};
-static int32_t vpu_out[3];
+// External linkage keeps the stores to vpu_out, and so the inline APIs' output stages.
+int32_t vpu_out[3];
 static int32_t ALIGNMENT(8) ff3_state_ds[SRC_FF3_FIR_NUM_PHASES][SRC_FF3_FIR_TAPS_PER_PHASE];
 static int32_t ALIGNMENT(8) ff3_state_us[SRC_FF3_FIR_TAPS_PER_PHASE];
 static int32_t ALIGNMENT(8) rat_state_ds[SRC_RAT_FIR_TAPS_PER_PHASE_DS];

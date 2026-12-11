@@ -131,9 +131,9 @@ Voice resource utilisation
 
 The tables show the MHz per channel and the thread cycles per call of each voice function.
 A thread cycle is one instruction issue slot of a logical core. MHz per channel is the thread
-cycles per 16 kHz sample multiplied by 16 kHz, rounded up to 0.01 MHz. With up to five active
-logical cores, each logical core runs at 100 MHz on a 500 MHz xcore-200 device and at 120 MHz on
-a 600 MHz XS3 device.
+cycles per 16 kHz sample multiplied by 16 kHz, rounded up to 0.01 MHz; cycle counts are rounded
+to the nearest whole cycle. With up to five active logical cores, each logical core runs at
+100 MHz on a 500 MHz xcore-200 device and at 120 MHz on a 600 MHz XS3 device.
 
 Measurements use the simulator, XTC Tools 15.3.1 and ``-O3``, and time 1000 calls of each
 function. The counts include the call and argument setup and do not depend on the sample values.
