@@ -3,12 +3,16 @@
 """
 Filter design, polyphase decomposition and quantisation for the voice SRCs.
 
-Each prototype filter is designed at the higher (interpolated) sample rate and
-has unity DC gain. The polyphase layouts returned here match the order in which
-the C implementations index their coefficient arrays.
+Each prototype filter is designed at the higher (interpolated) sample rate. The
+ff3 and rat prototypes have unity DC gain; the ff3v Remez prototype has -0.69 dB at
+DC and +0.64 dB peak passband gain. The polyphase layouts returned here match the
+order in which the C implementations index their coefficient arrays.
 """
 import numpy as np
 from scipy import signal
+
+from .. import headroom
+from ..headroom import HEADROOM_DB, HEADROOM_GAIN  # noqa: F401 (re-exported)
 
 FF3_FS = 48000
 FF3_NUM_PHASES = 3
@@ -142,6 +146,14 @@ def polyphase(taps, num_phases, reverse=False):
     return np.ascontiguousarray(phases)
 
 
+def prototype(phases, reverse=False):
+    """Natural-order taps of a ``polyphase`` table: the inverse of ``polyphase``."""
+    phases = np.asarray(phases)
+    if reverse:
+        phases = phases[::-1]
+    return phases.T.reshape(-1)
+
+
 def to_fixed(x, q):
     """Quantise to int32 with ``q`` fractional bits, rounding toward zero."""
     return (np.asarray(x) * 2.0 ** q).astype(np.int32)
@@ -157,32 +169,47 @@ def rat_coefs_q30(taps, num_phases):
     return to_fixed(polyphase(taps, num_phases), 30)
 
 
-def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES):
+def headroom_gain(taps):
+    """Gain of the headroom set for an absolute-level prototype (``headroom.headroom_gain``
+    of its peak gain)."""
+    return headroom.headroom_gain(headroom.peak_gain(taps))
+
+
+def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES, gain=1.0):
     """
-    Coefficients and output compensation for the deprecated ff3v functions.
+    Downsampler and upsampler coefficients for the src_ds3_voice/src_us3_voice functions.
 
-    The taps are normalised by sum(|taps|) so the accumulator can never exceed
-    full scale. The output is then scaled back up by ``comp_*`` and shifted
-    right by ``comp_q_*`` with saturation.
+    The downsampler table is the taps scaled by ``gain`` (e.g. ``headroom_gain(taps)`` for
+    the headroom set); the upsampler table also carries the upsampling gain of num_phases.
+    Both are rounded to Q30 and every output is the accumulator plus 2^29, saturated and
+    extracted at bit 30.
 
-    Returns a dict with ``coefs`` (``[num_phases][taps_per_phase]`` Q31,
-    reversed phase order) and the
-    ``comp_ds``, ``comp_q_ds``, ``comp_us`` and ``comp_q_us`` constants.
+    Returns a dict with ``ds_flat`` and ``us_flat`` (natural order Q30) and ``ds`` and
+    ``us`` (``[num_phases][taps_per_phase]`` Q30, reversed phase order).
     """
-    pass_band_atten = np.sum(np.abs(taps))
-    upsampling_atten = num_phases
-    scaled = np.asarray(taps) / pass_band_atten
+    scaled = np.asarray(taps) * gain
+    out = {}
+    for name, t in (("ds", scaled), ("us", scaled * num_phases)):
+        flat = headroom.quantise(t, 30)
+        l1 = headroom.branch_l1(flat, [np.arange(len(flat))] if name == "ds"
+                                else [np.arange(p, len(flat), num_phases) for p in range(num_phases)])
+        assert headroom.scalar_wrap_free(l1, 30), f"Q30 {name} taps could wrap the 64-bit accumulator"
+        out[name + "_flat"] = flat
+        out[name] = headroom.quantise(polyphase(t, num_phases, reverse=True), 30)
+    return out
 
-    q_ds = 30 - int(np.log2(pass_band_atten) + 0.5)
-    q_us = 30 - int(np.log2(pass_band_atten * upsampling_atten) + 0.5)
 
-    def q31(x):
-        return np.array([int(c * (2**31 - 1)) for c in np.ravel(x)], np.int64).reshape(np.shape(x))
+def ff3v_tables(absolute=False):
+    """
+    ``legacy_ff3v_coefs`` of the library design for the headroom or absolute-level set.
 
-    return {
-        "coefs": q31(polyphase(scaled, num_phases, reverse=True)),
-        "comp_q_ds": q_ds,
-        "comp_ds": int(((2**q_ds) - 1) * pass_band_atten),
-        "comp_q_us": q_us,
-        "comp_us": int(((2**q_us) - 1) * pass_band_atten * upsampling_atten),
-    }
+    For the headroom set it asserts that a full-scale fs/4 sine does not saturate either
+    quantised table (``headroom.worst_case_sine_peak`` of the Q30 integers at Q31 scale).
+    """
+    taps = ff3_legacy_remez()
+    out = legacy_ff3v_coefs(taps, gain=1.0 if absolute else headroom_gain(taps))
+    if not absolute:
+        for name, factor in (("ds", 1), ("us", LEGACY_FF3V_NUM_PHASES)):
+            peak = headroom.worst_case_sine_peak(out[name + "_flat"] * 2, factor)
+            assert peak < 1.0, f"headroom {name} table: fs/4 peak {peak:.4f} saturates"
+    return out

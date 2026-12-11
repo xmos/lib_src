@@ -9,6 +9,9 @@ This standalone XC/C application checks that legacy xcommon can build and link
 * The asynchronous FIFO passes frames through in order, then reports underflow,
   enters reset, and is cleared by the producer. It also handles a reset
   requested by the consumer.
+* Application code sees the coefficient set selected by ``LIB_SRC_COEFS``
+  (checked at compile time), and links and runs ``src_ds3_voice`` with that
+  set's ``src_ff3v_fir_coefs_ds_*`` table.
 
 With the XMOS tools environment sourced and the dependencies checked out
 alongside the ``lib_src`` repository, run from this directory. The test uses
@@ -16,7 +19,10 @@ local modules and reports missing dependencies without downloading them::
 
     xmake
     xsim bin/legacy_xcommon_test.xe
+    xmake clean
+    xmake LIB_SRC_COEFS=ABSOLUTE
+    xsim bin/legacy_xcommon_test.xe
 
 The Jenkins ``Legacy xcommon build`` stage uses the XTC version selected by
-``TOOLS_VERSION_XS`` to run ``xmake`` and then the binary in ``xsim``. The stage
-fails if the application returns a non-zero exit code.
+``TOOLS_VERSION_XS`` to build and run both coefficient sets in ``xsim``. The
+stage fails if the application returns a non-zero exit code.

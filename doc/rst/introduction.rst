@@ -137,8 +137,36 @@ To use this library, include ``lib_src`` in the application's ``APP_DEPENDENT_MO
 
 Applications should then include the ``src.h`` header file.
 
+.. _src_output_level:
+
+Output level and headroom
+-------------------------
+
+A full-scale digital signal can have peaks between its samples that exceed full scale. For example,
+the sequence ``1, 1, -1, -1`` is a sine at a quarter of the sample rate with a peak of +3 dB FS.
+Resampling reconstructs these peaks, which would saturate the filters.
+
+``lib_src`` therefore provides two sets of filter coefficients, selected at compile time:
+
+* **Headroom (default)**: each conversion attenuates the signal by 3.1 dB,
+  so full-scale sinusoidal inputs do not saturate.
+  A filter whose peak passband gain is above 0 dB is attenuated further by that peak: the
+  ``src_ds3_voice`` and ``src_us3_voice`` filter has 0.64 dB of passband ripple, so it attenuates by 3.74 dB.
+  Cascaded conversions, such as a fixed factor of 3 upsample followed by a downsample, each apply
+  the attenuation.
+* **Absolute level**: the output level equals the input level, but full-scale inputs with
+  intersample peaks saturate. Select these coefficients with the ``LIB_SRC_COEFS``
+  CMake variable in the application's ``CMakeLists.txt``, before ``XMOS_REGISTER_APP()``::
+
+    set(LIB_SRC_COEFS ABSOLUTE)
+
+  or on the command line with ``-DLIB_SRC_COEFS=ABSOLUTE``. Valid values are ``HEADROOM`` (the
+  default) and ``ABSOLUTE``; any other value stops the build. The variable defines
+  ``SRC_COEFS_ABSOLUTE_LEVEL`` for the whole application, and only the selected set is linked.
+
 .. note::
 
     Inputting non-sinusoidal 0 dB FS signals into filters with saturation support (including ASRC and SSRC)
-    can potentially cause clipping in the filter banks due to the `Gibbs phenomenon <https://en.wikipedia.org/wiki/Gibbs_phenomenon>`_.
-    It is recommended to keep the input signal below -1 dB FS (about 10% headroom) to avoid potential clipping.
+    can potentially cause clipping in the filter banks due to the `Gibbs phenomenon <https://en.wikipedia.org/wiki/Gibbs_phenomenon>`_,
+    including an abrupt start of a full-scale signal. The default headroom covers sinusoidal signals;
+    attenuate the input further if such signals must not clip.

@@ -42,23 +42,16 @@ src_us3_voice_input_sample://(int32_t data[], int32_t coefs[], int32_t sample);
 	// TODO: fix this by renaming the registers
 	mov s, r2
 	{mov r2, r0; mov r3, r1}
-	{ldc r0, 0; ldc r1, 0}
+	// Accumulator starts at 2^29, half an output LSB, so the output rounds to nearest
+	{ldc r0, 32; ldc r1, 0}
+	shl r0, r0, 24
 
   bl src_ff3v_fir_impl
 
-	{ldc d0, 31; nop}
+	// Q30 coefficients (x3 upsampling gain included): saturate and extract bits [61:30]
+	{ldc d0, 30; nop}
+	lsats r1, r0, d0
 	lextract r0, r1, r0, d0, 32
-
-    ldaw s, cp[src_ff3v_fir_comp_us]
-    ldw s, s[0]
-    {ldc c0, 0; ldc c1, 0}
-    maccs c0, c1, r0, s
-
-    ldaw s, cp[src_ff3v_fir_comp_q_us]
-    ldw s, s[0]
-
-    lsats c0, c1, s
-	lextract r0, c0, c1, s, 32
 
 	ldd r4, r5, sp[0]
 	ldd r6, r7, sp[1]
@@ -92,7 +85,9 @@ src_us3_voice_get_next_sample://(int32_t data[], int32_t coefs[], int32_t sample
 
 	// TODO: fix this by renaming the registers
 	{mov r2, r0; mov r3, r1}
-	{ldc r0, 0; ldc r1, 0}
+	// Accumulator starts at 2^29, half an output LSB, so the output rounds to nearest
+	{ldc r0, 32; ldc r1, 0}
+	shl r0, r0, 24
 
 	TWO_TAPS_NO_STORE(0)
 	TWO_TAPS_NO_STORE(1)
@@ -107,19 +102,10 @@ src_us3_voice_get_next_sample://(int32_t data[], int32_t coefs[], int32_t sample
 	TWO_TAPS_NO_STORE(10)
 	TWO_TAPS_NO_STORE(11)
 
-	{ldc d0, 31; nop}
+	// Q30 coefficients (x3 upsampling gain included): saturate and extract bits [61:30]
+	{ldc d0, 30; nop}
+	lsats r1, r0, d0
 	lextract r0, r1, r0, d0, 32
-
-    ldaw s, cp[src_ff3v_fir_comp_us]
-    ldw s, s[0]
-    {ldc c0, 0; ldc c1, 0}
-    maccs c0, c1, r0, s
-
-    ldaw s, cp[src_ff3v_fir_comp_q_us]
-    ldw s, s[0]
-
-    lsats c0, c1, s
-	lextract r0, c0, c1, s, 32
 
 	ldd r4, r5, sp[0]
 	ldd r6, r7, sp[1]

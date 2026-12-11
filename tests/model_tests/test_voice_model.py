@@ -7,7 +7,9 @@ only. The C implementations are tested against these models in sim_tests.
 import numpy as np
 import pytest
 
-from lib_src.voice import design, ff3, rat
+from lib_src.headroom import INT32_MAX, INT32_MIN
+from lib_src.voice import design, ff3, ff3v, rat
+from utils import spec_ref, stimulus
 
 
 def resample_ref(x, taps, up, down, offset):
@@ -51,9 +53,7 @@ def test_polyphase_roundtrip(num_phases, reverse):
     taps = np.arange(96, dtype=float)
     phases = design.polyphase(taps, num_phases, reverse)
     assert phases.shape == (num_phases, 96 // num_phases)
-    if reverse:
-        phases = phases[::-1]
-    np.testing.assert_array_equal(phases.T.reshape(-1), taps)
+    np.testing.assert_array_equal(design.prototype(phases, reverse), taps)
 
 
 @pytest.mark.parametrize("name", MODELS.keys())
@@ -88,3 +88,26 @@ def test_model_dc_gain(name):
     # once the filter has settled, every output phase must have unity gain
     settled = y[len(taps):]
     np.testing.assert_allclose(settled, 0.5, rtol=0, atol=0.5 * 1e-3)
+
+
+@pytest.mark.parametrize("absolute", [False, True])
+@pytest.mark.parametrize("kind", ["ds", "us"])
+def test_ff3v_model_matches_exact_reference(kind, absolute):
+    """Full-scale random input with positive and negative adversarial bursts, which saturate
+    the outputs: the ff3v model equals the exact reference bit for bit."""
+    tables = design.ff3v_tables(absolute)
+    rng = np.random.default_rng(2)
+    n = 6000 if kind == "us" else 18000
+    x = rng.integers(INT32_MIN, INT32_MAX, n, endpoint=True)
+    branch = tables["ds_flat"] if kind == "ds" else tables["us_flat"][1::3]
+    burst = stimulus.adversarial(branch, pad=0)
+    x[n // 4:n // 4 + len(burst)] = burst
+    x[n // 2:n // 2 + len(burst)] = -burst
+    if kind == "ds":
+        y = ff3v.ff3v_ds(coefs=tables["ds"]).process(x)
+        ref = spec_ref.ds3_voice(x, tables)
+    else:
+        y = ff3v.ff3v_us(coefs=tables["us"]).process(x)
+        ref = spec_ref.us3_voice(x, tables)
+    np.testing.assert_array_equal(y.astype(np.int64), ref)
+    assert np.any(ref == INT32_MAX) and np.any(ref == INT32_MIN)

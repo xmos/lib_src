@@ -3,6 +3,8 @@
 
 // Round trip through the deprecated fixed factor of 3 voice SRC:
 // sig_48k.bin -> src_ds3_voice -> sig_c_16k.bin -> src_us3_voice -> sig_c_48k.bin
+// If sig_16k.bin exists, the upsampler alone runs on it:
+// sig_16k.bin -> src_us3_voice -> sig_c_48k.bin
 
 #include <stdio.h>
 #include <stdint.h>
@@ -13,6 +15,14 @@
 
 #define NUM_PHASES SRC_FF3V_FIR_NUM_PHASES
 #define TAPS_PER_PHASE SRC_FF3V_FIR_TAPS_PER_PHASE
+
+#if SRC_COEFS_ABSOLUTE_LEVEL
+#define coefs_ds src_ff3v_fir_coefs_ds_abs
+#define coefs_us src_ff3v_fir_coefs_us_abs
+#else
+#define coefs_ds src_ff3v_fir_coefs_ds_hr
+#define coefs_us src_ff3v_fir_coefs_us_hr
+#endif
 
 #define BLOCK_FRAMES 160 // 10 ms at 16 kHz
 
@@ -36,14 +46,17 @@ int main()
     memset(state_ds, 0, sizeof(state_ds));
     memset(state_us, 0, sizeof(state_us));
 
-    FILE * in_48k_fp = open_("sig_48k.bin", "rb");
-    FILE * out_16k_fp = open_("sig_c_16k.bin", "wb");
+    FILE * in_16k_fp = fopen("sig_16k.bin", "rb");
+    int us_only = (in_16k_fp != NULL);
+    int in_per_frame = us_only ? 1 : NUM_PHASES;
+    FILE * in_fp = us_only ? in_16k_fp : open_("sig_48k.bin", "rb");
+    FILE * out_16k_fp = us_only ? NULL : open_("sig_c_16k.bin", "wb");
     FILE * out_48k_fp = open_("sig_c_48k.bin", "wb");
 
-    fseek(in_48k_fp, 0, SEEK_END);
-    int in_len = ftell(in_48k_fp) / sizeof(int32_t);
-    fseek(in_48k_fp, 0, SEEK_SET);
-    int out_len = in_len / NUM_PHASES;
+    fseek(in_fp, 0, SEEK_END);
+    int in_len = ftell(in_fp) / sizeof(int32_t);
+    fseek(in_fp, 0, SEEK_SET);
+    int out_len = in_len / in_per_frame;
 
     // xsim host file I/O gets slower per call as the files grow, so move data
     // in blocks rather than one frame at a time.
@@ -54,36 +67,50 @@ int main()
     for(int i = 0; i < out_len; i += BLOCK_FRAMES)
     {
         int n = (out_len - i < BLOCK_FRAMES) ? (out_len - i) : BLOCK_FRAMES;
-        fread(in_48k, sizeof(int32_t), n * NUM_PHASES, in_48k_fp);
+        fread(us_only ? out_16k : in_48k, sizeof(int32_t), n * in_per_frame, in_fp);
 
         for(int j = 0; j < n; j++)
         {
-            int64_t sum = 0;
-            for(int r = 0; r < NUM_PHASES - 1; r++)
+            if(!us_only)
             {
-                sum = src_ds3_voice_add_sample(sum, state_ds[r], src_ff3v_fir_coefs[r],
-                                               in_48k[j * NUM_PHASES + r]);
+                int64_t sum = 0;
+                for(int r = 0; r < NUM_PHASES - 1; r++)
+                {
+                    sum = src_ds3_voice_add_sample(sum, state_ds[r], coefs_ds[r],
+                                                   in_48k[j * NUM_PHASES + r]);
+                }
+                sum = src_ds3_voice_add_final_sample(sum, state_ds[NUM_PHASES - 1],
+                                                     coefs_ds[NUM_PHASES - 1],
+                                                     in_48k[j * NUM_PHASES + NUM_PHASES - 1]);
+                out_16k[j] = (int32_t)sum;
+                if(sum != out_16k[j])
+                {
+                    printf("Error: src_ds3_voice_add_final_sample result is not sign-extended\n");
+                    exit(1);
+                }
             }
-            sum = src_ds3_voice_add_final_sample(sum, state_ds[NUM_PHASES - 1],
-                                                 src_ff3v_fir_coefs[NUM_PHASES - 1],
-                                                 in_48k[j * NUM_PHASES + NUM_PHASES - 1]);
-            out_16k[j] = (int32_t)sum;
 
             out_48k[j * NUM_PHASES] = src_us3_voice_input_sample(state_us,
-                                          src_ff3v_fir_coefs[NUM_PHASES - 1], out_16k[j]);
+                                          coefs_us[NUM_PHASES - 1], out_16k[j]);
             for(int r = 1; r < NUM_PHASES; r++)
             {
                 out_48k[j * NUM_PHASES + r] = src_us3_voice_get_next_sample(state_us,
-                                                  src_ff3v_fir_coefs[NUM_PHASES - 1 - r]);
+                                                  coefs_us[NUM_PHASES - 1 - r]);
             }
         }
 
-        fwrite(out_16k, sizeof(int32_t), n, out_16k_fp);
+        if(!us_only)
+        {
+            fwrite(out_16k, sizeof(int32_t), n, out_16k_fp);
+        }
         fwrite(out_48k, sizeof(int32_t), n * NUM_PHASES, out_48k_fp);
     }
 
-    fclose(in_48k_fp);
-    fclose(out_16k_fp);
+    fclose(in_fp);
+    if(!us_only)
+    {
+        fclose(out_16k_fp);
+    }
     fclose(out_48k_fp);
 
     return 0;

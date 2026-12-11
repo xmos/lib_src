@@ -4,6 +4,28 @@ lib_src change log
 UNRELEASED
 ----------
 
+  * ADDED: Two coefficient sets for every filter, selected by the CMake variable
+    LIB_SRC_COEFS: HEADROOM (the default) attenuates each conversion by at least
+    3.1 dB, and by the filter's peak passband gain where that exceeds 0 dB, so
+    full-scale signals with intersample peaks do not saturate; ABSOLUTE keeps unity
+    gain. Any other value is a build error
+  * ADDED: ``python -m lib_src.coefs`` generates every coefficient table for both
+    sets; ``--check`` verifies the committed tables, their fs/4 peak and their
+    accumulator range
+  * CHANGED (breaking): src_ds3_voice and src_us3_voice no longer apply an output
+    compensation. The downsampler and upsampler have separate Q30 tables with the gain
+    in the coefficients (the upsampler table includes the x3 upsampling gain), and every
+    output is the accumulator rounded to nearest, saturated and extracted at bit 30. The
+    headroom set attenuates by 3.74 dB, which includes the filter's 0.64 dB passband
+    ripple. Pass src_ff3v_fir_coefs_ds_hr (or _ds_abs) to src_ds3_voice_* and
+    src_ff3v_fir_coefs_us_hr (or _us_abs) to src_us3_voice_*
+  * REMOVED: src_ff3v_fir_coefs and the src_ff3v_fir_comp_* constants, replaced by
+    src_ff3v_fir_coefs_ds_hr/_abs and src_ff3v_fir_coefs_us_hr/_abs
+  * FIXED: src_ds3_voice and src_us3_voice outputs round to nearest instead of
+    truncating; the upsampler no longer amplifies its truncation error by 6
+  * FIXED: src_ds3_voice_add_final_sample returns the decimated sample sign-extended
+    to int64; negative samples were zero-extended
+
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for
     xcore-400
@@ -20,7 +42,8 @@ UNRELEASED
     coefficient generation for the voice fixed factor of 3 and 3/2 SRCs, and
     host-only model tests
   * CHANGED: Voice SRC coefficient files are now generated with
-    ``python -m lib_src.voice.generate``. This replaces src_ff3_fir_gen.py,
+    ``python -m lib_src.coefs`` (``python -m lib_src.voice.generate`` for custom
+    tap counts and names). This replaces src_ff3_fir_gen.py,
     src_rat_fir_gen.py and src_ff3v_fir_generator.py
   * REMOVED: Unused src_ff3_fir_coefs_debug and src_ff3v_fir_coefs_debug
     coefficient arrays
