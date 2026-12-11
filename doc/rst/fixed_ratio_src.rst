@@ -124,10 +124,69 @@ that are suitable for voice applications. They provide voice quality SNR (around
     use the XS3-optimised components, which provide better voice quality and use approximately half
     the MIPS. See `ff3_voice_vpu_hdr`_.
 
-Voice memory utilisation
-========================
+.. _ff3v_resource_utilisation:
 
-For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
+Voice resource utilisation
+==========================
+
+The tables show the MHz per channel and the thread cycles per call of each voice function.
+A thread cycle is one instruction issue slot of a logical core. MHz per channel is the thread
+cycles per 16 kHz sample multiplied by 16 kHz, rounded up to 0.01 MHz; cycle counts are rounded
+to the nearest whole cycle. With up to five active logical cores, each logical core runs at
+100 MHz on a 500 MHz xcore-200 device and at 120 MHz on a 600 MHz XS3 device.
+
+Measurements use the simulator, XTC Tools 15.3.1 and ``-O3``, and time 1000 calls of each
+function. The counts include the call and argument setup and do not depend on the sample values.
+
+.. BEGIN GENERATED MIPS FIXED VOICE
+
+.. _fig_ff3v_mhz:
+
+.. list-table:: Voice SRC usage per channel (MHz): Scalar (xcore-200 and XS3)
+   :header-rows: 1
+   :width: 100%
+   :widths: 46 27 27
+
+   * - Conversion
+     - xcore-200
+     - XS3
+   * - 48 kHz to 16 kHz (``src_ds3_voice``)
+     - 4.24
+     - 4.18
+   * - 16 kHz to 48 kHz (``src_us3_voice``)
+     - 3.91
+     - 3.91
+
+.. list-table:: Voice SRC thread cycles per call: Scalar (xcore-200 and XS3)
+   :header-rows: 1
+   :width: 100%
+   :widths: 46 18 18 18
+
+   * - Function
+     - Calls per 16 kHz sample
+     - xcore-200
+     - XS3
+   * - ``src_ds3_voice_add_sample``
+     - 2
+     - 85
+     - 83
+   * - ``src_ds3_voice_add_final_sample``
+     - 1
+     - 95
+     - 95
+   * - ``src_us3_voice_input_sample``
+     - 1
+     - 92
+     - 92
+   * - ``src_us3_voice_get_next_sample``
+     - 2
+     - 76
+     - 76
+
+.. END GENERATED MIPS FIXED VOICE
+
+The following XS3 memory measurements use the configuration and method
+described in :ref:`xs3_memory_measurement`.
 
 .. BEGIN GENERATED MEMORY FIXED VOICE
 
@@ -189,11 +248,49 @@ Teams` v5 specification.
     where a full scale input causes a perturbation above full scale at the output.
     To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
 
-VPU memory utilisation
-======================
+.. _ff3_vpu_resource_utilisation:
 
-This profile covers the fixed factor of 3 and 3/2 VPU APIs together.
-For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
+VPU resource utilisation
+========================
+
+Each function is called 16000 times per second for one channel. The MHz and thread cycles use the
+method described in :ref:`ff3v_resource_utilisation`.
+
+.. BEGIN GENERATED MIPS FIXED VPU
+
+.. _fig_ff3_vpu_mhz:
+
+.. list-table:: Voice SRC usage per channel (MHz): XS3 VPU
+   :header-rows: 1
+   :width: 100%
+   :widths: 34 30 18 18
+
+   * - Function
+     - Conversion
+     - Thread cycles per call
+     - MHz
+   * - ``src_ff3_96t_ds``
+     - 48 kHz to 16 kHz
+     - 147
+     - 2.36
+   * - ``src_ff3_96t_us``
+     - 16 kHz to 48 kHz
+     - 130
+     - 2.08
+   * - ``src_rat_2_3_96t_ds``
+     - 48 kHz to 32 kHz
+     - 155
+     - 2.48
+   * - ``src_rat_3_2_96t_us``
+     - 32 kHz to 48 kHz
+     - 145
+     - 2.32
+
+.. END GENERATED MIPS FIXED VPU
+
+The following XS3 memory measurements use the configuration and method
+described in :ref:`xs3_memory_measurement`. The profile covers the fixed factor
+of 3 and 3/2 VPU APIs together.
 
 .. BEGIN GENERATED MEMORY FIXED VPU
 
@@ -220,31 +317,29 @@ For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
 Fixed factor of 3 VPU implementation
 ====================================
 
-The filters use less than half of the cycles of the previous fixed factor of 3 functions but at
+The filters use about half of the cycles of the previous fixed factor of 3 functions but at
 the same time offer a much improved filter response thanks to an increased filter length of 96 taps
 (compared with 72 taps) and use of a Kaiser window with a beta of 4.0.
-The filter specification is shown in :numref:`src_ff3_vpu_filter`.
+The filter specification is shown in :numref:`src_ff3_vpu_filter` and the MHz usage in
+:numref:`fig_ff3_vpu_mhz`.
 
 .. _src_ff3_vpu_filter:
 .. list-table:: Fixed Factor of 3 Voice VPU SRC characteristics
     :header-rows: 1
 
     * - Filter
-      - CPU cycles
       - Passband
       - Stopband
       - Ripple
       - Attenuation
       - Taps
     * - src_ff3_96t_ds
-      - 104
       - 0.475
       - 0.525
       - 0.01 dB
       - 70 dB min
       - 96
     * - src_ff3_96t_us
-      - 85
       - 0.475
       - 0.525
       - 0.01 dB
@@ -281,28 +376,25 @@ Voice quality US3 VPU API
 Fixed factor of 3/2 VPU implementation
 ======================================
 
-The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase architecture to achieve the non-integer rate ratio. Downsampling takes two phases while upsampling takes three. The filters have been designed with a Kaiser window with a beta of 3.2. The filter specification is shown in :numref:`src_ff3_2_vpu_filter`.
+The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase architecture to achieve the non-integer rate ratio. Downsampling takes two phases while upsampling takes three. The filters have been designed with a Kaiser window with a beta of 3.2. The filter specification is shown in :numref:`src_ff3_2_vpu_filter` and the MHz usage in :numref:`fig_ff3_vpu_mhz`.
 
 .. _src_ff3_2_vpu_filter:
 .. list-table:: Fixed Factor of 3/2 Voice VPU SRC characteristics
     :header-rows: 1
 
     * - Filter
-      - CPU cycles
       - Passband
       - Stopband
       - Ripple
       - Attenuation
       - Taps
     * - src_rat_2_3_96t_ds
-      - 112
       - 0.46875
       - 0.53125
       - 0.03 dB
       - 70 dB
       - 96
     * - src_rat_3_2_96t_us
-      - 95
       - 0.46875
       - 0.53125
       - 0.03 dB

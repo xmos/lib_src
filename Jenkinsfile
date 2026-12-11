@@ -119,7 +119,7 @@ pipeline {
                                                 sh "pytest -n 1 -m prepare --junitxml=pytest_result_prepare.xml" // Build stage
                                                 sh "pytest -v -n auto -m main --junitxml=pytest_result_run.xml" // Run in parallel
                                                 archiveArtifacts artifacts: "mips_report*.csv", allowEmptyArchive: true
-                                                stash name: 'mips_reports_xs3a', includes: 'mips_report_asrc_xs3a.csv,mips_report_ssrc_xs3a.csv'
+                                                stash name: 'mips_reports_xs3a', includes: 'mips_report_asrc_xs3a.csv,mips_report_ssrc_xs3a.csv,mips_report_voice_xs2a.csv,mips_report_voice_xs3a.csv'
                                                 archiveArtifacts artifacts: "gprof_results*/*.png", allowEmptyArchive: true
                                                 sh "pytest -q ../test_memory_usage.py"
                                                 stash name: 'memory_usage_xs3a', includes: 'memory_usage.csv'
