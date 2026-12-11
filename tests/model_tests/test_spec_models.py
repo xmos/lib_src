@@ -56,7 +56,7 @@ def rat_h(s, which):
     return design.prototype(RAT_TABLE[s][which])
 
 
-# The bursts and fs/4 inputs are +-INT32_MAX, so each vlmaccr product is within |c|/2**30 LSB of
+# The bursts and fs/4 inputs are +-INT32_MAX, so each vlmacc product is within |c|/2**30 LSB of
 # exact, far inside the half-LSB-per-tap bound. Measured: at most 1 LSB on every filter and set.
 VPU_TOL = 2
 
@@ -78,7 +78,7 @@ def rat_us_ref(s, x, clamp=spec_ref.ASYMM_CLAMP):
     return spec_ref.resample(x, rat_h(s, "us"), 3, 2, 30, clamp=clamp)
 
 
-# A +-1 LSB DC input rounds every vlmaccr product to zero, so VPU DC can be 1 LSB off
+# A +-1 LSB DC input rounds every vlmacc product to zero, so VPU DC can be 1 LSB off
 VPU_DC_TOL = 1
 
 FILTERS = [

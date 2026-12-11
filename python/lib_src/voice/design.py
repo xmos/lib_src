@@ -25,6 +25,9 @@ RAT_NUM_PHASES_US = 3
 LEGACY_FF3V_NUM_PHASES = 3
 LEGACY_FF3V_TAPS_PER_PHASE = 24
 
+# The XS3 VPU kernels accumulate tap t of a branch in lane t % VPU_LANES
+VPU_LANES = 8
+
 # (frequency Hz, min dB or None, max dB) points the designed responses must meet
 FF3_RESPONSE_BOUNDS = [
     (10500, None, -6),
@@ -187,13 +190,17 @@ def check_vpu_table(table, factor, l1_limit, headroom_set, reverse=False, gain=1
     """
     Assert the static Q rules for a VPU Q30 polyphase table; return (branch L1, fs/4 peak).
 
-    The largest branch L1, in units of 2**30, must be below ``l1_limit``. For a headroom
-    table, the fs/4 peak of the table's own integers, upsampled by ``factor`` with ``gain``
-    applied, must stay below full scale; the peak is None for an absolute-level table.
+    The largest branch L1, in units of 2**30, must be below ``l1_limit``, and the L1 of every
+    VPU lane (taps i, i+8, ... of a branch) must be below 1, so that each lane fits in the 32 bits
+    the kernels sum it from. For a headroom table, the fs/4 peak of the table's own integers, upsampled
+    by ``factor`` with ``gain`` applied, must stay below full scale; the peak is None for an
+    absolute-level table.
     """
     table = np.asarray(table, dtype=np.int64)
     l1 = np.abs(table).sum(axis=1).max() / 2**30
     assert l1 < l1_limit, f"branch L1 {l1:.3f} is not below {l1_limit}"
+    lane_l1 = np.abs(table).reshape(len(table), -1, VPU_LANES).sum(axis=1).max() / 2**30
+    assert lane_l1 < 1, f"lane L1 {lane_l1:.3f} is not below 1"
     peak = None
     if headroom_set:
         peak = headroom.worst_case_sine_peak(2 * gain * prototype(table, reverse), factor)
@@ -215,10 +222,10 @@ def check_rat_table(table, headroom_set):
     """
     Static Q check of a VPU rat ds or us table (``check_vpu_table``).
 
-    The table carries its rate gain; the 40-bit vlmaccr accumulator limits each branch to
-    L1 < 256.
+    The table carries its rate gain; the lane rule of ``check_vpu_table`` bounds each branch
+    to L1 < 8.
     """
-    return check_vpu_table(table, len(table), 256, headroom_set)
+    return check_vpu_table(table, len(table), VPU_LANES, headroom_set)
 
 
 def headroom_gain(taps):

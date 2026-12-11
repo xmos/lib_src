@@ -119,3 +119,13 @@ def test_vpu_model_block_saturates(name):
     x = stim()
     out = np.concatenate([model.process_block(x[i:i + model.n_in]) for i in range(0, len(x), model.n_in)])
     assert out.max() == INT32_MAX and out.min() == INT32_MIN
+
+
+def test_vpu_model_rejects_lane_overflow():
+    """A full-scale input matched to a lane with L1 >= 1 overflows the kernels' 32-bit lane sum."""
+    table = (design.rat_tables(True)[1] * 1.1).astype(np.int64)
+    model = vpu.rat_3_2_us(coefs=table)
+    branch = table[0]
+    model.dot(np.where(branch < 0, INT32_MIN, INT32_MAX) // 2, branch)
+    with pytest.raises(AssertionError, match="lane overflows"):
+        model.dot(np.where(branch < 0, INT32_MIN, INT32_MAX), branch)

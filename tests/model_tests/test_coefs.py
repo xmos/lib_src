@@ -4,6 +4,7 @@
 Check that every committed coefficient table matches ``python -m lib_src.coefs`` exactly,
 for both coefficient sets, and that each table meets the headroom, fs/4 and wrap rules.
 """
+import numpy as np
 import pytest
 
 from lib_src import coefs
@@ -28,3 +29,11 @@ def test_vpu_table_check_rejects_bad_tables():
         design.check_ff3_table(2 * table, headroom_set=False)
     with pytest.raises(AssertionError, match="fs/4 peak"):
         design.check_ff3_table(table, headroom_set=True)
+
+
+def test_vpu_table_check_rejects_lane_overflow():
+    """A rat table whose branches pass but whose largest lane (every 8th tap) has L1 >= 1 fails."""
+    table = design.rat_tables(absolute=True)[1]
+    design.check_rat_table(table, headroom_set=False)
+    with pytest.raises(AssertionError, match="lane L1"):
+        design.check_rat_table((table * 1.1).astype(np.int64), headroom_set=False)

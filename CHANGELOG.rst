@@ -20,15 +20,16 @@ UNRELEASED
   * FIXED: The XS3 VPU voice SRCs (src_ff3_*, src_rat_*) saturate their outputs to
     [INT32_MIN, INT32_MAX] instead of wrapping; the src_poly.h functions sum branches
     and apply the x3 gain in 64 bits before saturating
-  * FIXED: fir_s32_* and conv_s32_* saturate their int32 result instead of wrapping
-  * ADDED: fir_s32_*_acc and conv_s32_*_acc return the unsaturated int64 sum of the
-    rounded products
+  * CHANGED (breaking): fir_s32_* and conv_s32_* take an int64 accumulator and return
+    it plus the exact sum of the rounded products, instead of a wrapped int32. Lanes 0 - 6
+    (every 8th tap) are summed from their low 32 bits, so a table must keep the L1 norm of
+    every lane below 1
   * CHANGED (breaking): src_rat_2_3_96t_ds and src_rat_3_2_96t_us no longer multiply
     by 2 and 3; src_rat_fir_ds_coefs_* and src_rat_fir_us_coefs_* carry these gains,
     and a custom table must too
   * ADDED: lib_src.voice.vpu bit-exact host model of the XS3 VPU voice SRCs
-  * ADDED: lib_src.voice.generate asserts the accumulator range and fs/4 peak of every
-    VPU voice table it writes
+  * ADDED: lib_src.voice.generate asserts the lane and branch L1 limits and the fs/4
+    peak of every VPU voice table it writes
 
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for
