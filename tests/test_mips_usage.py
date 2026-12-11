@@ -23,18 +23,14 @@ SCALAR_VOICE = (
     "src_us3_voice_input_sample",
     "src_us3_voice_get_next_sample",
 )
-VOICE_CYCLES = {
-    "xs2a": dict(zip(SCALAR_VOICE, ("85.00", "95.00", "92.00", "76.00"))),
-    "xs3a": dict(zip(
-        SCALAR_VOICE + (
-            "src_ff3_96t_ds",
-            "src_ff3_96t_us",
-            "src_rat_2_3_96t_ds",
-            "src_rat_3_2_96t_us",
-        ),
-        ("83.40", "94.50", "92.00", "76.00",
-         "147.00", "130.00", "155.00", "145.00"),
-    )),
+VOICE_FUNCTIONS = {
+    "xs2a": SCALAR_VOICE,
+    "xs3a": SCALAR_VOICE + (
+        "src_ff3_96t_ds",
+        "src_ff3_96t_us",
+        "src_rat_2_3_96t_ds",
+        "src_rat_3_2_96t_us",
+    ),
 }
 DOCUMENTS = (
     "resource_usage_mips_asrc.rst",
@@ -101,12 +97,15 @@ def write_reports(directory):
                                 offset = ("0.1", "0.2", "1.3")[deviation_index]
                                 value = base + float(offset)
                                 writer.writerow(row + [profile, value])
-    for architecture, cycles in VOICE_CYCLES.items():
+    for architecture, functions in VOICE_FUNCTIONS.items():
         path = directory / f"mips_report_voice_{architecture}.csv"
         with path.open("w", newline="", encoding="utf-8") as report:
             writer = csv.writer(report)
             writer.writerow(["function", "cycles"])
-            writer.writerows(cycles.items())
+            base = 100 if architecture == "xs2a" else 200
+            for index, name in enumerate(functions):
+                offset = ("0.4", "0.5")[index % 2]
+                writer.writerow([name, base + index * 10 + float(offset)])
 
 
 def generated(document, group):
@@ -176,19 +175,20 @@ def test_generates_tables_from_correct_reports_and_deviation_maximum(tmp_path):
         " Voice SRC thread cycles per call: Scalar (xcore-200 and XS3)\n"
     )
     assert (
-        "   * - ``src_ds3_voice_add_sample``\n     - 2\n     - 85\n     - 83\n"
+        "   * - ``src_ds3_voice_add_sample``\n"
+        "     - 2\n     - 100\n     - 200\n"
     ) in scalar_cycles
     assert (
         "   * - ``src_ds3_voice_add_final_sample``\n"
-        "     - 1\n     - 95\n     - 95\n"
+        "     - 1\n     - 111\n     - 211\n"
     ) in scalar_cycles
     assert (
         "   * - 48 kHz to 16 kHz (``src_ds3_voice``)\n"
-        "     - 4.24\n     - 4.18\n"
+        "     - 4.98\n     - 9.78\n"
     ) in scalar_mhz
     assert (
         "   * - 16 kHz to 48 kHz (``src_us3_voice``)\n"
-        "     - 3.91\n     - 3.91\n"
+        "     - 6.12\n     - 10.92\n"
     ) in scalar_mhz
     vpu = generated(voice, "FIXED VPU")
     assert vpu.count(".. list-table::") == 1
@@ -200,11 +200,11 @@ def test_generates_tables_from_correct_reports_and_deviation_maximum(tmp_path):
     assert "MIPS" not in scalar + vpu
     assert (
         "   * - ``src_ff3_96t_ds``\n     - 48 kHz to 16 kHz\n"
-        "     - 147\n     - 2.36\n"
+        "     - 240\n     - 3.84\n"
     ) in vpu
     assert (
         "   * - ``src_rat_3_2_96t_us``\n     - 32 kHz to 48 kHz\n"
-        "     - 145\n     - 2.32\n"
+        "     - 271\n     - 4.34\n"
     ) in vpu
     assert "src_ds3_voice" not in vpu
     assert ".. BEGIN GENERATED MEMORY FIXED VPU" in voice
