@@ -14,12 +14,7 @@
 #define SRC_FF3V_FIR_NUM_PHASES (3)
 #define SRC_FF3V_FIR_TAPS_PER_PHASE (24)
 
-extern const unsigned src_ff3v_fir_comp_q_ds;
-extern const int32_t src_ff3v_fir_comp_ds;
-
-extern const unsigned src_ff3v_fir_comp_q_us;
-extern const int32_t src_ff3v_fir_comp_us;
-
+/* Q30 coefficients shared by src_ds3_voice and src_us3_voice; each call uses one phase */
 #if defined(__XC__)
 extern const int32_t (*src_ff3v_fir_coefs_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE];
 #define src_ff3v_fir_coefs src_ff3v_fir_coefs_xc

@@ -142,15 +142,19 @@ For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
      - Library data
      - Total
    * - Fixed-factor voice API (scalar)
-     - 800
+     - 784
      - 40
-     - 316
-     - 1156
+     - 300
+     - 1124
 
 .. END GENERATED MEMORY FIXED VOICE
 
 ..
   .. doxygenvariable:: src_ff3v_fir_coefs
+
+The downsampler and upsampler share the Q30 table ``src_ff3v_fir_coefs``. The downsampler output
+is the accumulator and the upsampler output is 3 times the accumulator, which gives the upsampling
+gain. Each output is rounded to nearest (ties up) and saturated to 32 bits.
 
 Voice quality DS3 API
 =====================

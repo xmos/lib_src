@@ -24,6 +24,11 @@ UNRELEASED
     src_rat_fir_gen.py and src_ff3v_fir_generator.py
   * REMOVED: Unused src_ff3_fir_coefs_debug and src_ff3v_fir_coefs_debug
     coefficient arrays
+  * CHANGED: src_ff3v_fir_coefs is Q30 and src_ds3_voice and src_us3_voice
+    apply no output compensation. src_us3_voice multiplies its accumulator by
+    exactly 3, and both round their outputs to nearest
+  * REMOVED: src_ff3v_fir_comp_ds, src_ff3v_fir_comp_q_ds,
+    src_ff3v_fir_comp_us and src_ff3v_fir_comp_q_us
 
 2.7.1
 -----

@@ -157,32 +157,25 @@ def rat_coefs_q30(taps, num_phases):
     return to_fixed(polyphase(taps, num_phases), 30)
 
 
-def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES):
+def legacy_ff3v_coefs(taps):
     """
-    Coefficients and output compensation for the deprecated ff3v functions.
+    Q30 coefficients, rounded to nearest, shared by the src_ds3_voice/src_us3_voice functions.
 
-    The taps are normalised by sum(|taps|) so the accumulator can never exceed
-    full scale. The output is then scaled back up by ``comp_*`` and shifted
-    right by ``comp_q_*`` with saturation.
+    src_ds3_voice outputs (sum + 2^29) >> 30 and src_us3_voice (3 * sum + 2^29) >> 30, both
+    saturated, where sum is the 64-bit accumulator of Q30 products. The x3 upsampling gain is
+    exact, so no output compensation is applied.
 
-    Returns a dict with ``coefs`` (``[num_phases][taps_per_phase]`` Q31,
-    reversed phase order) and the
-    ``comp_ds``, ``comp_q_ds``, ``comp_us`` and ``comp_q_us`` constants.
+    Returns a dict with ``coefs`` (``[3][24]`` Q30, reversed phase order) and ``flat``
+    (natural order Q30).
     """
-    pass_band_atten = np.sum(np.abs(taps))
-    upsampling_atten = num_phases
-    scaled = np.asarray(taps) / pass_band_atten
-
-    q_ds = 30 - int(np.log2(pass_band_atten) + 0.5)
-    q_us = 30 - int(np.log2(pass_band_atten * upsampling_atten) + 0.5)
-
-    def q31(x):
-        return np.array([int(c * (2**31 - 1)) for c in np.ravel(x)], np.int64).reshape(np.shape(x))
-
-    return {
-        "coefs": q31(polyphase(scaled, num_phases, reverse=True)),
-        "comp_q_ds": q_ds,
-        "comp_ds": int(((2**q_ds) - 1) * pass_band_atten),
-        "comp_q_us": q_us,
-        "comp_us": int(((2**q_us) - 1) * pass_band_atten * upsampling_atten),
-    }
+    # The assembly fixes the table shape and the x3 upsampling gain
+    num_phases = LEGACY_FF3V_NUM_PHASES
+    assert len(taps) == num_phases * LEGACY_FF3V_TAPS_PER_PHASE, "ff3v needs 72 taps"
+    flat = np.round(np.asarray(taps) * 2.0**30).astype(np.int64)
+    assert np.all(np.abs(flat) <= 2**31 - 1), "Q30 taps are outside the int32 range"
+    # The downsampler sums every tap into one output; the upsampler one phase, times 3
+    ds_l1 = int(np.abs(flat).sum())
+    us_l1 = num_phases * max(int(np.abs(flat[p::num_phases]).sum()) for p in range(num_phases))
+    for name, l1 in (("ds", ds_l1), ("us", us_l1)):
+        assert l1 * 2**31 + 2**29 < 2**63, f"Q30 taps could wrap the 64-bit {name} accumulator"
+    return {"coefs": polyphase(flat, num_phases, reverse=True), "flat": flat}

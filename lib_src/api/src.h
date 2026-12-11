@@ -204,7 +204,7 @@ src_ff3_return_code_t src_os3_proc(src_os3_ctrl_t* src_os3_ctrl);
  *
  *  \param      sum      Partially accumulated value returned during previous cycle
  *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients
+ *  \param      coefs    FIR filter coefficients, a phase of ``src_ff3v_fir_coefs``
  *  \param      sample   The newest sample
  *  \returns    Partially accumulated value, passed as ``sum`` parameter next cycle
  */
@@ -215,7 +215,7 @@ int64_t src_ds3_voice_add_sample(int64_t sum, int32_t data[],
  *
  *  \param      sum      Partially accumulated value returned during previous cycle
  *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients
+ *  \param      coefs    FIR filter coefficients, a phase of ``src_ff3v_fir_coefs``
  *  \param      sample   The newest sample
  *  \returns    The decimated sample
  */
@@ -225,7 +225,7 @@ int64_t src_ds3_voice_add_final_sample(int64_t sum, int32_t data[],
 /** This function performs the initial iteration of the upsampling process
  *
  *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients
+ *  \param      coefs    FIR filter coefficients, a phase of ``src_ff3v_fir_coefs``
  *  \param      sample   The newest sample
  *  \returns    A decimated sample
  */
@@ -235,7 +235,7 @@ int32_t src_us3_voice_input_sample(int32_t data[], const int32_t coefs[],
 /** This function performs the final two iterations of the upsampling process
  *
  *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients
+ *  \param      coefs    FIR filter coefficients, a phase of ``src_ff3v_fir_coefs``
  *  \returns    A decimated sample
  */
 int32_t src_us3_voice_get_next_sample(int32_t data[], const int32_t coefs[]);

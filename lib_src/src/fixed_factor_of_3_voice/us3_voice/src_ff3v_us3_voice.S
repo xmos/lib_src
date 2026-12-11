@@ -26,6 +26,20 @@
 	maccs sum_h, sum_l, c0, d0;\
 	maccs sum_h, sum_l, c1, d1;
 
+// Multiply the 64-bit sum of Q30 products by 3 (the upsampling gain), add 2^29 to round
+// to nearest, then saturate and extract bits [61:30] into r0
+#define OUTPUT_X3_ROUND \
+	{ldc r2, 3; ldc s, 0};\
+	lmul r3, sum_l, sum_l, r2, s, s;\
+	mul sum_h, sum_h, r2;\
+	add sum_h, sum_h, r3;\
+	{ldc c0, 32; ldc c1, 1};\
+	shl c0, c0, 24;\
+	maccs sum_h, sum_l, c0, c1;\
+	{ldc d0, 30; nop};\
+	lsats sum_h, sum_l, d0;\
+	lextract r0, sum_h, sum_l, d0, 32;
+
 .cc_top src_us3_voice_input_sample.function
 .globl	src_us3_voice_input_sample
 .align	4
@@ -46,19 +60,7 @@ src_us3_voice_input_sample://(int32_t data[], int32_t coefs[], int32_t sample);
 
   bl src_ff3v_fir_impl
 
-	{ldc d0, 31; nop}
-	lextract r0, r1, r0, d0, 32
-
-    ldaw s, cp[src_ff3v_fir_comp_us]
-    ldw s, s[0]
-    {ldc c0, 0; ldc c1, 0}
-    maccs c0, c1, r0, s
-
-    ldaw s, cp[src_ff3v_fir_comp_q_us]
-    ldw s, s[0]
-
-    lsats c0, c1, s
-	lextract r0, c0, c1, s, 32
+	OUTPUT_X3_ROUND
 
 	ldd r4, r5, sp[0]
 	ldd r6, r7, sp[1]
@@ -107,19 +109,7 @@ src_us3_voice_get_next_sample://(int32_t data[], int32_t coefs[], int32_t sample
 	TWO_TAPS_NO_STORE(10)
 	TWO_TAPS_NO_STORE(11)
 
-	{ldc d0, 31; nop}
-	lextract r0, r1, r0, d0, 32
-
-    ldaw s, cp[src_ff3v_fir_comp_us]
-    ldw s, s[0]
-    {ldc c0, 0; ldc c1, 0}
-    maccs c0, c1, r0, s
-
-    ldaw s, cp[src_ff3v_fir_comp_q_us]
-    ldw s, s[0]
-
-    lsats c0, c1, s
-	lextract r0, c0, c1, s, 32
+	OUTPUT_X3_ROUND
 
 	ldd r4, r5, sp[0]
 	ldd r6, r7, sp[1]

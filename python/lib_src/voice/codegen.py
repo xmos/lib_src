@@ -168,12 +168,7 @@ def write_legacy_ff3v_files(output_dir, legacy, cmd, years="2016-2026"):
 #define SRC_FF3V_FIR_NUM_PHASES ({num_phases})
 #define SRC_FF3V_FIR_TAPS_PER_PHASE ({taps_per_phase})
 
-extern const unsigned src_ff3v_fir_comp_q_ds;
-extern const int32_t src_ff3v_fir_comp_ds;
-
-extern const unsigned src_ff3v_fir_comp_q_us;
-extern const int32_t src_ff3v_fir_comp_us;
-
+/* Q30 coefficients shared by src_ds3_voice and src_us3_voice; each call uses one phase */
 #if defined(__XC__)
 extern const int32_t (*src_ff3v_fir_coefs_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE];
 #define src_ff3v_fir_coefs src_ff3v_fir_coefs_xc
@@ -195,19 +190,7 @@ extern const int32_t (*src_ff3v_fir_coefs_c)[SRC_FF3V_FIR_TAPS_PER_PHASE];
 #include "src_ff3v_fir.h"
 #include <stdint.h>
 
-/** Used for FIR compensation for decimation*/
-const unsigned src_ff3v_fir_comp_q_ds = {legacy["comp_q_ds"]};
-
-/** Used for FIR compensation for decimation*/
-const int32_t src_ff3v_fir_comp_ds = {legacy["comp_ds"]};
-
-/** Used for FIR compensation for upsampling*/
-const unsigned src_ff3v_fir_comp_q_us = {legacy["comp_q_us"]};
-
-/** Used for FIR compensation for upsampling*/
-const int32_t src_ff3v_fir_comp_us = {legacy["comp_us"]};
-
-/** Coefficients for use with src_ds3_voice and src_us3_voice functions */
+/** Q30 coefficients for use with src_ds3_voice and src_us3_voice functions */
 static const int32_t [[aligned(8)]] src_ff3v_fir_coefs_i[SRC_FF3V_FIR_NUM_PHASES][SRC_FF3V_FIR_TAPS_PER_PHASE] = {{
 {format_array_2d(legacy["coefs"])}}};
 
