@@ -121,8 +121,8 @@ that are suitable for voice applications. They provide voice quality SNR (around
 
 .. warning::
     These SRC components have been deprecated. For new designs targeting VPU-equipped XS3 devices,
-    use the XS3-optimised components, which provide better voice quality and use approximately half
-    the MIPS. See `ff3_voice_vpu_hdr`_.
+    use the XS3-optimised components, which provide better voice quality and use fewer MIPS.
+    See `ff3_voice_vpu_hdr`_.
 
 Voice memory utilisation
 ========================
@@ -179,11 +179,46 @@ fixed factor of 3/2 are designed for conversion between 48 kHz and 32 kHz.
 They have been designed for voice applications and, in particular, conformance to the `Microsoft
 Teams` v5 specification.
 
-.. warning::
-    Synchronous fixed factor of 3 and 3/2 downsample and oversample functions for voice applications
-    optimised for the XS3 Vector Processing Unit currently overflow rather than saturate in cases
-    where a full scale input causes a perturbation above full scale at the output.
-    To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
+.. note::
+    Outputs saturate to [INT32_MIN, INT32_MAX]. The default coefficients attenuate by 3.1 dB so that
+    full-scale sinusoidal inputs do not saturate; with ``LIB_SRC_COEFS=ABSOLUTE``
+    (see :ref:`src_output_level`) such inputs saturate cleanly. Each coefficient-sample product is
+    rounded, so outputs can differ from an exactly rounded result by up to half an LSB per tap.
+
+VPU coefficient tables
+======================
+
+The caller passes the coefficient table to each function. Only the set selected by
+``LIB_SRC_COEFS`` is declared and linked, and the table's name without a suffix is a macro for
+it, so application code does not depend on the set:
+
+.. list-table:: VPU voice coefficient tables
+   :header-rows: 1
+
+   * - Functions
+     - Selected set
+     - Set H symbol (``HEADROOM``)
+     - Set A symbol (``ABSOLUTE``)
+     - Rate gain
+   * - ``src_ff3_96t_ds``, ``src_ff3_96t_us``
+     - ``src_ff3_fir_coefs``
+     - ``src_ff3_fir_coefs_hr``
+     - ``src_ff3_fir_coefs_abs``
+     - None; ``src_ff3_96t_us`` applies x3 in 64 bits
+   * - ``src_rat_2_3_96t_ds``
+     - ``src_rat_fir_ds_coefs``
+     - ``src_rat_fir_ds_coefs_hr``
+     - ``src_rat_fir_ds_coefs_abs``
+     - x2, in the table
+   * - ``src_rat_3_2_96t_us``
+     - ``src_rat_fir_us_coefs``
+     - ``src_rat_fir_us_coefs_hr``
+     - ``src_rat_fir_us_coefs_abs``
+     - x3, in the table
+
+The tables are Q30. A custom table for ``src_rat_2_3_96t_ds`` or ``src_rat_3_2_96t_us`` must
+include its rate gain; ``rat_ds_coefs_q30`` and ``rat_us_coefs_q30`` in ``lib_src.voice.design``
+build such tables.
 
 VPU memory utilisation
 ======================
@@ -205,9 +240,9 @@ For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
      - Total
    * - Fixed-factor VPU polyphase API
      - 1616
-     - 96
+     - 88
      - 1160
-     - 2872
+     - 2864
 
 .. END GENERATED MEMORY FIXED VPU
 
@@ -216,10 +251,12 @@ For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
 Fixed factor of 3 VPU implementation
 ====================================
 
-The filters use less than half of the cycles of the previous fixed factor of 3 functions but at
+The filters use fewer cycles than the previous fixed factor of 3 functions and at
 the same time offer a much improved filter response thanks to an increased filter length of 96 taps
 (compared with 72 taps) and use of a Kaiser window with a beta of 4.0.
 The filter specification is shown in :numref:`src_ff3_vpu_filter`.
+CPU cycles here and in :numref:`src_ff3_2_vpu_filter` are thread cycles per call, including the
+call, measured in xsim with one thread on a 600 MHz XS3 tile.
 
 .. _src_ff3_vpu_filter:
 .. list-table:: Fixed Factor of 3 Voice VPU SRC characteristics
@@ -233,14 +270,14 @@ The filter specification is shown in :numref:`src_ff3_vpu_filter`.
       - Attenuation
       - Taps
     * - src_ff3_96t_ds
-      - 104
+      - 146
       - 0.475
       - 0.525
       - 0.01 dB
       - 70 dB min
       - 96
     * - src_ff3_96t_us
-      - 85
+      - 131
       - 0.475
       - 0.525
       - 0.01 dB
@@ -291,14 +328,14 @@ The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase
       - Attenuation
       - Taps
     * - src_rat_2_3_96t_ds
-      - 112
+      - 152
       - 0.46875
       - 0.53125
       - 0.03 dB
       - 70 dB
       - 96
     * - src_rat_3_2_96t_us
-      - 95
+      - 142
       - 0.46875
       - 0.53125
       - 0.03 dB

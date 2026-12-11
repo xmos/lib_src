@@ -4,6 +4,11 @@
 #include <stdio.h>
 #include "src.h"
 
+// The Makefile sets EXPECT_ABSOLUTE from LIB_SRC_COEFS; lib_src passes its own setting to application code
+#if SRC_COEFS_ABSOLUTE_LEVEL != EXPECT_ABSOLUTE
+#error "Application code sees a different coefficient set from LIB_SRC_COEFS"
+#endif
+
 #define SSRC_N_CHANNELS 1
 #define SSRC_N_IN_SAMPLES 4
 #define OUTPUT_SAMPLES (2 * SSRC_N_IN_SAMPLES)
@@ -13,6 +18,7 @@ static ssrc_state_t state[SSRC_N_CHANNELS];
 static int stack[SSRC_N_CHANNELS][SSRC_STACK_LENGTH_MULT * SSRC_N_IN_SAMPLES];
 
 int fifo_check(void);
+int coefs_check(void);
 
 int main(void)
 {
@@ -42,6 +48,9 @@ int main(void)
     }
 
     if (fifo_check() != 0)
+        return 1;
+
+    if (coefs_check() != 0)
         return 1;
 
     puts("Legacy xcommon SSRC and asynchronous FIFO smoke test passed");

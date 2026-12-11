@@ -8,9 +8,13 @@
 #include "src_poly.h"
 #include "src_rat_fir_coefs.h"
 
+#define coefs_ds src_rat_fir_ds_coefs
+#define coefs_us src_rat_fir_us_coefs
+
 #define BLOCK_FRAMES 160 // 10 ms at 16 kHz
 
 const char bin_in_48k[70] = "sig_48k.bin\0";
+const char bin_in_32k[70] = "sig_32k.bin\0";
 const char bin_out_32k[70] = "sig_c_32k.bin\0";
 const char bin_out_48k[70] = "sig_c_48k.bin\0";
 
@@ -33,6 +37,8 @@ int main()
     FILE * in_48k_fp = open_(bin_in_48k, "rb");
     FILE * out_32k_fp = open_(bin_out_32k, "wb");
     FILE * out_48k_fp = open_(bin_out_48k, "wb");
+    // With sig_32k.bin present the upsampler takes it as input, otherwise the downsampler output
+    FILE * in_32k_fp = fopen(bin_in_32k, "rb");
 
     fseek(in_48k_fp, 0, SEEK_END);
     int in_len = ftell(in_48k_fp) / sizeof(int32_t);
@@ -42,18 +48,24 @@ int main()
     // xsim host file I/O gets slower per call as the files grow, so move data
     // in blocks rather than one frame at a time.
     static int32_t in_48k[BLOCK_FRAMES * 3];
+    static int32_t in_32k[BLOCK_FRAMES * 2];
     static int32_t out_32k[BLOCK_FRAMES * 2];
     static int32_t out_48k[BLOCK_FRAMES * 3];
+    int32_t * us_in = (in_32k_fp != NULL) ? in_32k : out_32k;
 
     for(int i = 0; i < loop_len; i += BLOCK_FRAMES)
     {
         int n = (loop_len - i < BLOCK_FRAMES) ? (loop_len - i) : BLOCK_FRAMES;
         fread(in_48k, sizeof(int32_t), n * 3, in_48k_fp);
+        if(in_32k_fp != NULL)
+        {
+            fread(in_32k, sizeof(int32_t), n * 2, in_32k_fp);
+        }
 
         for(int j = 0; j < n; j++)
         {
-            src_rat_2_3_96t_ds(&in_48k[j * 3], &out_32k[j * 2], src_rat_fir_ds_coefs, state_ds);
-            src_rat_3_2_96t_us(&out_32k[j * 2], &out_48k[j * 3], src_rat_fir_us_coefs, state_us);
+            src_rat_2_3_96t_ds(&in_48k[j * 3], &out_32k[j * 2], coefs_ds, state_ds);
+            src_rat_3_2_96t_us(&us_in[j * 2], &out_48k[j * 3], coefs_us, state_us);
         }
 
         fwrite(out_32k, sizeof(int32_t), n * 2, out_32k_fp);
@@ -61,6 +73,10 @@ int main()
     }
 
     fclose(in_48k_fp);
+    if(in_32k_fp != NULL)
+    {
+        fclose(in_32k_fp);
+    }
     fclose(out_32k_fp);
     fclose(out_48k_fp);
 

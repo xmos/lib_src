@@ -28,6 +28,7 @@
 #define BLOCK_FRAMES 160 // 10 ms at 16 kHz
 
 const char bin_in_48k[70] = "sig_48k.bin\0";
+const char bin_in_16k[70] = "sig_16k.bin\0";
 const char bin_out_16k[70] = "sig_c_16k.bin\0";
 const char bin_out_48k[70] = "sig_c_48k.bin\0";
 
@@ -50,7 +51,9 @@ int main()
     FILE * in_48k_fp = open_(bin_in_48k, "rb");
     FILE * out_16k_fp = open_(bin_out_16k, "wb");
     FILE * out_48k_fp = open_(bin_out_48k, "wb");
-    
+    // With sig_16k.bin present the upsampler takes it as input, otherwise the downsampler output
+    FILE * in_16k_fp = fopen(bin_in_16k, "rb");
+
     fseek(in_48k_fp, 0, SEEK_END);
     int in_len = ftell(in_48k_fp) / sizeof(int32_t);
     fseek(in_48k_fp, 0, SEEK_SET);
@@ -59,18 +62,24 @@ int main()
     // xsim host file I/O gets slower per call as the files grow, so move data
     // in blocks rather than one frame at a time.
     static int32_t in_48k[BLOCK_FRAMES * 3];
+    static int32_t in_16k[BLOCK_FRAMES];
     static int32_t out_16k[BLOCK_FRAMES];
     static int32_t out_48k[BLOCK_FRAMES * 3];
+    int32_t * us_in = (in_16k_fp != NULL) ? in_16k : out_16k;
 
     for(int i = 0; i < out_len; i += BLOCK_FRAMES)
     {
         int n = (out_len - i < BLOCK_FRAMES) ? (out_len - i) : BLOCK_FRAMES;
         fread(in_48k, sizeof(int32_t), n * 3, in_48k_fp);
+        if(in_16k_fp != NULL)
+        {
+            fread(in_16k, sizeof(int32_t), n, in_16k_fp);
+        }
 
         for(int j = 0; j < n; j++)
         {
             downsample(&in_48k[j * 3], &out_16k[j], coefs, state_ds);
-            upsample(&out_16k[j], &out_48k[j * 3], coefs, state_us);
+            upsample(&us_in[j], &out_48k[j * 3], coefs, state_us);
         }
 
         fwrite(out_16k, sizeof(int32_t), n, out_16k_fp);
@@ -78,6 +87,10 @@ int main()
     }
 
     fclose(in_48k_fp);
+    if(in_16k_fp != NULL)
+    {
+        fclose(in_16k_fp);
+    }
     fclose(out_16k_fp);
     fclose(out_48k_fp);
 

@@ -8,14 +8,19 @@ set(APP_HW_TARGET XK-EVK-XU316)
 
 set(APP_PCA_ENABLE ON)
 
-set(APP_COMPILER_FLAGS      "-g"
-                            "-O3"
-                            "-mno-dual-issue"
-)
-
 include(${CMAKE_CURRENT_LIST_DIR}/../../../examples/deps.cmake)
 
 set(XMOS_SANDBOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../../)
 
-XMOS_REGISTER_APP()
+# hr builds use the headroom coefficients, abs the absolute-level ones
+foreach(config hr abs)
+    if(config STREQUAL "abs")
+        set(LIB_SRC_COEFS ABSOLUTE)
+    else()
+        set(LIB_SRC_COEFS HEADROOM)
+    endif()
+    set(APP_COMPILER_FLAGS_${config} "-g" "-O3" "-mno-dual-issue")
+    XMOS_REGISTER_APP()
+    unset(APP_COMPILER_FLAGS_${config})
+endforeach()
 endif()

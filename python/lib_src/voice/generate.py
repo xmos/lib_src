@@ -51,9 +51,13 @@ def plot_response(taps, fs, name, output_dir):
 def gen_ff3(args):
     num_taps = args.num_phases * args.num_taps_per_phase
     taps = design.ff3_kaiser(num_taps)
+    taps_hr = taps * design.headroom_gain(taps)
+    coefs_hr = design.ff3_coefs_q30(taps_hr, args.num_phases)
+    coefs_abs = design.ff3_coefs_q30(taps, args.num_phases)
+    design.check_ff3_table(coefs_hr, headroom_set=True)
+    design.check_ff3_table(coefs_abs, headroom_set=False)
     codegen.write_ff3_files(
-        args.output_dir, args.name,
-        design.ff3_coefs_q30(taps, args.num_phases),
+        args.output_dir, args.name, coefs_hr, coefs_abs,
         cmd=f"python -m lib_src.voice.generate ff3 -o <output_dir> -n {args.name} "
             f"-ntp {args.num_taps_per_phase} -np {args.num_phases}")
     return taps, design.FF3_FS, args.name
@@ -61,10 +65,13 @@ def gen_ff3(args):
 
 def gen_rat(args):
     taps = design.rat_kaiser(args.num_taps)
+    taps_hr = taps * design.headroom_gain(taps)
+    tables = [design.rat_ds_coefs_q30(taps_hr), design.rat_us_coefs_q30(taps_hr),
+              design.rat_ds_coefs_q30(taps), design.rat_us_coefs_q30(taps)]
+    for table, headroom_set in zip(tables, (True, True, False, False)):
+        design.check_rat_table(table, headroom_set)
     codegen.write_rat_files(
-        args.output_dir,
-        design.rat_coefs_q30(taps, design.RAT_NUM_PHASES_DS),
-        design.rat_coefs_q30(taps, design.RAT_NUM_PHASES_US),
+        args.output_dir, *tables,
         cmd=f"python -m lib_src.voice.generate rat -o <output_dir> -nt {args.num_taps}")
     return taps, design.RAT_FS, "src_rat_fir"
 
@@ -75,6 +82,24 @@ def gen_ff3v(args):
         args.output_dir, design.legacy_ff3v_coefs(taps),
         cmd="python -m lib_src.voice.generate ff3v -o <output_dir>")
     return taps, design.FF3_FS, "src_ff3v_fir"
+
+
+def write_library_files(src_dir):
+    """Write the voice coefficient files of lib_src under ``src_dir`` (lib_src/src or a mirror)."""
+    src_dir = Path(src_dir)
+    main(["ff3", "-o", str(src_dir / "fixed_factor_vpu_voice")])
+    main(["rat", "-o", str(src_dir / "fixed_factor_vpu_voice")])
+    main(["ff3v", "-o", str(src_dir / "fixed_factor_of_3_voice")])
+
+
+LIBRARY_FILES = [
+    "fixed_factor_vpu_voice/src_ff3_fir_coefs.c",
+    "fixed_factor_vpu_voice/src_ff3_fir_coefs.h",
+    "fixed_factor_vpu_voice/src_rat_fir_coefs.c",
+    "fixed_factor_vpu_voice/src_rat_fir_coefs.h",
+    "fixed_factor_of_3_voice/src_ff3v_fir.xc",
+    "fixed_factor_of_3_voice/src_ff3v_fir.h",
+]
 
 
 def main(argv=None):

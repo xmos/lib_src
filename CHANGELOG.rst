@@ -4,6 +4,33 @@ lib_src change log
 UNRELEASED
 ----------
 
+  * ADDED: Two coefficient sets for every filter, selected by the CMake variable
+    LIB_SRC_COEFS: HEADROOM (the default) attenuates each conversion by at least
+    3.1 dB, and by the filter's peak passband gain where that exceeds 0 dB, so
+    full-scale signals with intersample peaks do not saturate; ABSOLUTE keeps unity
+    gain. Any other value is a build error
+  * ADDED: ``python -m lib_src.coefs`` generates every coefficient table for both
+    sets; ``--check`` verifies the committed tables, their fs/4 peak and their
+    accumulator range
+  * CHANGED: Each VPU voice table has one symbol per set (src_ff3_fir_coefs_hr/_abs,
+    src_rat_fir_ds_coefs_hr/_abs and src_rat_fir_us_coefs_hr/_abs), and only the
+    selected set is declared and linked. src_ff3_fir_coefs, src_rat_fir_ds_coefs and
+    src_rat_fir_us_coefs are macros for the selected set
+  * FIXED: VPU voice coefficients are rounded to nearest instead of truncated
+  * FIXED: The XS3 VPU voice SRCs (src_ff3_*, src_rat_*) saturate their outputs to
+    [INT32_MIN, INT32_MAX] instead of wrapping; the src_poly.h functions sum branches
+    and apply the x3 gain in 64 bits before saturating
+  * CHANGED (breaking): fir_s32_* and conv_s32_* take an int64 accumulator and return
+    it plus the exact sum of the rounded products, instead of a wrapped int32. Lanes 0 - 6
+    (every 8th tap) are summed from their low 32 bits, so a table must keep the L1 norm of
+    every lane below 1
+  * CHANGED (breaking): src_rat_2_3_96t_ds and src_rat_3_2_96t_us no longer multiply
+    by 2 and 3; src_rat_fir_ds_coefs_* and src_rat_fir_us_coefs_* carry these gains,
+    and a custom table must too
+  * ADDED: lib_src.voice.vpu bit-exact host model of the XS3 VPU voice SRCs
+  * ADDED: lib_src.voice.generate asserts the lane and branch L1 limits and the fs/4
+    peak of every VPU voice table it writes
+
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for
     xcore-400
@@ -20,7 +47,8 @@ UNRELEASED
     coefficient generation for the voice fixed factor of 3 and 3/2 SRCs, and
     host-only model tests
   * CHANGED: Voice SRC coefficient files are now generated with
-    ``python -m lib_src.voice.generate``. This replaces src_ff3_fir_gen.py,
+    ``python -m lib_src.coefs`` (``python -m lib_src.voice.generate`` for custom
+    tap counts and names). This replaces src_ff3_fir_gen.py,
     src_rat_fir_gen.py and src_ff3v_fir_generator.py
   * REMOVED: Unused src_ff3_fir_coefs_debug and src_ff3v_fir_coefs_debug
     coefficient arrays

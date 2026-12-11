@@ -7,7 +7,9 @@ only. The C implementations are tested against these models in sim_tests.
 import numpy as np
 import pytest
 
-from lib_src.voice import design, ff3, rat
+from lib_src.headroom import INT32_MAX, INT32_MIN
+from lib_src.voice import design, ff3, rat, vpu
+from utils import stimulus
 
 
 def resample_ref(x, taps, up, down, offset):
@@ -51,9 +53,7 @@ def test_polyphase_roundtrip(num_phases, reverse):
     taps = np.arange(96, dtype=float)
     phases = design.polyphase(taps, num_phases, reverse)
     assert phases.shape == (num_phases, 96 // num_phases)
-    if reverse:
-        phases = phases[::-1]
-    np.testing.assert_array_equal(phases.T.reshape(-1), taps)
+    np.testing.assert_array_equal(design.prototype(phases, reverse), taps)
 
 
 @pytest.mark.parametrize("name", MODELS.keys())
@@ -88,3 +88,44 @@ def test_model_dc_gain(name):
     # once the filter has settled, every output phase must have unity gain
     settled = y[len(taps):]
     np.testing.assert_allclose(settled, 0.5, rtol=0, atol=0.5 * 1e-3)
+
+
+# (VPU model class, absolute-level table, full-scale fs/4 input that saturates it)
+VPU_MODELS = {
+    "ff3_ds": (vpu.ff3_ds, lambda: design.ff3_table(True), lambda: stimulus.fs4_downsampler(3, 960)),
+    "ff3_us": (vpu.ff3_us, lambda: design.ff3_table(True), lambda: stimulus.fs4_upsampler(320)),
+    "rat_2_3_ds": (vpu.rat_2_3_ds, lambda: design.rat_tables(True)[0],
+                   lambda: stimulus.fs4_downsampler(3, 960)),
+    "rat_3_2_us": (vpu.rat_3_2_us, lambda: design.rat_tables(True)[1],
+                   lambda: stimulus.fs4_upsampler(320)),
+}
+
+
+@pytest.mark.parametrize("name", VPU_MODELS.keys())
+def test_vpu_model_needs_integer_table(name):
+    """A VPU model takes only the integer Q30 table the C function takes."""
+    cls, table, _ = VPU_MODELS[name]
+    with pytest.raises(TypeError):
+        cls()
+    with pytest.raises(TypeError):
+        cls(coefs=table() / 2**30)
+
+
+@pytest.mark.parametrize("name", VPU_MODELS.keys())
+def test_vpu_model_block_saturates(name):
+    """process_block saturates like the C wrappers, not only process."""
+    cls, table, stim = VPU_MODELS[name]
+    model = cls(coefs=table())
+    x = stim()
+    out = np.concatenate([model.process_block(x[i:i + model.n_in]) for i in range(0, len(x), model.n_in)])
+    assert out.max() == INT32_MAX and out.min() == INT32_MIN
+
+
+def test_vpu_model_rejects_lane_overflow():
+    """A full-scale input matched to a lane with L1 >= 1 overflows the kernels' 32-bit lane sum."""
+    table = (design.rat_tables(True)[1] * 1.1).astype(np.int64)
+    model = vpu.rat_3_2_us(coefs=table)
+    branch = table[0]
+    model.dot(np.where(branch < 0, INT32_MIN, INT32_MAX) // 2, branch)
+    with pytest.raises(AssertionError, match="lane overflows"):
+        model.dot(np.where(branch < 0, INT32_MIN, INT32_MAX), branch)

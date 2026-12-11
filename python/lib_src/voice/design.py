@@ -10,6 +10,9 @@ the C implementations index their coefficient arrays.
 import numpy as np
 from scipy import signal
 
+from .. import headroom
+from ..headroom import HEADROOM_DB, HEADROOM_GAIN  # noqa: F401 (re-exported)
+
 FF3_FS = 48000
 FF3_NUM_PHASES = 3
 FF3_TAPS_PER_PHASE = 32
@@ -21,6 +24,9 @@ RAT_NUM_PHASES_US = 3
 
 LEGACY_FF3V_NUM_PHASES = 3
 LEGACY_FF3V_TAPS_PER_PHASE = 24
+
+# The XS3 VPU kernels accumulate tap t of a branch in lane t % VPU_LANES
+VPU_LANES = 8
 
 # (frequency Hz, min dB or None, max dB) points the designed responses must meet
 FF3_RESPONSE_BOUNDS = [
@@ -142,9 +148,17 @@ def polyphase(taps, num_phases, reverse=False):
     return np.ascontiguousarray(phases)
 
 
+def prototype(phases, reverse=False):
+    """Natural-order taps of a ``polyphase`` table: the inverse of ``polyphase``."""
+    phases = np.asarray(phases)
+    if reverse:
+        phases = phases[::-1]
+    return phases.T.reshape(-1)
+
+
 def to_fixed(x, q):
-    """Quantise to int32 with ``q`` fractional bits, rounding toward zero."""
-    return (np.asarray(x) * 2.0 ** q).astype(np.int32)
+    """Quantise to int32 with ``q`` fractional bits, rounding to nearest (ties to even)."""
+    return headroom.quantise(x, q).astype(np.int32)
 
 
 def ff3_coefs_q30(taps, num_phases=FF3_NUM_PHASES):
@@ -153,8 +167,83 @@ def ff3_coefs_q30(taps, num_phases=FF3_NUM_PHASES):
 
 
 def rat_coefs_q30(taps, num_phases):
-    """Q30 polyphase coefficients for the VPU rational factor SRC."""
+    """
+    Q30 polyphase coefficients for the VPU rational factor SRC, without the rate gain.
+
+    src_rat_2_3_96t_ds and src_rat_3_2_96t_us take tables with the gain folded in: use
+    ``rat_ds_coefs_q30`` and ``rat_us_coefs_q30``.
+    """
     return to_fixed(polyphase(taps, num_phases), 30)
+
+
+def rat_ds_coefs_q30(taps):
+    """Q30 table for the 48 -> 32 kHz SRC, with its x2 interpolation gain folded in."""
+    return rat_coefs_q30(np.asarray(taps) * RAT_NUM_PHASES_DS, RAT_NUM_PHASES_DS)
+
+
+def rat_us_coefs_q30(taps):
+    """Q30 table for the 32 -> 48 kHz SRC, with its x3 upsampling gain folded in."""
+    return rat_coefs_q30(np.asarray(taps) * RAT_NUM_PHASES_US, RAT_NUM_PHASES_US)
+
+
+def check_vpu_table(table, factor, l1_limit, headroom_set, reverse=False, gain=1):
+    """
+    Assert the static Q rules for a VPU Q30 polyphase table; return (branch L1, fs/4 peak).
+
+    The largest branch L1, in units of 2**30, must be below ``l1_limit``, and the L1 of every
+    VPU lane (taps i, i+8, ... of a branch) must be below 1, so that each lane fits in the 32 bits
+    the kernels sum it from. For a headroom table, the fs/4 peak of the table's own integers, upsampled
+    by ``factor`` with ``gain`` applied, must stay below full scale; the peak is None for an
+    absolute-level table.
+    """
+    table = np.asarray(table, dtype=np.int64)
+    l1 = np.abs(table).sum(axis=1).max() / 2**30
+    assert l1 < l1_limit, f"branch L1 {l1:.3f} is not below {l1_limit}"
+    lane_l1 = np.abs(table).reshape(len(table), -1, VPU_LANES).sum(axis=1).max() / 2**30
+    assert lane_l1 < 1, f"lane L1 {lane_l1:.3f} is not below 1"
+    peak = None
+    if headroom_set:
+        peak = headroom.worst_case_sine_peak(2 * gain * prototype(table, reverse), factor)
+        assert peak < 1.0, f"fs/4 peak {peak:.4f} saturates"
+    return l1, peak
+
+
+def check_ff3_table(table, headroom_set):
+    """
+    Static Q check of a VPU ff3 table (``check_vpu_table``).
+
+    The downsampler and upsampler share the table and the upsampler applies the x3 in C,
+    so each branch needs L1 < 1.
+    """
+    return check_vpu_table(table, len(table), 1, headroom_set, reverse=True, gain=len(table))
+
+
+def check_rat_table(table, headroom_set):
+    """
+    Static Q check of a VPU rat ds or us table (``check_vpu_table``).
+
+    The table carries its rate gain; the lane rule of ``check_vpu_table`` bounds each branch
+    to L1 < 8.
+    """
+    return check_vpu_table(table, len(table), VPU_LANES, headroom_set)
+
+
+def headroom_gain(taps):
+    """Gain of the headroom set for a prototype with unity DC gain (``headroom.headroom_gain``)."""
+    return headroom.headroom_gain(headroom.peak_gain(taps))
+
+
+def ff3_table(absolute=False, num_taps=FF3_NUM_PHASES * FF3_TAPS_PER_PHASE):
+    """Q30 table of the library ff3 design for the headroom or absolute-level set."""
+    taps = ff3_kaiser(num_taps)
+    return ff3_coefs_q30(taps * (1.0 if absolute else headroom_gain(taps)))
+
+
+def rat_tables(absolute=False):
+    """Q30 ds and us tables of the library rat design for the headroom or absolute-level set."""
+    taps = rat_kaiser()
+    scaled = taps * (1.0 if absolute else headroom_gain(taps))
+    return rat_ds_coefs_q30(scaled), rat_us_coefs_q30(scaled)
 
 
 def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES):
