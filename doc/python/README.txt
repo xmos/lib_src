@@ -40,20 +40,21 @@ RESOURCE USAGE DOCUMENTATION
 
 Local documentation builds use the existing MIPS and XS3 memory tables in
 ``doc/rst`` without requiring measurement reports. Jenkins generates fresh
-reports and updates the tables before building the documentation. To update
+reports and updates the tables before building the documentation. The voice
+SRC reports come from tests/sim_tests/test_voice_mips.py. To update
 them locally after generating the reports, run from the repository root:
 
 	python doc/python/generate_mips_usage.py tests/sim_tests doc/rst
 	python doc/python/generate_memory_usage.py tests/sim_tests/memory_usage.csv doc/rst
 
-The four MIPS CSV reports can also be downloaded from the matching Jenkins
+The six MIPS CSV reports can also be downloaded from the matching Jenkins
 run's archived artifacts into ``tests/sim_tests`` before running the MIPS
 generator. The memory CSV is stashed by Jenkins but not archived; generate it
 locally with the XS3 memory test.
 
 After collecting all reports, Jenkins regenerates the tables and checks them
 against the committed documentation. Individual measurement runs only produce
-reports; they do not check the tables. The MIPS generator requires all four
+reports; they do not check the tables. The MIPS generator requires all six
 converter and architecture reports. To run the same check locally after
 regenerating the tables, use the command below. On mismatch, it shows the first
 20 diff lines:

@@ -124,6 +124,64 @@ that are suitable for voice applications. They provide voice quality SNR (around
     use the XS3-optimised components, which provide better voice quality and use approximately half
     the MIPS. See `ff3_voice_vpu_hdr`_.
 
+.. _voice_mips_measurement:
+
+Voice CPU usage
+===============
+
+Each voice function is timed in the simulator over 1000 calls, built with XTC Tools 15.3.1 and
+``-O3``. A thread cycle is one instruction issue slot of a logical core. The counts include the
+call and argument setup and do not depend on the sample values. MIPS per channel is the thread
+cycles per 16 kHz sample multiplied by 16 kHz. With up to five active logical cores, each logical
+core provides 100 MIPS on a 500 MHz xcore-200 device and 120 MIPS on a 600 MHz XS3 device.
+
+.. BEGIN GENERATED MIPS FIXED VOICE
+
+.. _src_ff3v_mips:
+
+.. list-table:: Voice SRC thread cycles per call
+   :header-rows: 1
+   :width: 100%
+   :widths: 46 18 18 18
+
+   * - Function
+     - Calls per 16 kHz sample
+     - xcore-200
+     - XS3
+   * - ``src_ds3_voice_add_sample``
+     - 2
+     - 85
+     - 83
+   * - ``src_ds3_voice_add_final_sample``
+     - 1
+     - 95
+     - 95
+   * - ``src_us3_voice_input_sample``
+     - 1
+     - 92
+     - 92
+   * - ``src_us3_voice_get_next_sample``
+     - 2
+     - 76
+     - 76
+
+.. list-table:: Voice SRC MIPS per channel
+   :header-rows: 1
+   :width: 100%
+   :widths: 46 27 27
+
+   * - Conversion
+     - xcore-200
+     - XS3
+   * - 48 kHz to 16 kHz (``src_ds3_voice``)
+     - 4.24
+     - 4.18
+   * - 16 kHz to 48 kHz (``src_us3_voice``)
+     - 3.91
+     - 3.91
+
+.. END GENERATED MIPS FIXED VOICE
+
 Voice memory utilisation
 ========================
 
@@ -185,6 +243,44 @@ Teams` v5 specification.
     where a full scale input causes a perturbation above full scale at the output.
     To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
 
+VPU CPU usage
+=============
+
+Each function is called 16000 times per second for one channel. For the measurement method, see
+:ref:`voice_mips_measurement`.
+
+.. BEGIN GENERATED MIPS FIXED VPU
+
+.. _src_ff3_vpu_mips:
+
+.. list-table:: VPU voice SRC CPU usage per channel (XS3)
+   :header-rows: 1
+   :width: 100%
+   :widths: 34 30 18 18
+
+   * - Function
+     - Conversion
+     - Thread cycles per call
+     - MIPS
+   * - ``src_ff3_96t_ds``
+     - 48 kHz to 16 kHz
+     - 147
+     - 2.36
+   * - ``src_ff3_96t_us``
+     - 16 kHz to 48 kHz
+     - 130
+     - 2.08
+   * - ``src_rat_2_3_96t_ds``
+     - 48 kHz to 32 kHz
+     - 155
+     - 2.48
+   * - ``src_rat_3_2_96t_us``
+     - 32 kHz to 48 kHz
+     - 145
+     - 2.32
+
+.. END GENERATED MIPS FIXED VPU
+
 VPU memory utilisation
 ======================
 
@@ -216,31 +312,29 @@ For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
 Fixed factor of 3 VPU implementation
 ====================================
 
-The filters use less than half of the cycles of the previous fixed factor of 3 functions but at
+The filters use about half of the cycles of the previous fixed factor of 3 functions but at
 the same time offer a much improved filter response thanks to an increased filter length of 96 taps
 (compared with 72 taps) and use of a Kaiser window with a beta of 4.0.
-The filter specification is shown in :numref:`src_ff3_vpu_filter`.
+The filter specification is shown in :numref:`src_ff3_vpu_filter` and the CPU usage in
+:numref:`src_ff3_vpu_mips`.
 
 .. _src_ff3_vpu_filter:
 .. list-table:: Fixed Factor of 3 Voice VPU SRC characteristics
     :header-rows: 1
 
     * - Filter
-      - CPU cycles
       - Passband
       - Stopband
       - Ripple
       - Attenuation
       - Taps
     * - src_ff3_96t_ds
-      - 104
       - 0.475
       - 0.525
       - 0.01 dB
       - 70 dB min
       - 96
     * - src_ff3_96t_us
-      - 85
       - 0.475
       - 0.525
       - 0.01 dB
@@ -277,28 +371,25 @@ Voice quality US3 VPU API
 Fixed factor of 3/2 VPU implementation
 ======================================
 
-The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase architecture to achieve the non-integer rate ratio. Downsampling takes two phases while upsampling takes three. The filters have been designed with a Kaiser window with a beta of 3.2. The filter specification is shown in :numref:`src_ff3_2_vpu_filter`.
+The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase architecture to achieve the non-integer rate ratio. Downsampling takes two phases while upsampling takes three. The filters have been designed with a Kaiser window with a beta of 3.2. The filter specification is shown in :numref:`src_ff3_2_vpu_filter` and the CPU usage in :numref:`src_ff3_vpu_mips`.
 
 .. _src_ff3_2_vpu_filter:
 .. list-table:: Fixed Factor of 3/2 Voice VPU SRC characteristics
     :header-rows: 1
 
     * - Filter
-      - CPU cycles
       - Passband
       - Stopband
       - Ripple
       - Attenuation
       - Taps
     * - src_rat_2_3_96t_ds
-      - 112
       - 0.46875
       - 0.53125
       - 0.03 dB
       - 70 dB
       - 96
     * - src_rat_3_2_96t_us
-      - 95
       - 0.46875
       - 0.53125
       - 0.03 dB
