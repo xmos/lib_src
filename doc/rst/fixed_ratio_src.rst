@@ -204,10 +204,10 @@ For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
      - Library data
      - Total
    * - Fixed-factor VPU polyphase API
-     - 1120
-     - 76
+     - 1616
+     - 96
      - 1160
-     - 2356
+     - 2872
 
 .. END GENERATED MEMORY FIXED VPU
 
