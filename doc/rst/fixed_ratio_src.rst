@@ -121,8 +121,8 @@ that are suitable for voice applications. They provide voice quality SNR (around
 
 .. warning::
     These SRC components have been deprecated. For new designs targeting VPU-equipped XS3 devices,
-    use the XS3-optimised components, which provide better voice quality and use approximately half
-    the MIPS. See `ff3_voice_vpu_hdr`_.
+    use the XS3-optimised components, which provide better voice quality and use fewer MIPS.
+    See `ff3_voice_vpu_hdr`_.
 
 Voice memory utilisation
 ========================
@@ -240,9 +240,9 @@ For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
      - Total
    * - Fixed-factor VPU polyphase API
      - 1616
-     - 96
+     - 88
      - 1160
-     - 2872
+     - 2864
 
 .. END GENERATED MEMORY FIXED VPU
 
@@ -251,10 +251,12 @@ For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
 Fixed factor of 3 VPU implementation
 ====================================
 
-The filters use less than half of the cycles of the previous fixed factor of 3 functions but at
+The filters use fewer cycles than the previous fixed factor of 3 functions and at
 the same time offer a much improved filter response thanks to an increased filter length of 96 taps
 (compared with 72 taps) and use of a Kaiser window with a beta of 4.0.
 The filter specification is shown in :numref:`src_ff3_vpu_filter`.
+CPU cycles here and in :numref:`src_ff3_2_vpu_filter` are thread cycles per call, including the
+call, measured in xsim with one thread on a 600 MHz XS3 tile.
 
 .. _src_ff3_vpu_filter:
 .. list-table:: Fixed Factor of 3 Voice VPU SRC characteristics
@@ -268,14 +270,14 @@ The filter specification is shown in :numref:`src_ff3_vpu_filter`.
       - Attenuation
       - Taps
     * - src_ff3_96t_ds
-      - 104
+      - 146
       - 0.475
       - 0.525
       - 0.01 dB
       - 70 dB min
       - 96
     * - src_ff3_96t_us
-      - 85
+      - 131
       - 0.475
       - 0.525
       - 0.01 dB
@@ -326,14 +328,14 @@ The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase
       - Attenuation
       - Taps
     * - src_rat_2_3_96t_ds
-      - 112
+      - 152
       - 0.46875
       - 0.53125
       - 0.03 dB
       - 70 dB
       - 96
     * - src_rat_3_2_96t_us
-      - 95
+      - 142
       - 0.46875
       - 0.53125
       - 0.03 dB
