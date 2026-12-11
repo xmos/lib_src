@@ -51,40 +51,30 @@ def gen_sig(f, vol=0.8, length_s=sig_len_s):
     return sig_int
 
 
-def output_stage(acc, comp, comp_q):
+def output_stage(acc):
     """
-    Final stage of the src_ds3_voice/src_us3_voice functions: take bits [62:31] of
-    the 64-bit accumulator, multiply by comp and shift right by comp_q with saturation.
+    Final stage of the src_ds3_voice/src_us3_voice functions: add 2^29 to the 64-bit
+    accumulator of Q30 products, saturate and take bits [61:30] (round half up).
     """
-    r = (acc >> 31).astype(np.int64)
-    r = np.array([int(x) * comp for x in r], dtype=object)
-    lim = 1 << (31 + comp_q)
-    r = np.clip(r, -lim, lim - 1)
-    return np.array([x >> comp_q for x in r], dtype=np.int32)
-
-
-def flat_taps(coefs):
-    """
-    Undo the polyphase split of ``coefs["coefs"]`` (reversed phase order, see
-    design.polyphase) to get the flat Q31 filter the C implementation applies.
-    """
-    return coefs["coefs"][::-1].T.reshape(-1).astype(np.int64)
+    r = (acc + (1 << 29)) >> 30
+    return np.clip(r, np.iinfo(np.int32).min, np.iinfo(np.int32).max).astype(np.int32)
 
 
 def model_ds3(sig48k, coefs):
     """Bit-exact model of the src_ds3_voice_add_sample/add_final_sample sequence."""
-    acc = np.convolve(sig48k.astype(np.int64), flat_taps(coefs))
+    acc = np.convolve(sig48k.astype(np.int64), coefs["flat"])
     # Each output is computed when the last of its three input samples arrives
     acc = acc[num_phases - 1:len(sig48k):num_phases]
-    return output_stage(acc, coefs["comp_ds"], coefs["comp_q_ds"])
+    return output_stage(acc)
 
 
 def model_us3(sig16k, coefs):
     """Bit-exact model of the src_us3_voice_input_sample/get_next_sample sequence."""
     stuffed = np.zeros(len(sig16k) * num_phases, np.int64)
     stuffed[0::num_phases] = sig16k
-    acc = np.convolve(stuffed, flat_taps(coefs))[:len(stuffed)]
-    return output_stage(acc, coefs["comp_us"], coefs["comp_q_us"])
+    acc = np.convolve(stuffed, coefs["flat"])[:len(stuffed)]
+    # src_us3_voice applies the x3 upsampling gain to the accumulator before rounding
+    return output_stage(num_phases * acc)
 
 
 def check_thdn(name, sig, fs, fc, limit):
@@ -100,8 +90,8 @@ def rms(x):
 
 def check_gain(name, sig_out, fs, sig_in, expected_db):
     """
-    Check the output level against the input, which verifies the comp_ds/comp_us gain
-    compensation. The filter has ~0.7 dB passband ripple, so the expected gain is its
+    Check the output level against the input, which verifies the gain held in the Q30
+    tables. The filter has ~0.7 dB passband ripple, so the expected gain is its
     response at the test frequency rather than 0 dB.
     """
     gain_db = 20 * np.log10(rms(sig_out[int(fs * gain_skip_s):]) / rms(sig_in[int(fsup * gain_skip_s):]))
@@ -133,6 +123,23 @@ def check_bit_exact(c16k, c48k, py16k, py48k):
     np.testing.assert_array_equal(c48k, py48k, "48 kHz C output does not match the Python model")
 
 
+def aligned_bursts(taps, factor):
+    """
+    The input that drives the downsampler sum to INT32_MAX * sum(|taps|), sign(taps) reversed
+    at full scale, and its negation, starting at each of the ``factor`` input alignments and
+    each surrounded by zeros.
+    """
+    burst = np.sign(np.asarray(taps)[::-1]).astype(np.int64) * np.iinfo(np.int32).max
+    parts, n = [], 0
+    for shift in range(factor):
+        for sign in (1, -1):
+            lead = len(taps) + (shift - n - len(taps)) % factor
+            parts.append(np.concatenate([np.zeros(lead, np.int64), sign * burst,
+                                         np.zeros(len(taps), np.int64)]))
+            n += len(parts[-1])
+    return np.concatenate(parts)
+
+
 @pytest.mark.prepare
 def test_voice_ff3_xs2_prepare():
     """ Build firmware """
@@ -141,7 +148,7 @@ def test_voice_ff3_xs2_prepare():
 
 @pytest.mark.main
 @pytest.mark.parametrize("test_freq", [997, 6997])
-@pytest.mark.parametrize("arch", ["xs2"])
+@pytest.mark.parametrize("arch", ["xs2", "xs3"])
 def test_voice_ff3_xs2(test_freq, arch):
     """ Runs a sine through ds3 and back through us3 in the simulator and checks THD+N """
     file_dir = Path(__file__).parent
@@ -173,7 +180,7 @@ def test_voice_ff3_xs2(test_freq, arch):
 
 
 @pytest.mark.main
-@pytest.mark.parametrize("arch", ["xs2"])
+@pytest.mark.parametrize("arch", ["xs2", "xs3"])
 def test_voice_ff3_xs2_us_saturation(arch):
     """
     Exercises the output saturation of src_us3_voice. The filter gain at 997 Hz is ~+0.44 dB,
@@ -200,6 +207,34 @@ def test_voice_ff3_xs2_us_saturation(arch):
         # Make sure the test signal still saturates us3, and only us3
         assert np.max(np.abs(py16k.astype(np.int64))) < int32_max, "ds3 output saturated, lower the input level"
         assert num_sat > 0, "us3 output did not saturate, raise the input level"
+
+        c16k, c48k = run_c(xe)
+        check_bit_exact(c16k, c48k, py16k, py48k)
+
+
+@pytest.mark.main
+@pytest.mark.parametrize("arch", ["xs2", "xs3"])
+def test_voice_ff3_xs2_ds_saturation(arch):
+    """
+    Exercises the output saturation of src_ds3_voice. The worst-case burst and its negation,
+    at each input alignment, drive the downsampler sum beyond both rails.
+    Both outputs are only checked against the bit-exact model.
+    """
+    file_dir = Path(__file__).parent
+    xe = file_dir / "ff3_voice_test" / "bin" / arch / f"ff3_voice_test_{arch}.xe"
+    working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_xs2_ds_sat", dir=file_dir))
+    coefs = design.legacy_ff3v_coefs(design.ff3_legacy_remez())
+    sig48k = aligned_bursts(coefs["flat"], num_phases)
+    sig48k = sig48k[:len(sig48k) - len(sig48k) % num_phases].astype(np.int32)
+
+    with tmp_dir(working_dir):
+        sig48k.tofile("sig_48k.bin")
+        py16k = model_ds3(sig48k, coefs)
+        py48k = model_us3(py16k, coefs)
+        num_max = np.count_nonzero(py16k == np.iinfo(np.int32).max)
+        num_min = np.count_nonzero(py16k == np.iinfo(np.int32).min)
+        print(f"16 kHz samples at INT32_MAX: {num_max}, at INT32_MIN: {num_min}")
+        assert num_max > 0 and num_min > 0, "ds3 output did not saturate at both rails"
 
         c16k, c48k = run_c(xe)
         check_bit_exact(c16k, c48k, py16k, py48k)
