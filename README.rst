@@ -58,9 +58,14 @@ Known issues
     where a full scale input causes a perturbation above full scale at the output.
     To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
 
+* By default each conversion attenuates the signal by 3.1 dB so that
+    full-scale sinusoidal inputs with intersample peaks do not saturate. Set the CMake variable
+    ``LIB_SRC_COEFS`` to ``ABSOLUTE`` to keep the output level equal to the input level; full-scale
+    inputs with intersample peaks then saturate.
+
 *  Inputting non-sinusoidal 0 dB FS signals into filters with saturation support (eg. ASRC and SSRC)
-    can potentially cause clipping in the filter banks due to the `Gibbs phenomenon <https://en.wikipedia.org/wiki/Gibbs_phenomenon>`_.
-    The required headroom depends on the waveform and conversion ratio; -1 dB FS does not prevent clipping in all cases.
+    can potentially cause clipping in the filter banks due to the `Gibbs phenomenon <https://en.wikipedia.org/wiki/Gibbs_phenomenon>`_,
+    including with the default 3.1 dB of headroom.
     Validate peak levels with the intended signals and apply enough input attenuation to keep all filter stages below full scale.
 
 ****************

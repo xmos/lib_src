@@ -4,6 +4,15 @@ lib_src change log
 UNRELEASED
 ----------
 
+  * ADDED: Two coefficient sets for every filter, selected by the CMake variable
+    LIB_SRC_COEFS: HEADROOM (the default) attenuates each conversion by at least
+    3.1 dB, and by the filter's peak passband gain where that exceeds 0 dB, so
+    full-scale signals with intersample peaks do not saturate; ABSOLUTE keeps unity
+    gain. Any other value is a build error
+  * ADDED: ``python -m lib_src.coefs`` generates every coefficient table for both
+    sets; ``--check`` verifies the committed tables, their fs/4 peak and their
+    accumulator range
+
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for
     xcore-400
@@ -20,7 +29,8 @@ UNRELEASED
     coefficient generation for the voice fixed factor of 3 and 3/2 SRCs, and
     host-only model tests
   * CHANGED: Voice SRC coefficient files are now generated with
-    ``python -m lib_src.voice.generate``. This replaces src_ff3_fir_gen.py,
+    ``python -m lib_src.coefs`` (``python -m lib_src.voice.generate`` for custom
+    tap counts and names). This replaces src_ff3_fir_gen.py,
     src_rat_fir_gen.py and src_ff3v_fir_generator.py
   * REMOVED: Unused src_ff3_fir_coefs_debug and src_ff3v_fir_coefs_debug
     coefficient arrays

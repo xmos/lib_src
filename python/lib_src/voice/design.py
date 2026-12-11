@@ -10,6 +10,9 @@ the C implementations index their coefficient arrays.
 import numpy as np
 from scipy import signal
 
+from .. import headroom
+from ..headroom import HEADROOM_DB, HEADROOM_GAIN  # noqa: F401 (re-exported)
+
 FF3_FS = 48000
 FF3_NUM_PHASES = 3
 FF3_TAPS_PER_PHASE = 32
@@ -142,6 +145,14 @@ def polyphase(taps, num_phases, reverse=False):
     return np.ascontiguousarray(phases)
 
 
+def prototype(phases, reverse=False):
+    """Natural-order taps of a ``polyphase`` table: the inverse of ``polyphase``."""
+    phases = np.asarray(phases)
+    if reverse:
+        phases = phases[::-1]
+    return phases.T.reshape(-1)
+
+
 def to_fixed(x, q):
     """Quantise to int32 with ``q`` fractional bits, rounding toward zero."""
     return (np.asarray(x) * 2.0 ** q).astype(np.int32)
@@ -155,6 +166,11 @@ def ff3_coefs_q30(taps, num_phases=FF3_NUM_PHASES):
 def rat_coefs_q30(taps, num_phases):
     """Q30 polyphase coefficients for the VPU rational factor SRC."""
     return to_fixed(polyphase(taps, num_phases), 30)
+
+
+def headroom_gain(taps):
+    """Gain of the headroom set for a prototype with unity DC gain (``headroom.headroom_gain``)."""
+    return headroom.headroom_gain(headroom.peak_gain(taps))
 
 
 def legacy_ff3v_coefs(taps, num_phases=LEGACY_FF3V_NUM_PHASES):

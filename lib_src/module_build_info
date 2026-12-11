@@ -2,10 +2,28 @@ VERSION = 2.7.1
 
 DEPENDENT_MODULES = lib_logging(>=3.4.0) lib_basix(>=0.1.1)
 
+# Coefficient set for every filter: HEADROOM (default) or ABSOLUTE.
+LIB_SRC_COEFS ?= HEADROOM
+ifeq ($(LIB_SRC_COEFS),HEADROOM)
+SRC_COEFS_ABSOLUTE_LEVEL_VALUE = 0
+else ifeq ($(LIB_SRC_COEFS),ABSOLUTE)
+SRC_COEFS_ABSOLUTE_LEVEL_VALUE = 1
+else
+$(error lib_src: LIB_SRC_COEFS must be HEADROOM or ABSOLUTE, got '$(LIB_SRC_COEFS)')
+endif
+
 MODULE_XCC_FLAGS = $(XCC_FLAGS) \
                    -Wno-missing-braces \
                    -O3 \
                    -Wall
+
+# The EXTRA_*_FLAGS reach every source in the application, so code that includes
+# lib_src headers sees the same set as lib_src
+SRC_COEFS_FLAG = -DSRC_COEFS_ABSOLUTE_LEVEL=$(SRC_COEFS_ABSOLUTE_LEVEL_VALUE)
+EXTRA_C_FLAGS += $(SRC_COEFS_FLAG)
+EXTRA_CPP_FLAGS += $(SRC_COEFS_FLAG)
+EXTRA_XC_FLAGS += $(SRC_COEFS_FLAG)
+EXTRA_ASM_FLAGS += $(SRC_COEFS_FLAG)
 
 OPTIONAL_HEADERS += src_conf.h asrc_task_config.h
 
