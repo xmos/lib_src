@@ -4,6 +4,9 @@ lib_src change log
 UNRELEASED
 ----------
 
+  * ADDED: ``python -m lib_src.coefs`` generates every coefficient table;
+    ``--check`` verifies the committed tables and their accumulator range
+
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for
     xcore-400
@@ -20,7 +23,8 @@ UNRELEASED
     coefficient generation for the voice fixed factor of 3 and 3/2 SRCs, and
     host-only model tests
   * CHANGED: Voice SRC coefficient files are now generated with
-    ``python -m lib_src.voice.generate``. This replaces src_ff3_fir_gen.py,
+    ``python -m lib_src.coefs`` (``python -m lib_src.voice.generate`` for custom
+    tap counts and names). This replaces src_ff3_fir_gen.py,
     src_rat_fir_gen.py and src_ff3v_fir_generator.py
   * REMOVED: Unused src_ff3_fir_coefs_debug and src_ff3v_fir_coefs_debug
     coefficient arrays
