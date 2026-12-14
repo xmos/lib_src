@@ -50,10 +50,11 @@ test_fixed_ratio_mips.py in tests/sim_tests, and tests/test_memory_usage.py) fai
 a measurement differs from the JSON by more than a small tolerance.
 tests/test_usage_tables.py checks the committed RST matches the committed JSON.
 
-If a change is expected, rerun the measurement with --update, which rewrites
-the JSON and RST files, then review and commit them. For example, from
+If a change is expected, rebuild and rerun the measurement with --update, which
+rewrites the JSON and RST files, then review and commit them. For example, from
 tests/sim_tests:
 
+	pytest -n 1 -m prepare test_fixed_ratio_mips.py
 	pytest -n auto -m main test_fixed_ratio_mips.py --update
 	pytest ../test_memory_usage.py --update
 
@@ -61,4 +62,6 @@ Every measurement run also writes the committed JSON updated with its
 measurements, and the tables rendered from it, to a measured/ folder beside the
 committed ones (for MIPS, in a subfolder named after the architectures
 measured). Jenkins archives these folders. VX4 MIPS can only be measured in
-Jenkins: copy the archived measured/vx4b files over the committed ones.
+Jenkins: copy the archived measured/vx4b files over the committed ones before
+any local --update, because they also hold the XS2/XS3 values Jenkins checked
+against.
