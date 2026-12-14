@@ -65,6 +65,14 @@ VPU_VOICE = (
     ("src_rat_2_3_96t_ds", "48 kHz to 32 kHz"),
     ("src_rat_3_2_96t_us", "32 kHz to 48 kHz"),
 )
+# The (suite, call) results each fixed ratio MIPS run must produce
+FIXED_RATIO_CALLS = {
+    "xs2a": {("fixed_hifi", name) for name, _, _ in FIXED_HIFI}
+    | {("fixed_voice", name) for name, _ in SCALAR_VOICE},
+}
+FIXED_RATIO_CALLS["xs3a"] = FIXED_RATIO_CALLS["xs2a"] | {
+    ("fixed_voice", name) for name, _ in VPU_VOICE
+}
 
 MEMORY_FIELDS = ("stack", "code", "data")
 MEMORY_PROFILES = (

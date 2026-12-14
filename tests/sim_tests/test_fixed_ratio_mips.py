@@ -55,7 +55,11 @@ def test_fixed_ratio_mips(architecture, request):
     )
     assert result.returncode == 0, result.stdout + result.stderr
     cycles = parse_cycles(result.stdout, core_hz)
-    assert cycles, result.stdout
+    expected = usage_tables.FIXED_RATIO_CALLS[architecture]
+    assert set(cycles) == expected, (
+        f"missing {sorted(expected - set(cycles))}, "
+        f"unexpected {sorted(set(cycles) - expected)}\n{result.stdout}"
+    )
     for name, value in cycles.items():
         assert value > 0, f"{name}: {value} cycles"
 
