@@ -18,7 +18,7 @@
 #include "src_poly.h"
 #include "src_ff3_fir_coefs.h"
 #include "src_rat_fir_coefs.h"
-#include "src_ff3v_fir.h"
+#include "src_ff3v_fir_coefs.h"
 
 /*
  * Build-only memory measurement, not a runnable application. CMakeLists.txt

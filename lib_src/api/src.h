@@ -6,7 +6,7 @@
 #include "src_mrhf_asrc.h"
 #include "src_ff3_ds3.h"
 #include "src_ff3_os3.h"
-#include "src_ff3v_fir.h"
+#include "src_ff3v_fir_coefs.h"
 #if (defined(__XS3A__)) // Only available for XS3 with VPU
 #include "src_poly.h"
 #endif // __XS3A__
