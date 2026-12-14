@@ -183,17 +183,19 @@ pipeline {
                         println "Stage running on ${env.NODE_NAME}"
                         dir(REPO_NAME) {
                             checkoutScmShallow()
-                            dir("doc/python") {
-                                withTools(params.TOOLS_VERSION_XS) {
+                            withTools(params.TOOLS_VERSION_XS) {
+                                dir("tests"){
                                     createVenv(reqFile: "requirements.txt")
-                                    withVenv {
-                                        withResetXTAG("XCORE-AI-EXPLORER") { xtagIds ->
-                                            sh "python -m doc_asrc.py --adapter-id " + xtagIds[0]
-                                            stash name: 'doc_asrc_output', includes: '_build/**'
-                                        }
-                                    } // withVenv
-                                } // withTools
-                            } // dir("doc/python")
+                                }
+                                dir("doc/python") {
+                                        withVenv('../../tests') {
+                                            withResetXTAG("XCORE-AI-EXPLORER") { xtagIds ->
+                                                sh "python -m doc_asrc.py --adapter-id " + xtagIds[0]
+                                                stash name: 'doc_asrc_output', includes: '_build/**'
+                                            }
+                                        } // withVenv
+                                } // dir("doc/python")
+                            } // withTools
                         } // dir(REPO_NAME)
                     } // steps
                     post {
@@ -302,13 +304,9 @@ pipeline {
 
                     dir("doc/python") {
                         unstash 'doc_asrc_output'
-                        withTools(params.TOOLS_VERSION_XS) {
-                            createVenv(reqFile: "requirements.txt")
-                        }
                     }
-
                     warnError("Docs") {
-                        buildDocs(xmosdocVenvPath: "doc/python")
+                        buildDocs()
                     }
                 }
             }
