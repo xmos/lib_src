@@ -44,7 +44,8 @@ def format_array_2d(values, per_line=6):
 
 def write_ff3_files(output_dir, name, coefs_q30, cmd, years="2023-2026"):
     """
-    Write ``<name>_coefs.h`` and ``<name>_coefs.c`` for the VPU ff3 SRC.
+    Write ``<name>_coefs.h`` and ``<name>_coefs.c`` for a fixed factor of 3 SRC,
+    the VPU ff3 SRC or the scalar src_ds3_voice/src_us3_voice functions.
 
     ``coefs_q30`` is the ``[num_phases][taps_per_phase]`` polyphase table.
     """
@@ -142,66 +143,6 @@ const int32_t ALIGNMENT(8) src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_R
 """
     _write(Path(output_dir) / "src_rat_fir_coefs.h", header)
     _write(Path(output_dir) / "src_rat_fir_coefs.c", source)
-
-
-def write_legacy_ff3v_files(output_dir, legacy, cmd, years="2016-2026"):
-    """
-    Write ``src_ff3v_fir.h`` and ``src_ff3v_fir.xc`` for the deprecated
-    src_ds3_voice/src_us3_voice functions. ``legacy`` is the dict returned by
-    ``design.legacy_ff3v_coefs``.
-    """
-    num_phases, taps_per_phase = np.shape(legacy["coefs"])
-
-    header = f"""\
-{_copyright(years)}
-//
-// This file is generated using lib_src.voice.generate
-// {cmd}
-//
-// Do not modify it directly, changes may be overwritten!
-//
-
-#pragma once
-
-#include <stdint.h>
-
-#define SRC_FF3V_FIR_NUM_PHASES ({num_phases})
-#define SRC_FF3V_FIR_TAPS_PER_PHASE ({taps_per_phase})
-
-/* Q30 coefficients shared by src_ds3_voice and src_us3_voice; each call uses one phase */
-#if defined(__XC__)
-extern const int32_t (*src_ff3v_fir_coefs_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE];
-#define src_ff3v_fir_coefs src_ff3v_fir_coefs_xc
-#else
-extern const int32_t (*src_ff3v_fir_coefs_c)[SRC_FF3V_FIR_TAPS_PER_PHASE];
-#define src_ff3v_fir_coefs src_ff3v_fir_coefs_c
-#endif
-"""
-
-    source = f"""\
-{_copyright(years)}
-//
-// This file is generated using lib_src.voice.generate
-// {cmd}
-//
-// Do not modify it directly, changes may be overwritten!
-//
-
-#include "src_ff3v_fir.h"
-#include <stdint.h>
-
-/** Q30 coefficients for use with src_ds3_voice and src_us3_voice functions */
-static const int32_t [[aligned(8)]] src_ff3v_fir_coefs_i[SRC_FF3V_FIR_NUM_PHASES][SRC_FF3V_FIR_TAPS_PER_PHASE] = {{
-{format_array_2d(legacy["coefs"])}}};
-
-unsafe {{
-    const int32_t (* unsafe src_ff3v_fir_coefs_c)[SRC_FF3V_FIR_TAPS_PER_PHASE] = src_ff3v_fir_coefs_i;
-}}
-
-const int32_t (*src_ff3v_fir_coefs_xc)[SRC_FF3V_FIR_TAPS_PER_PHASE] = src_ff3v_fir_coefs_i;
-"""
-    _write(Path(output_dir) / "src_ff3v_fir.h", header)
-    _write(Path(output_dir) / "src_ff3v_fir.xc", source)
 
 
 def _write(path, text):

@@ -168,7 +168,7 @@ def legacy_ff3v_coefs(taps):
     Returns a dict with ``coefs`` (``[3][24]`` Q30, reversed phase order) and ``flat``
     (natural order Q30).
     """
-    # The assembly fixes the table shape and the x3 upsampling gain
+    # The 24 tap kernels fix the table shape and src_us3_voice the x3 upsampling gain
     num_phases = LEGACY_FF3V_NUM_PHASES
     assert len(taps) == num_phases * LEGACY_FF3V_TAPS_PER_PHASE, "ff3v needs 72 taps"
     flat = np.round(np.asarray(taps) * 2.0**30).astype(np.int64)

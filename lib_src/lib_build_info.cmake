@@ -32,7 +32,8 @@ if(DEFINED APP_HW_TARGET_VX OR APP_HW_TARGET STREQUAL "XK-EVK-XU416")
          "${CMAKE_CURRENT_LIST_DIR}/src/*.c")
     list(REMOVE_ITEM LIB_C_SRCS
          "src/fixed_factor_of_3_hifi/ds3/src_ff3_ds3.c"
-         "src/fixed_factor_of_3_hifi/os3/src_ff3_os3.c")
+         "src/fixed_factor_of_3_hifi/os3/src_ff3_os3.c"
+         "src/fixed_factor_of_3_voice/src_ff3v_fir_coefs.c")
 endif()
 
 XMOS_REGISTER_MODULE()
