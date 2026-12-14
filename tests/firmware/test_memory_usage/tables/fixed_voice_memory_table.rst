@@ -9,7 +9,7 @@
      - Library data
      - Total
    * - Fixed-factor voice API (scalar)
-     - 784
-     - 40
-     - 300
-     - 1124
+     - 688
+     - 64
+     - 296
+     - 1048

@@ -9,11 +9,11 @@
      - xcore-200
      - XS3
    * - 48 kHz to 16 kHz (``src_ds3_voice``)
-     - 4.13
-     - 4.13
+     - 4.04
+     - 4.05
    * - 16 kHz to 48 kHz (``src_us3_voice``)
-     - 3.89
-     - 3.88
+     - 3.94
+     - 3.91
 
 .. list-table:: Voice SRC thread cycles per call: Scalar (xcore-200 and XS3)
    :header-rows: 1
@@ -26,17 +26,17 @@
      - XS3
    * - ``src_ds3_voice_add_sample``
      - 2
-     - 83
-     - 84
+     - 82
+     - 82
    * - ``src_ds3_voice_add_final_sample``
      - 1
-     - 92
-     - 90
+     - 88
+     - 89
    * - ``src_us3_voice_input_sample``
      - 1
-     - 91
+     - 92
      - 92
    * - ``src_us3_voice_get_next_sample``
      - 2
+     - 77
      - 76
-     - 75

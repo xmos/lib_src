@@ -7,6 +7,9 @@
 #include "src_ff3_ds3.h"
 #include "src_ff3_os3.h"
 #include "src_ff3v_fir_coefs.h"
+#if defined(__XS2A__) || defined(__XS3A__)
+#include "src_ff3v_voice.h"
+#endif
 #if (defined(__XS3A__)) // Only available for XS3 with VPU
 #include "src_poly.h"
 #endif // __XS3A__
@@ -199,45 +202,5 @@ src_ff3_return_code_t src_os3_proc(src_os3_ctrl_t* src_os3_ctrl);
 #if defined(__cplusplus) || defined(__XC__)
 }
 #endif
-
-/** This function performs the first two iterations of the downsampling process
- *
- *  \param      sum      Partially accumulated value returned during previous cycle
- *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients, a phase of ``src_ff3v_fir_coefs``
- *  \param      sample   The newest sample
- *  \returns    Partially accumulated value, passed as ``sum`` parameter next cycle
- */
-int64_t src_ds3_voice_add_sample(int64_t sum, int32_t data[],
-                                 const int32_t coefs[], int32_t sample);
-
-/** This function performs the final iteration of the downsampling process
- *
- *  \param      sum      Partially accumulated value returned during previous cycle
- *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients, a phase of ``src_ff3v_fir_coefs``
- *  \param      sample   The newest sample
- *  \returns    The decimated sample
- */
-int64_t src_ds3_voice_add_final_sample(int64_t sum, int32_t data[],
-                                       const int32_t coefs[], int32_t sample);
-
-/** This function performs the initial iteration of the upsampling process
- *
- *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients, a phase of ``src_ff3v_fir_coefs``
- *  \param      sample   The newest sample
- *  \returns    A decimated sample
- */
-int32_t src_us3_voice_input_sample(int32_t data[], const int32_t coefs[],
-                                   int32_t sample);
-
-/** This function performs the final two iterations of the upsampling process
- *
- *  \param      data     Data delay line
- *  \param      coefs    FIR filter coefficients, a phase of ``src_ff3v_fir_coefs``
- *  \returns    A decimated sample
- */
-int32_t src_us3_voice_get_next_sample(int32_t data[], const int32_t coefs[]);
 
 #endif // _SRC_H_
