@@ -38,32 +38,27 @@ By default, this will create a "_build" folder, containing sub-folders:
 RESOURCE USAGE DOCUMENTATION
 ============================
 
-Local documentation builds use the existing MIPS and XS3 memory tables in
-``doc/rst`` without requiring measurement reports. Jenkins generates fresh
-reports and updates the tables before building the documentation. To update
-them locally after generating the reports, run from the repository root:
+The MIPS and memory tables in the documentation are committed RST files that
+the tests write, and the documentation includes them directly:
 
-	python doc/python/generate_mips_usage.py tests/sim_tests doc/rst
-	python doc/python/generate_memory_usage.py tests/sim_tests/memory_usage.csv doc/rst
+	tests/sim_tests/mips_tables/                 MIPS (lib_src_mips.json)
+	tests/firmware/test_memory_usage/tables/     XS3 memory (lib_src_memory.json)
 
-The four MIPS CSV reports can also be downloaded from the matching Jenkins
-run's archived artifacts into ``tests/sim_tests`` before running the MIPS
-generator. The memory CSV is stashed by Jenkins but not archived; generate it
-locally with the XS3 memory test.
+Each JSON file holds the raw measurements and each *_table.rst file is rendered
+from it by tests/utils/usage_tables.py. The measurement tests (test_mrhf.py and
+test_fixed_ratio_mips.py in tests/sim_tests, and tests/test_memory_usage.py) fail when
+a measurement differs from the JSON by more than a small tolerance.
+tests/test_usage_tables.py checks the committed RST matches the committed JSON.
 
-After collecting all reports, Jenkins regenerates the tables and checks them
-against the committed documentation. Individual measurement runs only produce
-reports; they do not check the tables. The MIPS generator requires all four
-converter and architecture reports. To run the same check locally after
-regenerating the tables, use the command below. On mismatch, it shows the first
-20 diff lines:
+If a change is expected, rerun the measurement with --update, which rewrites
+the JSON and RST files, then review and commit them. For example, from
+tests/sim_tests:
 
-	python doc/python/check_resource_usage_matches.py
+	pytest -n auto -m main test_fixed_ratio_mips.py --update
+	pytest ../test_memory_usage.py --update
 
-If the generated tables differ from the committed documentation and the
-changes are expected, review and commit them from the repository root:
-
-	git diff HEAD -- doc/rst
-	git add doc/rst/resource_usage_mips_asrc.rst doc/rst/resource_usage_mips_ssrc.rst doc/rst/multi_rate_hifi_src.rst doc/rst/fixed_ratio_src.rst doc/rst/asynchronous_fifo/asynchronous_fifo.rst doc/rst/asrc_task/asrc_task.rst
-	git diff --cached
-	git commit -m "Update resource usage documentation"
+Every measurement run also writes the committed JSON updated with its
+measurements, and the tables rendered from it, to a measured/ folder beside the
+committed ones (for MIPS, in a subfolder named after the architectures
+measured). Jenkins archives these folders. VX4 MIPS can only be measured in
+Jenkins: copy the archived measured/vx4b files over the committed ones.

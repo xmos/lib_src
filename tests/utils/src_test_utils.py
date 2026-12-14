@@ -1,7 +1,6 @@
 # Copyright 2023-2026 XMOS LIMITED.
 # This Software is subject to the terms of the XMOS Public Licence: Version 1.
 
-import csv
 import matplotlib.pyplot as plt
 import numpy as np
 from pathlib import Path
@@ -319,16 +318,6 @@ def build_host_app_xcommon_cmake(testpath):
     assert app.exists(), f"Executable file {app} doesn't exist"
     return app
 
-def generate_mips_report(src_type, architecture, rows):
-    header = ["input_sr", "output_sr"]
-    if src_type == "asrc":
-        header.append("fs_deviation")
-    header += ["profile", "MIPS"]
-
-    with open(f"mips_report_{src_type}_{architecture}.csv", "w", newline="") as report:
-        writer = csv.writer(report)
-        writer.writerow(header)
-        writer.writerows(sorted(rows))
 
 def array_compare_1d(array_a, array_b, rtol=None, atol=None, close=False, max_print=200, save_comparison_file=False, allow_different_lengths=False, abs_diff_check=False, abs_diff_threshold=DEFAULT_ABS_DIFF_THRESHOLD):
     """ Do numpy compare except give useful debug if fails

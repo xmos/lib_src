@@ -14,3 +14,5 @@ tests/sim_tests/legacy_xcommon_test/README.rst
 **/latency_asrc.rst
 **/ssrc_example.rst
 **/ff3_example.rst
+# Resource usage tables written by the tests and included by the component pages
+tests/**/*_table.rst

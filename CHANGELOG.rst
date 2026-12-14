@@ -14,6 +14,11 @@ UNRELEASED
   * ADDED: Documentation note about managing input signal levels to avoid clipping
   * ADDED: Examples for SSRC and FF3 Hifi APIs
   * ADDED: Documentation for memory usage of all APIs
+  * CHANGED: Voice SRC MHz usage tables are measured in the simulator,
+    replacing the hand-written VPU voice cycle counts
+  * CHANGED: The MIPS and memory tests check their measurements against
+    committed references and write the resource usage tables the
+    documentation includes, replacing the documentation generator scripts
   * FIXED: ASRC/SSRC stack multipliers allocating too much memory
   * REMOVED: Support for legacy cmake build system
   * ADDED: lib_src.voice Python package with filter design, float models and

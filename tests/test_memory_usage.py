@@ -1,38 +1,18 @@
 # Copyright 2026 XMOS LIMITED.
 # This Software is subject to the terms of the XMOS Public Licence: Version 1.
 
-import csv
 import re
-import shutil
 import subprocess
-import sys
 from pathlib import Path
+
+from utils import usage_tables
 
 ROOT = Path(__file__).resolve().parents[1]
 FIRMWARE = ROOT / "tests/firmware/test_memory_usage"
-REPORT_PATH = ROOT / "tests/sim_tests/memory_usage.csv"
-GENERATOR = ROOT / "doc/python/generate_memory_usage.py"
-PROFILES = (
-    "asrc_scalar",
-    "asrc_task",
-    "asrc_vpu",
-    "async_fifo",
-    "baseline_asrc_scalar",
-    "baseline_asrc_task",
-    "baseline_asrc_vpu",
-    "baseline_async_fifo",
-    "baseline_fixed_ds3",
-    "baseline_fixed_os3",
-    "baseline_fixed_voice",
-    "baseline_fixed_vpu_poly",
-    "baseline_ssrc_scalar",
-    "baseline_ssrc_vpu",
-    "fixed_ds3",
-    "fixed_os3",
-    "fixed_voice",
-    "fixed_vpu_poly",
-    "ssrc_scalar",
-    "ssrc_vpu",
+PROFILES = tuple(
+    name
+    for profile, _ in usage_tables.MEMORY_PROFILES
+    for name in (profile, f"baseline_{profile}")
 )
 
 LINK_RE = re.compile(
@@ -84,8 +64,11 @@ def parse_xcc_reports(output):
     return reports
 
 
-def test_xs3_memory_profiles(tmp_path, record_property):
-    """Build API profiles with xcc -report and save the raw byte totals."""
+def test_xs3_memory_profiles(tmp_path, pytestconfig):
+    """Build API profiles with xcc -report and check them with the reference.
+
+    With --update, rewrite the reference JSON and memory tables instead.
+    """
     version = subprocess.run(
         ["xcc", "--version"], capture_output=True, text=True, check=False
     )
@@ -160,222 +143,34 @@ def test_xs3_memory_profiles(tmp_path, record_property):
                 symbols[profile], re.MULTILINE,
             )
 
-    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with REPORT_PATH.open("w", newline="", encoding="utf-8") as report:
-        writer = csv.DictWriter(
-            report, fieldnames=("profile", "stack", "code", "data")
+    measured = {
+        profile: {
+            field: reports[profile][field]
+            for field in usage_tables.MEMORY_FIELDS
+        }
+        for profile in PROFILES
+    }
+    directories = [usage_tables.MEMORY_DIR / usage_tables.MEASURED]
+    update = pytestconfig.getoption("--update", default=False)
+    if update:
+        directories.append(usage_tables.MEMORY_DIR)
+    for directory in directories:
+        errors = usage_tables.write_reference(
+            directory, usage_tables.MEMORY_REFERENCE.name, measured,
+            usage_tables.MEMORY_RENDERERS,
         )
-        writer.writeheader()
-        for profile in PROFILES:
-            writer.writerow(
-                {
-                    "profile": profile,
-                    "stack": reports[profile]["stack"],
-                    "code": reports[profile]["code"],
-                    "data": reports[profile]["data"],
-                }
-            )
-    record_property("memory_usage_report", str(REPORT_PATH))
+        assert not errors, "\n".join(errors)
+    if update:
+        return
 
-
-DOCUMENT_GROUPS = {
-    "multi_rate_hifi_src.rst": ("SSRC", "ASRC"),
-    "fixed_ratio_src.rst": ("FIXED HIFI", "FIXED VOICE", "FIXED VPU"),
-    "asynchronous_fifo/asynchronous_fifo.rst": ("FIFO",),
-    "asrc_task/asrc_task.rst": ("ASRC TASK",),
-}
-
-
-def create_documents(docs):
-    for name, groups in DOCUMENT_GROUPS.items():
-        path = docs / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            "Intro text.\n\n"
-            + "".join(
-                f".. BEGIN GENERATED MEMORY {group}\n"
-                f".. END GENERATED MEMORY {group}\n\n"
-                for group in groups
-            )
-            + "Conclusion text.\n",
-            encoding="utf-8",
+    reference = usage_tables.load_reference(usage_tables.MEMORY_REFERENCE)
+    errors = [
+        usage_tables.check_value(
+            f"{profile} {field}", value, reference, (profile, field),
+            usage_tables.MEMORY_TOLERANCE, Path(__file__).name,
         )
-
-
-def test_generator_writes_tables_in_matching_sections(tmp_path):
-    report = tmp_path / "memory_usage.csv"
-    rows = [
-        (profile, 100, 200, 300)
-        for profile in PROFILES if profile.startswith("baseline_")
+        for profile, fields in measured.items()
+        for field, value in fields.items()
     ]
-    rows.extend(
-        (profile, 200 + i, 400 + i, 600 + i)
-        for i, profile in enumerate(PROFILES)
-        if not profile.startswith("baseline_")
-    )
-    with report.open("w", newline="", encoding="utf-8") as output:
-        writer = csv.writer(output)
-        writer.writerow(("profile", "stack", "code", "data"))
-        writer.writerows(rows)
-
-    docs = tmp_path / "docs"
-    docs.mkdir()
-    create_documents(docs)
-    result = subprocess.run(
-        [sys.executable, str(GENERATOR), str(report), str(docs)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
-    generated = {
-        name: (docs / name).read_text(encoding="utf-8")
-        for name in DOCUMENT_GROUPS
-    }
-    for text in generated.values():
-        assert text.startswith("Intro text.\n")
-        assert text.endswith("Conclusion text.\n")
-    multi = generated["multi_rate_hifi_src.rst"]
-    ssrc = multi.split(".. BEGIN GENERATED MEMORY SSRC")[1].split(
-        ".. END GENERATED MEMORY SSRC"
-    )[0]
-    asrc = multi.split(".. BEGIN GENERATED MEMORY ASRC")[1].split(
-        ".. END GENERATED MEMORY ASRC"
-    )[0]
-    assert (
-        "   * - HiFi ASRC (scalar)\n"
-        "     - 200\n"
-        "     - 100\n"
-        "     - 300\n"
-        "     - 600\n"
-    ) in asrc
-    assert "HiFi ASRC (VPU)" in asrc
-    assert "HiFi SSRC" not in asrc
-    assert "HiFi SSRC (scalar)" in ssrc and "HiFi SSRC (VPU)" in ssrc
-    assert "HiFi ASRC" not in ssrc
-    fixed = generated["fixed_ratio_src.rst"]
-    for group, labels in (
-        ("FIXED HIFI", ("Fixed-factor-of-3 downsampler",
-                        "Fixed-factor-of-3 upsampler")),
-        ("FIXED VOICE", ("Fixed-factor voice API (scalar)",)),
-        ("FIXED VPU", ("Fixed-factor VPU polyphase API",)),
-    ):
-        table = fixed.split(f".. BEGIN GENERATED MEMORY {group}")[1].split(
-            f".. END GENERATED MEMORY {group}"
-        )[0]
-        for label in labels:
-            assert label in table
-    assert "Asynchronous FIFO and timestamp interpolation" in generated[
-        "asynchronous_fifo/asynchronous_fifo.rst"
-    ]
-    assert "ASRC task API (includes ASRC)" in generated[
-        "asrc_task/asrc_task.rst"
-    ]
-    result = subprocess.run(
-        [sys.executable, str(GENERATOR), str(report), str(docs)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
-    for name, text in generated.items():
-        assert (docs / name).read_text(encoding="utf-8") == text
-
-
-def test_generator_rejects_incomplete_report_without_changing_rst(tmp_path):
-    report = tmp_path / "memory_usage.csv"
-    with report.open("w", newline="", encoding="utf-8") as output:
-        writer = csv.writer(output)
-        writer.writerow(("profile", "stack", "code", "data"))
-        writer.writerow(("baseline_asrc_scalar", 100, 200, 300))
-    docs = tmp_path / "docs"
-    docs.mkdir()
-    create_documents(docs)
-    originals = {
-        name: (docs / name).read_text(encoding="utf-8")
-        for name in DOCUMENT_GROUPS
-    }
-
-    result = subprocess.run(
-        [sys.executable, str(GENERATOR), str(report), str(docs)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode != 0
-    assert "missing" in result.stderr
-    for name, original in originals.items():
-        assert (docs / name).read_text(encoding="utf-8") == original
-
-
-def test_generator_rejects_missing_marker_without_writing(tmp_path):
-    report = tmp_path / "memory_usage.csv"
-    with report.open("w", newline="", encoding="utf-8") as output:
-        writer = csv.writer(output)
-        writer.writerow(("profile", "stack", "code", "data"))
-        writer.writerows((profile, 100, 200, 300) for profile in PROFILES)
-    docs = tmp_path / "docs"
-    create_documents(docs)
-    task = docs / "asrc_task/asrc_task.rst"
-    task.write_text("Missing markers.\n", encoding="utf-8")
-    originals = {
-        name: (docs / name).read_text(encoding="utf-8")
-        for name in DOCUMENT_GROUPS
-    }
-
-    result = subprocess.run(
-        [sys.executable, str(GENERATOR), str(report), str(docs)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode != 0
-    assert "ASRC TASK table markers" in result.stderr
-    for name, original in originals.items():
-        assert (docs / name).read_text(encoding="utf-8") == original
-
-
-def test_resource_usage_check_compares_with_commit(tmp_path):
-    scripts = tmp_path / "doc/python"
-    scripts.mkdir(parents=True)
-    checker = scripts / "check_resource_usage_matches.py"
-    shutil.copy(ROOT / "doc/python/check_resource_usage_matches.py", checker)
-    document = tmp_path / "doc/rst/multi_rate_hifi_src.rst"
-    document.parent.mkdir(parents=True)
-    document.write_text("Committed table\n", encoding="utf-8")
-    unrelated = document.parent / "unrelated.rst"
-    unrelated.write_text("Committed text\n", encoding="utf-8")
-
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-    subprocess.run(["git", "-C", str(tmp_path), "add", "doc/rst"], check=True)
-    subprocess.run(
-        ["git", "-C", str(tmp_path), "-c", "user.name=Test",
-         "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
-         "commit", "-qm",
-         "Test baseline\n\nCo-authored-by: Copilot "
-         "<223556219+Copilot@users.noreply.github.com>"],
-        check=True,
-    )
-    command = [sys.executable, str(checker)]
-    unrelated.write_text("Unrelated change\n", encoding="utf-8")
-    assert subprocess.run(command, capture_output=True).returncode == 0
-
-    document.write_text("Updated table\n", encoding="utf-8")
-    subprocess.run(
-        ["git", "-C", str(tmp_path), "add", str(document)], check=True
-    )
-    result = subprocess.run(command, capture_output=True, text=True)
-    assert result.returncode == 1
-    assert "+Updated table" in result.stdout
-    assert "committed" in result.stderr.lower()
-    assert "MIPS CSV reports can be downloaded" in result.stderr
-    assert "doc/python/README.txt" in result.stderr
-    assert document.read_text(encoding="utf-8") == "Updated table\n"
-
-    document.write_text(
-        "".join(f"Updated row {i}\n" for i in range(40)), encoding="utf-8"
-    )
-    result = subprocess.run(command, capture_output=True, text=True)
-    assert result.returncode == 1
-    assert len(result.stdout.splitlines()) == 21
-    assert result.stdout.splitlines()[-1].startswith("Diff truncated;")
+    errors = [error for error in errors if error]
+    assert not errors, "\n".join(errors)
