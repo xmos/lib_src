@@ -116,7 +116,9 @@ pipeline {
                                             }
                                             dir("sim_tests") {
                                                 sh "pytest -q ../test_usage_tables.py" // Committed resource usage tables match their JSON
-                                                sh "pytest -n 1 -m prepare --junitxml=pytest_result_prepare.xml" // Build stage
+                                                // Inside the venv: vpu_ff3_test generates its coefficients with python at build time
+                                                xcoreBuild(archiveBins: false)
+                                                sh "pytest -n 1 -m prepare --junitxml=pytest_result_prepare.xml" // Host models and golden references
                                                 sh "pytest -v -n auto -m main --junitxml=pytest_result_run.xml" // Run in parallel
                                                 archiveArtifacts artifacts: "gprof_results*/*.png", allowEmptyArchive: true
                                                 sh "pytest -q ../test_memory_usage.py"

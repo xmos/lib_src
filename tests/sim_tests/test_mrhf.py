@@ -6,7 +6,7 @@ Test verify the operation of both SSRC and ASRC (which belong to the multi-rate 
 """
 
 import pytest
-from utils.src_test_utils import gen_golden, run_dut, build_firmware_xcommon_cmake, build_host_app_xcommon_cmake
+from utils.src_test_utils import gen_golden, run_dut, build_host_app_xcommon_cmake
 from utils import usage_tables
 from pathlib import Path
 import os
@@ -29,22 +29,10 @@ def get_test_architecture(src_type):
 @pytest.mark.prepare
 @pytest.mark.parametrize("src_type", ["ssrc", "asrc"])
 def test_prepare(src_type):
-    """ Builds firmware and host reference and generates the golden reference signals on the host """
-    architecture = get_test_architecture(src_type)
+    """ Builds the host reference and generates the golden reference signals on the host """
+    get_test_architecture(src_type)
     host_app = build_host_app_xcommon_cmake(Path(__file__).parent / f"{src_type}_test")
-    if architecture == "xs3a":
-        build_firmware_xcommon_cmake(Path(__file__).parent / f"{src_type}_test")
     gen_golden(host_app, src_type, NUM_SAMPLES_TO_PROCESS, SR_LIST, SR_LIST, ASRC_DEVIATIONS if src_type == "asrc" else None)
-
-
-@pytest.mark.prepare
-def test_prepare_asrc_profile_selftest():
-    """Build the XS3 VPU self-test firmware; VX4 is built by its Slipgate stage."""
-    profile = os.environ.get("ASRC_TEST_PROFILE", "xs3a")
-    if profile == "xs3a":
-        build_firmware_xcommon_cmake(Path(__file__).parent / "asrc_vpu_test")
-    elif profile != "vx4b":
-        pytest.fail(f"Unsupported ASRC_TEST_PROFILE: {profile}")
 
 
 @pytest.mark.main

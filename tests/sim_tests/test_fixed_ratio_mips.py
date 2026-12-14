@@ -11,7 +11,6 @@ from pathlib import Path
 import pytest
 
 from utils import usage_tables
-from utils.src_test_utils import build_firmware_xcommon_cmake
 
 
 APP = Path(__file__).parent / "fixed_ratio_mips_test"
@@ -36,11 +35,6 @@ def parse_cycles(output, core_hz):
             Decimal(ticks) * core_hz / REFERENCE_HZ / ISSUE_SLOTS / int(reps)
         )
     return cycles
-
-
-@pytest.mark.prepare
-def test_fixed_ratio_mips_prepare():
-    build_firmware_xcommon_cmake(APP)
 
 
 @pytest.mark.main
