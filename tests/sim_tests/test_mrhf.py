@@ -58,7 +58,7 @@ def test_ssrc(sr_in, sr_out, profile, compare_mode, request):
     architecture = get_test_architecture("ssrc")
     mips = run_dut(xe, sr_in, sr_out, "ssrc", NUM_SAMPLES_TO_PROCESS, compare_mode=compare_mode, profile=profile)
     key = usage_tables.mrhf_key(sr_in, sr_out, None, profile)
-    usage_tables.record_and_check(request, "ssrc", architecture, key, round(mips, 3), usage_tables.MHZ_TOLERANCE)
+    usage_tables.record_and_check(request, "ssrc", architecture, key, round(mips, 3), usage_tables.mrhf_tolerance(sr_in))
 
 
 @pytest.mark.main
@@ -73,7 +73,7 @@ def test_asrc(sr_in, sr_out, fs_deviation, profile, compare_mode, request):
     architecture = get_test_architecture("asrc")
     mips = run_dut(xe, sr_in, sr_out, "asrc", NUM_SAMPLES_TO_PROCESS, fs_deviation=fs_deviation, compare_mode=compare_mode, profile=profile)
     key = usage_tables.mrhf_key(sr_in, sr_out, fs_deviation, profile)
-    usage_tables.record_and_check(request, "asrc", architecture, key, round(mips, 3), usage_tables.MHZ_TOLERANCE)
+    usage_tables.record_and_check(request, "asrc", architecture, key, round(mips, 3), usage_tables.mrhf_tolerance(sr_in))
 
 
 @pytest.mark.main

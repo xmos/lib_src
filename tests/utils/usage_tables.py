@@ -22,7 +22,9 @@ MEMORY_REFERENCE = MEMORY_DIR / "lib_src_memory.json"
 MEASURED = "measured"
 
 # Allowed differences from the reference before a test fails.
-MHZ_TOLERANCE = 0.1
+# Thread cycles per 100 MHz reference timer tick, as max_mips_fron_std_out
+# assumes (600 MHz core, five logical cores).
+CYCLES_PER_TICK = 600 / 100 / 5
 # Code alignment alone can move a fixed ratio call by up to 2 thread cycles.
 CYCLES_TOLERANCE = 2
 MEMORY_TOLERANCE = 32
@@ -109,6 +111,15 @@ def add_update_option(parser):
         )
     except ValueError:
         pass
+
+
+def mrhf_tolerance(input_rate):
+    """Return one reference timer tick per input sample in MHz.
+
+    The ASRC/SSRC MHz is a per-block peak, whose timer reading can differ by
+    one tick between runs. 0.001 covers the values' rounding to 3 decimals.
+    """
+    return CYCLES_PER_TICK * input_rate / 1e6 + 0.001
 
 
 def mrhf_key(input_rate, output_rate, deviation, profile):
