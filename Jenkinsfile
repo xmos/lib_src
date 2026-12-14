@@ -116,10 +116,14 @@ pipeline {
                                             }
                                             dir("sim_tests") {
                                                 sh "pytest -q ../test_usage_tables.py" // Committed resource usage tables match their JSON
+                                                // Archive sandbox cleans the 'Build examples' binaries, so rebuild them for the example tests
+                                                dir("../../examples") {
+                                                    xcoreBuild(archiveBins: false)
+                                                }
                                                 // Inside the venv: vpu_ff3_test generates its coefficients with python at build time
                                                 xcoreBuild(archiveBins: false)
                                                 sh "pytest -n 1 -m prepare --junitxml=pytest_result_prepare.xml" // Host models and golden references
-                                                sh "pytest -v -n auto -m main --junitxml=pytest_result_run.xml" // Run in parallel
+                                                sh "pytest -v -n auto --dist=worksteal -m main --junitxml=pytest_result_run.xml" // Run in parallel
                                                 archiveArtifacts artifacts: "gprof_results*/*.png", allowEmptyArchive: true
                                                 sh "pytest -q ../test_memory_usage.py"
                                             }
