@@ -223,30 +223,7 @@ SSRC resource utilisation
 The following XS3 memory measurements use the configuration and method
 described in :ref:`xs3_memory_measurement`.
 
-.. BEGIN GENERATED MEMORY SSRC
-
-.. list-table:: Incremental XS3 memory usage by API profile (bytes)
-   :header-rows: 1
-   :width: 100%
-   :widths: 40 15 15 15 15
-
-   * - API profile
-     - Code
-     - Stack
-     - Library data
-     - Total
-   * - HiFi SSRC (scalar)
-     - 4756
-     - 208
-     - 25244
-     - 30208
-   * - HiFi SSRC (VPU)
-     - 4904
-     - 216
-     - 25248
-     - 30368
-
-.. END GENERATED MEMORY SSRC
+.. include:: ../../tests/firmware/test_memory_usage/tables/ssrc_memory_table.rst
 
 ASRC performance
 ----------------
@@ -275,30 +252,7 @@ ASRC resource utilisation
 The following XS3 memory measurements use the configuration and method
 described in :ref:`xs3_memory_measurement`.
 
-.. BEGIN GENERATED MEMORY ASRC
-
-.. list-table:: Incremental XS3 memory usage by API profile (bytes)
-   :header-rows: 1
-   :width: 100%
-   :widths: 40 15 15 15 15
-
-   * - API profile
-     - Code
-     - Stack
-     - Library data
-     - Total
-   * - HiFi ASRC (scalar)
-     - 5948
-     - 256
-     - 22244
-     - 28448
-   * - HiFi ASRC (VPU)
-     - 4660
-     - 272
-     - 22244
-     - 27176
-
-.. END GENERATED MEMORY ASRC
+.. include:: ../../tests/firmware/test_memory_usage/tables/asrc_memory_table.rst
 
 Implementation detail
 =====================

@@ -10,7 +10,7 @@ These scripts take half a day or so to run due to the large combinatorial space 
 
 import pytest
 import subprocess
-from utils.src_test_utils import vcd2wav, build_firmware_xcommon_cmake
+from utils.src_test_utils import vcd2wav
 import numpy as np
 from scipy.io import wavfile
 import matplotlib.pyplot as plt
@@ -58,11 +58,11 @@ def run_dut(bin_name, cmds, timeout=180, xscope=True):
 
 # @pytest.fixture(scope="module")
 def build_xes():
-    print("Building DUT")
+    # Built by xcoreBuild in tests/hw_tests
     xes = {}
     for build in ["STEP", "SINE"]:
-        build_firmware_xcommon_cmake(Path(__file__).parent / "asrc_task_test_ppm", config=build)
         xes[build] = Path(__file__).parent / "asrc_task_test_ppm" / "bin" / build / f"asrc_task_test_ppm_{build}.xe"
+        assert xes[build].is_file(), f"Executable {xes[build]} doesn't exist; build tests/hw_tests first"
 
     return xes
 
@@ -198,8 +198,8 @@ def characterise_asrc_fn_latency():
     Takes 10 mins or so. Needs to only be run again if the filters change
     """
     asrc_test_dir = HW_TESTS_DIR.parent / "sim_tests" / "asrc_test"
-    build_firmware_xcommon_cmake(asrc_test_dir, config="scalar")
     build_xe = asrc_test_dir / "bin" / "scalar" / "asrc_test_scalar.xe"
+    assert build_xe.is_file(), f"Executable {build_xe} doesn't exist; build tests/sim_tests first"
     num_samples = 300
     step_delay = 100
 

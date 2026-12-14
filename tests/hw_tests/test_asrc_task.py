@@ -7,7 +7,7 @@ Test verify the operation of both SSRC and ASRC (which belong to the multi-rate 
 
 import pytest
 import subprocess
-from utils.src_test_utils import vcd2wav, build_firmware_xcommon_cmake
+from utils.src_test_utils import vcd2wav
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import stft, get_window, find_peaks
@@ -99,8 +99,9 @@ def build_cmd_list_expected_f(input_srs, output_srs, chans, delay_ms, input_freq
 
 @pytest.fixture(scope="module")
 def build_xe():
-    print("Building DUT")
-    xe = build_firmware_xcommon_cmake(Path(__file__).parent / "asrc_task_test")
+    # Built by xcoreBuild in tests/hw_tests
+    xe = Path(__file__).parent / "asrc_task_test" / "bin" / "asrc_task_test.xe"
+    assert xe.is_file(), f"Executable {xe} doesn't exist; build tests/hw_tests first"
     return xe
 
 

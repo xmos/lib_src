@@ -1,0 +1,170 @@
+.. _fig_asrc_mhz:
+
+.. list-table:: ASRC usage per channel (MHz): Scalar (xcore-200, XS3 and VX4 without VPU; XS3 measurements)
+   :header-rows: 1
+   :width: 100%
+   :widths: 22 13 13 13 13 13 13
+
+   * - Input / output rate
+     - 44.1 kHz
+     - 48 kHz
+     - 88.2 kHz
+     - 96 kHz
+     - 176.4 kHz
+     - 192 kHz
+   * - 44.1 kHz
+     - 30
+     - 30
+     - 37
+     - 37
+     - 52
+     - 54
+   * - 48 kHz
+     - 32
+     - 32
+     - 38
+     - 40
+     - 52
+     - 56
+   * - 88.2 kHz
+     - 50
+     - 50
+     - 59
+     - 59
+     - 74
+     - 74
+   * - 96 kHz
+     - 54
+     - 54
+     - 63
+     - 64
+     - 76
+     - 80
+   * - 176.4 kHz
+     - 69
+     - 69
+     - 80
+     - 80
+     - 100
+     - 100
+   * - 192 kHz
+     - 71
+     - 75
+     - 79
+     - 87
+     - 100
+     - 109
+
+.. _fig_asrc_xs3a_vpu_mhz:
+
+.. list-table:: ASRC usage per channel (MHz): XS3 VPU
+   :header-rows: 1
+   :width: 100%
+   :widths: 22 13 13 13 13 13 13
+
+   * - Input / output rate
+     - 44.1 kHz
+     - 48 kHz
+     - 88.2 kHz
+     - 96 kHz
+     - 176.4 kHz
+     - 192 kHz
+   * - 44.1 kHz
+     - 13
+     - 13
+     - 17
+     - 17
+     - 25
+     - 26
+   * - 48 kHz
+     - 14
+     - 15
+     - 18
+     - 19
+     - 25
+     - 27
+   * - 88.2 kHz
+     - 20
+     - 20
+     - 26
+     - 26
+     - 34
+     - 34
+   * - 96 kHz
+     - 20
+     - 22
+     - 27
+     - 29
+     - 35
+     - 37
+   * - 176.4 kHz
+     - 31
+     - 32
+     - 36
+     - 36
+     - 50
+     - 50
+   * - 192 kHz
+     - 31
+     - 34
+     - 36
+     - 39
+     - 50
+     - 55
+
+.. _fig_asrc_vx4b_vpu_mhz:
+
+.. list-table:: ASRC usage per channel (MHz): VX4 VPU
+   :header-rows: 1
+   :width: 100%
+   :widths: 22 13 13 13 13 13 13
+
+   * - Input / output rate
+     - 44.1 kHz
+     - 48 kHz
+     - 88.2 kHz
+     - 96 kHz
+     - 176.4 kHz
+     - 192 kHz
+   * - 44.1 kHz
+     - 11
+     - 11
+     - 14
+     - 14
+     - 21
+     - 22
+   * - 48 kHz
+     - 11
+     - 12
+     - 15
+     - 16
+     - 21
+     - 23
+   * - 88.2 kHz
+     - 17
+     - 18
+     - 22
+     - 22
+     - 28
+     - 28
+   * - 96 kHz
+     - 18
+     - 19
+     - 22
+     - 24
+     - 29
+     - 31
+   * - 176.4 kHz
+     - 28
+     - 28
+     - 31
+     - 31
+     - 41
+     - 41
+   * - 192 kHz
+     - 28
+     - 30
+     - 30
+     - 34
+     - 41
+     - 45

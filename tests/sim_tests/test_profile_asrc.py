@@ -12,7 +12,7 @@ import re
 import matplotlib.pyplot as plt
 import numpy as np
 import contextlib, os
-from utils.src_test_utils import build_firmware_xcommon_cmake, src_mrh_file_name_builder, max_mips_fron_std_out
+from utils.src_test_utils import src_mrh_file_name_builder, max_mips_fron_std_out
 
 
 # For calculating cycle count
@@ -55,10 +55,6 @@ def tmp_dir(new_dir):
     finally:
         os.chdir(curdir)
 
-
-@pytest.mark.prepare
-def test_prepare():
-    build_firmware_xcommon_cmake(Path(__file__).parent / f"asrc_test")
 
 @pytest.mark.parametrize("in_sr", [44100, 176400])
 @pytest.mark.parametrize("out_sr", [48000, 192000])

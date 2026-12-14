@@ -17,7 +17,6 @@ import numpy as np
 from scipy import signal
 import pytest
 from thdncalculator import THDN_and_freq
-from utils.src_test_utils import build_firmware_xcommon_cmake
 
 from lib_src.voice import design
 
@@ -138,12 +137,6 @@ def aligned_bursts(taps, factor):
                                          np.zeros(len(taps), np.int64)]))
             n += len(parts[-1])
     return np.concatenate(parts)
-
-
-@pytest.mark.prepare
-def test_voice_ff3_xs2_prepare():
-    """ Build firmware """
-    build_firmware_xcommon_cmake(Path(__file__).parent / "ff3_voice_test")
 
 
 @pytest.mark.main

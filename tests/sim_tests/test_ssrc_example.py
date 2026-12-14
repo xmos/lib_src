@@ -2,7 +2,6 @@
 # This Software is subject to the terms of the XMOS Public Licence: Version 1.
 
 import math
-import os
 from pathlib import Path
 import re
 import struct
@@ -16,23 +15,10 @@ APP_DIR = Path(__file__).resolve().parents[2] / "examples" / "app_ssrc"
 EXAMPLE_EXECUTABLE = APP_DIR / "bin" / "app_ssrc.xe"
 
 
-@pytest.mark.prepare
-def test_prepare_ssrc_example(tmp_path_factory):
-    build = tmp_path_factory.mktemp("ssrc-example-build")
-    target = os.environ.get("SSRC_EXAMPLE_TARGET", "XK-EVK-XU316")
-    subprocess.run(
-        ["cmake", "-G", "Unix Makefiles", "-S", str(APP_DIR), "-B", str(build),
-         f"-DAPP_HW_TARGET={target}"],
-        check=True,
-    )
-    subprocess.run(["xmake", "-C", str(build), "-j4"], check=True)
-    assert EXAMPLE_EXECUTABLE.is_file(), f"Executable {EXAMPLE_EXECUTABLE} doesn't exist"
-
-
 @pytest.fixture(scope="module")
 def example_executable():
     assert EXAMPLE_EXECUTABLE.is_file(), (
-        f"Executable {EXAMPLE_EXECUTABLE} doesn't exist; run the prepare tests first"
+        f"Executable {EXAMPLE_EXECUTABLE} doesn't exist; build the examples first"
     )
     return EXAMPLE_EXECUTABLE
 

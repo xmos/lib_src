@@ -28,9 +28,7 @@ and::
 
 in the files ``src_ff3_os3.h`` (API for oversampling) and ``src_ff3_ds3.h`` (API for downsampling) respectively.
 
-The OS3 processing takes up to 153 core cycles to compute a sample which translates to 1.53 :math:`{\mu}s` at 100 MHz or 2.448 :math:`{\mu}s` at 62.5 MHz core speed. This permits up to 8 channels of 16 kHz -> 48 kHz sample rate conversion in a single 62.5MHz core.
-
-The DS3 processing takes up to 389 core cycles to compute a sample which translates to 3.89 :math:`{\mu}s` at 100 MHz or 6.224 :math:`{\mu}s` at 62.5 MHz core speed. This permits up to 9 channels of 48 kHz -> 16 kHz sample rate conversion in a single 62.5MHz core.
+The processing cost of each converter is shown in :numref:`fig_fixed_hifi_mhz`.
 
 Both downsample and oversample functions return ``ERROR`` or  ``NO_ERROR`` status codes as defined in the return code enums listed below. The only way these functions can error is if the passed `delay_base` structure member is uninitialized (NULL).
 
@@ -50,35 +48,19 @@ The upsampling functions return the following error codes ::
   If voice quality (65 dB SNR) is required on xcore-200, use ds3_voice or us3_voice.
   If voice quality (75 dB SNR) is required on VPU-equipped XS3 devices, use ff3_96t_ds or ff3_96t_us.
 
-HiFi memory utilisation
-=======================
+HiFi resource utilisation
+=========================
 
-For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
+The MHz and thread cycles use the method described in :ref:`fixed_ratio_mips_measurement`.
+``src_os3_proc`` is timed together with ``src_os3_input`` because its cost depends on the
+delay line alignment, which ``src_os3_input`` advances.
 
-.. BEGIN GENERATED MEMORY FIXED HIFI
+.. include:: ../../tests/sim_tests/mips_tables/fixed_hifi_mips_table.rst
 
-.. list-table:: Incremental XS3 memory usage by API profile (bytes)
-   :header-rows: 1
-   :width: 100%
-   :widths: 40 15 15 15 15
+The following XS3 memory measurements use the configuration and method
+described in :ref:`xs3_memory_measurement`.
 
-   * - API profile
-     - Code
-     - Stack
-     - Library data
-     - Total
-   * - Fixed-factor-of-3 downsampler
-     - 920
-     - 64
-     - 576
-     - 1560
-   * - Fixed-factor-of-3 upsampler
-     - 908
-     - 64
-     - 580
-     - 1552
-
-.. END GENERATED MEMORY FIXED HIFI
+.. include:: ../../tests/firmware/test_memory_usage/tables/fixed_hifi_memory_table.rst
 
 Shared API items
 ================
@@ -124,30 +106,17 @@ that are suitable for voice applications. They provide voice quality SNR (around
     use the XS3-optimised components, which provide better voice quality and use approximately half
     the MIPS. See `ff3_voice_vpu_hdr`_.
 
-Voice memory utilisation
-========================
+Voice resource utilisation
+==========================
 
-For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
+The MHz and thread cycles use the method described in :ref:`fixed_ratio_mips_measurement`.
 
-.. BEGIN GENERATED MEMORY FIXED VOICE
+.. include:: ../../tests/sim_tests/mips_tables/fixed_voice_mips_table.rst
 
-.. list-table:: Incremental XS3 memory usage by API profile (bytes)
-   :header-rows: 1
-   :width: 100%
-   :widths: 40 15 15 15 15
+The following XS3 memory measurements use the configuration and method
+described in :ref:`xs3_memory_measurement`.
 
-   * - API profile
-     - Code
-     - Stack
-     - Library data
-     - Total
-   * - Fixed-factor voice API (scalar)
-     - 784
-     - 40
-     - 300
-     - 1124
-
-.. END GENERATED MEMORY FIXED VOICE
+.. include:: ../../tests/firmware/test_memory_usage/tables/fixed_voice_memory_table.rst
 
 ..
   .. doxygenvariable:: src_ff3v_fir_coefs
@@ -189,62 +158,48 @@ Teams` v5 specification.
     where a full scale input causes a perturbation above full scale at the output.
     To avoid this scenario, ensure that the input amplitude is always 3.5 dB below full scale.
 
-VPU memory utilisation
-======================
+VPU resource utilisation
+========================
 
-This profile covers the fixed factor of 3 and 3/2 VPU APIs together.
-For the XS3 measurement method, see :ref:`xs3_memory_measurement`.
+Each function is called 16000 times per second for one channel. The MHz and thread cycles use the
+method described in :ref:`fixed_ratio_mips_measurement`.
 
-.. BEGIN GENERATED MEMORY FIXED VPU
+.. include:: ../../tests/sim_tests/mips_tables/fixed_vpu_mips_table.rst
 
-.. list-table:: Incremental XS3 memory usage by API profile (bytes)
-   :header-rows: 1
-   :width: 100%
-   :widths: 40 15 15 15 15
+The following XS3 memory measurements use the configuration and method
+described in :ref:`xs3_memory_measurement`. The profile covers the fixed factor
+of 3 and 3/2 VPU APIs together.
 
-   * - API profile
-     - Code
-     - Stack
-     - Library data
-     - Total
-   * - Fixed-factor VPU polyphase API
-     - 1616
-     - 96
-     - 1160
-     - 2872
-
-.. END GENERATED MEMORY FIXED VPU
+.. include:: ../../tests/firmware/test_memory_usage/tables/fixed_vpu_memory_table.rst
 
 .. _ff3_voice_vpu_hdr:
 
 Fixed factor of 3 VPU implementation
 ====================================
 
-The filters use less than half of the cycles of the previous fixed factor of 3 functions but at
+The filters use about half of the cycles of the previous fixed factor of 3 functions but at
 the same time offer a much improved filter response thanks to an increased filter length of 96 taps
 (compared with 72 taps) and use of a Kaiser window with a beta of 4.0.
-The filter specification is shown in :numref:`src_ff3_vpu_filter`.
+The filter specification is shown in :numref:`src_ff3_vpu_filter` and the MHz usage in
+:numref:`fig_fixed_vpu_mhz`.
 
 .. _src_ff3_vpu_filter:
 .. list-table:: Fixed Factor of 3 Voice VPU SRC characteristics
     :header-rows: 1
 
     * - Filter
-      - CPU cycles
       - Passband
       - Stopband
       - Ripple
       - Attenuation
       - Taps
     * - src_ff3_96t_ds
-      - 104
       - 0.475
       - 0.525
       - 0.01 dB
       - 70 dB min
       - 96
     * - src_ff3_96t_us
-      - 85
       - 0.475
       - 0.525
       - 0.01 dB
@@ -281,28 +236,25 @@ Voice quality US3 VPU API
 Fixed factor of 3/2 VPU implementation
 ======================================
 
-The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase architecture to achieve the non-integer rate ratio. Downsampling takes two phases while upsampling takes three. The filters have been designed with a Kaiser window with a beta of 3.2. The filter specification is shown in :numref:`src_ff3_2_vpu_filter`.
+The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase architecture to achieve the non-integer rate ratio. Downsampling takes two phases while upsampling takes three. The filters have been designed with a Kaiser window with a beta of 3.2. The filter specification is shown in :numref:`src_ff3_2_vpu_filter` and the MHz usage in :numref:`fig_fixed_vpu_mhz`.
 
 .. _src_ff3_2_vpu_filter:
 .. list-table:: Fixed Factor of 3/2 Voice VPU SRC characteristics
     :header-rows: 1
 
     * - Filter
-      - CPU cycles
       - Passband
       - Stopband
       - Ripple
       - Attenuation
       - Taps
     * - src_rat_2_3_96t_ds
-      - 112
       - 0.46875
       - 0.53125
       - 0.03 dB
       - 70 dB
       - 96
     * - src_rat_3_2_96t_us
-      - 95
       - 0.46875
       - 0.53125
       - 0.03 dB
@@ -335,4 +287,20 @@ Voice quality US3/2 API
 
 .. doxygengroup:: src_rat_3_2_96t_us
    :content-only:
+
+.. _fixed_ratio_mips_measurement:
+
+*********************************
+Fixed ratio SRC MIPS measurement
+*********************************
+
+The MIPS tables in the fixed ratio SRC sections show the MHz per channel and the thread cycles
+of each fixed ratio SRC function. A thread cycle is one instruction issue slot of a logical core.
+MHz per channel is the thread cycles per 16 kHz frame (one 16 kHz or two 32 kHz samples, or
+three 48 kHz samples) multiplied by 16 kHz, rounded up to 0.01 MHz; cycle counts are rounded to
+the nearest whole cycle. With up to five active logical cores, each logical core runs at 100 MHz
+on a 500 MHz xcore-200 device and at 120 MHz on a 600 MHz XS3 device.
+
+Measurements use the simulator, XTC Tools 15.3.1 and ``-O3``, and time 1000 calls of each
+function. The counts include the call and argument setup and do not depend on the sample values.
 

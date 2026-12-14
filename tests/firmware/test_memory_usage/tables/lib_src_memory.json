@@ -1,0 +1,102 @@
+{
+  "asrc_scalar": {
+    "code": 6456,
+    "data": 26716,
+    "stack": 900
+  },
+  "asrc_task": {
+    "code": 8444,
+    "data": 23784,
+    "stack": 5572
+  },
+  "asrc_vpu": {
+    "code": 5168,
+    "data": 26716,
+    "stack": 916
+  },
+  "async_fifo": {
+    "code": 1584,
+    "data": 944,
+    "stack": 708
+  },
+  "baseline_asrc_scalar": {
+    "code": 508,
+    "data": 4472,
+    "stack": 644
+  },
+  "baseline_asrc_task": {
+    "code": 508,
+    "data": 1040,
+    "stack": 644
+  },
+  "baseline_asrc_vpu": {
+    "code": 508,
+    "data": 4472,
+    "stack": 644
+  },
+  "baseline_async_fifo": {
+    "code": 508,
+    "data": 616,
+    "stack": 644
+  },
+  "baseline_fixed_ds3": {
+    "code": 508,
+    "data": 1300,
+    "stack": 644
+  },
+  "baseline_fixed_os3": {
+    "code": 508,
+    "data": 520,
+    "stack": 644
+  },
+  "baseline_fixed_voice": {
+    "code": 508,
+    "data": 380,
+    "stack": 644
+  },
+  "baseline_fixed_vpu_poly": {
+    "code": 508,
+    "data": 1268,
+    "stack": 644
+  },
+  "baseline_ssrc_scalar": {
+    "code": 508,
+    "data": 4432,
+    "stack": 644
+  },
+  "baseline_ssrc_vpu": {
+    "code": 508,
+    "data": 4432,
+    "stack": 644
+  },
+  "fixed_ds3": {
+    "code": 1428,
+    "data": 1876,
+    "stack": 708
+  },
+  "fixed_os3": {
+    "code": 1416,
+    "data": 1100,
+    "stack": 708
+  },
+  "fixed_voice": {
+    "code": 1292,
+    "data": 680,
+    "stack": 684
+  },
+  "fixed_vpu_poly": {
+    "code": 2124,
+    "data": 2428,
+    "stack": 740
+  },
+  "ssrc_scalar": {
+    "code": 5264,
+    "data": 29676,
+    "stack": 852
+  },
+  "ssrc_vpu": {
+    "code": 5412,
+    "data": 29680,
+    "stack": 860
+  }
+}

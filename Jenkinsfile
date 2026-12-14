@@ -115,14 +115,17 @@ pipeline {
                                                 sh "pytest -v -n auto --junitxml=pytest_result_model.xml" // Python models only, no xsim
                                             }
                                             dir("sim_tests") {
-                                                sh "pytest -q ../test_mips_usage.py"
-                                                sh "pytest -n 1 -m prepare --junitxml=pytest_result_prepare.xml" // Build stage
-                                                sh "pytest -v -n auto -m main --junitxml=pytest_result_run.xml" // Run in parallel
-                                                archiveArtifacts artifacts: "mips_report*.csv", allowEmptyArchive: true
-                                                stash name: 'mips_reports_xs3a', includes: 'mips_report_asrc_xs3a.csv,mips_report_ssrc_xs3a.csv'
+                                                sh "pytest -q ../test_usage_tables.py" // Committed resource usage tables match their JSON
+                                                // Archive sandbox cleans the 'Build examples' binaries, so rebuild them for the example tests
+                                                dir("../../examples") {
+                                                    xcoreBuild(archiveBins: false)
+                                                }
+                                                // Inside the venv: vpu_ff3_test generates its coefficients with python at build time
+                                                xcoreBuild(archiveBins: false)
+                                                sh "pytest -n 1 -m prepare --junitxml=pytest_result_prepare.xml" // Host models and golden references
+                                                sh "pytest -v -n auto --dist=worksteal -m main --junitxml=pytest_result_run.xml" // Run in parallel
                                                 archiveArtifacts artifacts: "gprof_results*/*.png", allowEmptyArchive: true
                                                 sh "pytest -q ../test_memory_usage.py"
-                                                stash name: 'memory_usage_xs3a', includes: 'memory_usage.csv'
                                             }
                                         }
                                     }
@@ -135,6 +138,8 @@ pipeline {
                             junit "${REPO_NAME}/tests/model_tests/pytest_result_model.xml"
                             junit "${REPO_NAME}/tests/sim_tests/pytest_result_prepare.xml"
                             junit "${REPO_NAME}/tests/sim_tests/pytest_result_run.xml"
+                            // Measured resource usage tables, to commit when a change is expected
+                            archiveArtifacts artifacts: "${REPO_NAME}/tests/**/measured/**", allowEmptyArchive: true
                         }
                         cleanup {
                             xcoreCleanSandbox()
@@ -184,17 +189,22 @@ pipeline {
                         println "Stage running on ${env.NODE_NAME}"
                         dir(REPO_NAME) {
                             checkoutScmShallow()
-                            dir("doc/python") {
-                                withTools(params.TOOLS_VERSION_XS) {
+                            withTools(params.TOOLS_VERSION_XS) {
+                                dir("tests"){
                                     createVenv(reqFile: "requirements.txt")
-                                    withVenv {
-                                        withResetXTAG("XCORE-AI-EXPLORER") { xtagIds ->
-                                            sh "python -m doc_asrc.py --adapter-id " + xtagIds[0]
-                                            stash name: 'doc_asrc_output', includes: '_build/**'
-                                        }
-                                    } // withVenv
-                                } // withTools
-                            } // dir("doc/python")
+                                }
+                                dir("tests/hw_tests/asrc_test_xscope_fileio") {
+                                    xcoreBuild(archiveBins: false)
+                                }
+                                dir("doc/python") {
+                                        withVenv('../../tests') {
+                                            withResetXTAG("XCORE-AI-EXPLORER") { xtagIds ->
+                                                sh "python -m doc_asrc.py --adapter-id " + xtagIds[0]
+                                                stash name: 'doc_asrc_output', includes: '_build/**'
+                                            }
+                                        } // withVenv
+                                } // dir("doc/python")
+                            } // withTools
                         } // dir(REPO_NAME)
                     } // steps
                     post {
@@ -263,12 +273,9 @@ pipeline {
                                                 dir("sim_tests") {
                                                     sh "pytest -v test_mrhf.py::test_asrc_profile_selftest --junitxml=pytest_vx4_profile.xml"
                                                     sh "pytest -v test_asynchronous_fifo.py::test_asynchronous_fifo_output --junitxml=pytest_vx4_fifo.xml"
-                                                    sh "pytest -v 'test_mrhf.py::test_prepare[asrc]' --junitxml=pytest_vx4_asrc_prepare.xml"
-                                                    sh "pytest -v -n auto test_mrhf.py::test_asrc --junitxml=pytest_vx4_asrc.xml"
-                                                    sh "pytest -v 'test_mrhf.py::test_prepare[ssrc]' --junitxml=pytest_vx4_ssrc_prepare.xml"
-                                                    sh "pytest -v -n auto test_mrhf.py::test_ssrc --junitxml=pytest_vx4_ssrc.xml"
-                                                    archiveArtifacts artifacts: "mips_report*.csv", allowEmptyArchive: true
-                                                    stash name: 'mips_reports_vx4b', includes: 'mips_report_asrc_vx4b.csv,mips_report_ssrc_vx4b.csv'
+                                                    sh "pytest -v test_mrhf.py::test_prepare --junitxml=pytest_vx4_mrhf_prepare.xml"
+                                                    // One session, so the measured MIPS tables include both converters
+                                                    sh "pytest -v -n auto test_mrhf.py::test_asrc test_mrhf.py::test_ssrc --junitxml=pytest_vx4_mrhf.xml"
                                                 }
                                             }
                                         }
@@ -281,10 +288,10 @@ pipeline {
                         always {
                             junit testResults: "${REPO_NAME}/tests/sim_tests/pytest_vx4_profile.xml", allowEmptyResults: true
                             junit testResults: "${REPO_NAME}/tests/sim_tests/pytest_vx4_fifo.xml", allowEmptyResults: true
-                            junit testResults: "${REPO_NAME}/tests/sim_tests/pytest_vx4_asrc_prepare.xml", allowEmptyResults: true
-                            junit testResults: "${REPO_NAME}/tests/sim_tests/pytest_vx4_asrc.xml", allowEmptyResults: true
-                            junit testResults: "${REPO_NAME}/tests/sim_tests/pytest_vx4_ssrc_prepare.xml", allowEmptyResults: true
-                            junit testResults: "${REPO_NAME}/tests/sim_tests/pytest_vx4_ssrc.xml", allowEmptyResults: true
+                            junit testResults: "${REPO_NAME}/tests/sim_tests/pytest_vx4_mrhf_prepare.xml", allowEmptyResults: true
+                            junit testResults: "${REPO_NAME}/tests/sim_tests/pytest_vx4_mrhf.xml", allowEmptyResults: true
+                            // Measured VX4 MIPS tables, to commit when a change is expected
+                            archiveArtifacts artifacts: "${REPO_NAME}/tests/**/measured/**", allowEmptyArchive: true
                         }
                         cleanup {
                             xcoreCleanSandbox()
@@ -307,25 +314,8 @@ pipeline {
                     dir("doc/python") {
                         unstash 'doc_asrc_output'
                     }
-
-                    dir("tests/sim_tests") {
-                        unstash 'mips_reports_xs3a'
-                        unstash 'mips_reports_vx4b'
-                        unstash 'memory_usage_xs3a'
-                    }
-                    dir("doc/python") {
-                        withTools(params.TOOLS_VERSION_XS) {
-                            createVenv(reqFile: "requirements.txt")
-                            withVenv {
-                                sh "python generate_mips_usage.py ../../tests/sim_tests ../rst"
-                                sh "python generate_memory_usage.py ../../tests/sim_tests/memory_usage.csv ../rst"
-                                sh "python check_resource_usage_matches.py"
-                            }
-                        }
-                    }
-
                     warnError("Docs") {
-                        buildDocs(xmosdocVenvPath: "doc/python")
+                        buildDocs()
                     }
                 }
             }

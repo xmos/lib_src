@@ -67,25 +67,7 @@ Memory utilisation
 The ASRC task profile includes the ASRC and FIFO. For the XS3 measurement
 method, see :ref:`xs3_memory_measurement`.
 
-.. BEGIN GENERATED MEMORY ASRC TASK
-
-.. list-table:: Incremental XS3 memory usage by API profile (bytes)
-   :header-rows: 1
-   :width: 100%
-   :widths: 40 15 15 15 15
-
-   * - API profile
-     - Code
-     - Stack
-     - Library data
-     - Total
-   * - ASRC task API (includes ASRC)
-     - 7936
-     - 4928
-     - 22744
-     - 35608
-
-.. END GENERATED MEMORY ASRC TASK
+.. include:: ../../../tests/firmware/test_memory_usage/tables/asrc_task_memory_table.rst
 
 Latency characterisation
 ========================

@@ -6,8 +6,6 @@ import subprocess
 
 import pytest
 
-from utils.src_test_utils import build_firmware_xcommon_cmake
-
 # These need to match the defines in asynchronous_fifo_example.c
 NUM_SAMPLES = 1000
 FIFO_LENGTH = 100
@@ -15,14 +13,9 @@ APP_DIR = Path(__file__).resolve().parents[2] / "examples" / "app_asynchronous_f
 XE = APP_DIR / "bin" / "app_asynchronous_fifo.xe"
 
 
-@pytest.mark.prepare
-def test_prepare_asynchronous_fifo():
-    build_firmware_xcommon_cmake(APP_DIR)
-    assert XE.exists(), f"Executable file {XE} doesn't exist"
-
-
 @pytest.mark.main
 def test_asynchronous_fifo_output():
+    assert XE.is_file(), f"Executable {XE} doesn't exist; build the examples first"
     result = subprocess.run(["xsim", str(XE)], capture_output=True, text=True, timeout=360)
     assert result.returncode == 0, (
         f"asynchronous FIFO simulation exited {result.returncode}\n"

@@ -6,7 +6,6 @@ from pathlib import Path
 import subprocess
 import pytest
 from thdncalculator import THDN_and_freq
-from utils.src_test_utils import build_firmware_xcommon_cmake
 import tempfile
 import shutil
 import contextlib
@@ -138,12 +137,6 @@ def tmp_dir(new_dir):
     finally:
         os.chdir(curdir)
         shutil.rmtree(new_dir)
-
-@pytest.mark.parametrize("num_taps", [96, 72])
-@pytest.mark.prepare
-def test_src_vpu_ff3_prepare(num_taps):
-    print(f"Building for num_taps {num_taps}")
-    build_firmware_xcommon_cmake(Path(__file__).parent / "vpu_ff3_test", config=f"{num_taps}t")
 
 @pytest.mark.parametrize(
     "test_freq", [

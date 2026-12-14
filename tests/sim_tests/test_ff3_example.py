@@ -1,7 +1,6 @@
 # Copyright 2026 XMOS LIMITED.
 # This Software is subject to the terms of the XMOS Public Licence: Version 1.
 
-import os
 from pathlib import Path
 import struct
 import subprocess
@@ -28,23 +27,10 @@ APP_DIR = Path(__file__).resolve().parents[2] / "examples" / "app_ff3"
 EXAMPLE_EXECUTABLE = APP_DIR / "bin" / "app_ff3.xe"
 
 
-@pytest.mark.prepare
-def test_prepare_ff3_example(tmp_path_factory):
-    build = tmp_path_factory.mktemp("ff3-example-build")
-    target = os.environ.get("FF3_EXAMPLE_TARGET", "XK-EVK-XU316")
-    subprocess.run(
-        ["cmake", "-G", "Unix Makefiles", "-S", str(APP_DIR), "-B", str(build),
-         f"-DAPP_HW_TARGET={target}"],
-        check=True,
-    )
-    subprocess.run(["xmake", "-C", str(build), "-j4"], check=True)
-    assert EXAMPLE_EXECUTABLE.is_file(), f"Executable {EXAMPLE_EXECUTABLE} doesn't exist"
-
-
 @pytest.mark.main
 def test_ff3_example(tmp_path):
     assert EXAMPLE_EXECUTABLE.is_file(), (
-        f"Executable {EXAMPLE_EXECUTABLE} doesn't exist; run the prepare tests first"
+        f"Executable {EXAMPLE_EXECUTABLE} doesn't exist; build the examples first"
     )
     result = subprocess.run(
         ["xsim", "--max-cycles", "10000000", str(EXAMPLE_EXECUTABLE)],
