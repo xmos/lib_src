@@ -69,9 +69,9 @@ class asrc_util:
     def build_model_exe(self, target):
         file_dir = Path(__file__).resolve().parent
         if target == "asrc_dut":
-            # Built by xcoreBuild in tests/hw_tests
+            # Built by xcoreBuild in tests/hw_tests/asrc_test_xscope_fileio
             xe = file_dir / ".." / ".." / "tests" / "hw_tests" / "asrc_test_xscope_fileio" / "bin" / "asrc_test_xscope_fileio.xe"
-            assert xe.is_file(), f"Executable {xe} doesn't exist; build tests/hw_tests first"
+            assert xe.is_file(), f"Executable {xe} doesn't exist; build tests/hw_tests/asrc_test_xscope_fileio first"
             return xe
         else: # x86 app
             testpath = file_dir / ".." / ".." / "tests" / "sim_tests" / f"{target}_test"

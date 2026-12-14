@@ -189,7 +189,7 @@ pipeline {
                                 dir("tests"){
                                     createVenv(reqFile: "requirements.txt")
                                 }
-                                dir("tests/hw_tests") {
+                                dir("tests/hw_tests/asrc_test_xscope_fileio") {
                                     xcoreBuild(archiveBins: false)
                                 }
                                 dir("doc/python") {

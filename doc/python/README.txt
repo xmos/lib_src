@@ -24,12 +24,12 @@ Python 3.9 or above. Make sure the dependencies listed in lib_src/requirements.t
 
 
 
-To run the script, first build the xcore test apps, then:
+To run the script, first build the xcore test app, then:
 
-	cd ../../tests/hw_tests
+	cd ../../tests/hw_tests/asrc_test_xscope_fileio
 	cmake -G "Unix Makefiles" -B build
 	xmake -C build
-	cd ../../doc/python
+	cd ../../../doc/python
 	python3 doc_asrc.py
 
 
