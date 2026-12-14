@@ -19,7 +19,7 @@ from pathlib import Path
 import subprocess
 import sys
 from utils import run_xcoreai
-from utils.src_test_utils import build_firmware_xcommon_cmake, build_host_app_xcommon_cmake
+from utils.src_test_utils import build_host_app_xcommon_cmake
 
 
 class asrc_util:
@@ -67,12 +67,12 @@ class asrc_util:
         self.rstFile = ""
 
     def build_model_exe(self, target):
-        build_host_app_xcommon_cmake
         file_dir = Path(__file__).resolve().parent
         if target == "asrc_dut":
-            testpath = file_dir / ".." / ".." / "tests" / "hw_tests" / "asrc_test_xscope_fileio"
-            build_firmware_xcommon_cmake(testpath)
-            return testpath / "bin" / "asrc_test_xscope_fileio.xe"
+            # Built by xcoreBuild in tests/hw_tests
+            xe = file_dir / ".." / ".." / "tests" / "hw_tests" / "asrc_test_xscope_fileio" / "bin" / "asrc_test_xscope_fileio.xe"
+            assert xe.is_file(), f"Executable {xe} doesn't exist; build tests/hw_tests first"
+            return xe
         else: # x86 app
             testpath = file_dir / ".." / ".." / "tests" / "sim_tests" / f"{target}_test"
             build_host_app_xcommon_cmake(testpath)

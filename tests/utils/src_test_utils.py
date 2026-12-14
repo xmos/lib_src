@@ -254,46 +254,6 @@ def compare_results_ff3(stdout, golden_signal_0, golden_signal_1):
     return same
 
 
-def build_firmware_xcommon_cmake(testpath, config=None):
-    test_dir = testpath
-    testname = testpath.name
-    assert test_dir.exists(), f"test directory {test_dir} doesn't exist"
-    build_dir = test_dir / "build"
-    if build_dir.exists() and build_dir.is_dir():
-        shutil.rmtree(build_dir) # Delete the build directory :|
-
-    cmake_cmd = ["cmake", "-B", build_dir, "-S", test_dir]
-    ret = subprocess.run(
-            cmake_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=test_dir
-    )
-    assert ret.returncode == 0, f"CMAKE command failed. stdout = {ret.stdout}"
-    target = testname
-    if config: # Build only the specified config
-        target = f"{target}_{config}"
-        make_cmd = ["xmake", "-j", "-C", build_dir, config]
-    else: # Build everything
-        make_cmd = ["xmake", "-j", "-C", build_dir]
-
-    ret = subprocess.run(
-            make_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=test_dir
-    )
-    assert ret.returncode == 0, f"MAKE command failed. stdout = {ret.stdout}"
-
-    if config: # Get the xe for the specified config
-        xe = test_dir / "bin" / f"{config}" / f"{target}.xe"
-        assert xe.exists(), f"Executable file {xe} doesn't exist"
-        return xe
-    else:
-        # Check if more than one executables were created
-        xe = [f for f in Path(test_dir / "bin").rglob("*.xe")]
-        print(xe)
-        assert len(xe) > 0, "Nothing got built"
-        if len(xe) == 1:
-            return xe[0]
-        else:
-            return xe # Return a list of all built executables
-
-
 def build_host_app_xcommon_cmake(testpath):
     test_dir = testpath
     testname = testpath.name

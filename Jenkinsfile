@@ -189,6 +189,9 @@ pipeline {
                                 dir("tests"){
                                     createVenv(reqFile: "requirements.txt")
                                 }
+                                dir("tests/hw_tests") {
+                                    xcoreBuild(archiveBins: false)
+                                }
                                 dir("doc/python") {
                                         withVenv('../../tests') {
                                             withResetXTAG("XCORE-AI-EXPLORER") { xtagIds ->
