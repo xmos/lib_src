@@ -6,6 +6,9 @@ UNRELEASED
 
   * ADDED: ``python -m lib_src.coefs`` generates every coefficient table;
     ``--check`` verifies the committed tables and their accumulator range
+  * CHANGED: The synchronous SRC tests compare outputs with a single scipy
+    reference resampler using each SRC's own taps, within a tolerance per
+    implementation
 
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for
