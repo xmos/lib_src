@@ -19,9 +19,9 @@ UNRELEASED
   * ADDED: Documentation for memory usage of all APIs
   * FIXED: ASRC/SSRC stack multipliers allocating too much memory
   * REMOVED: Support for legacy cmake build system
-  * ADDED: lib_src.voice Python package with filter design, float models and
-    coefficient generation for the voice fixed factor of 3 and 3/2 SRCs, and
-    host-only model tests
+  * ADDED: lib_src.voice Python package with filter design and coefficient
+    generation for the voice fixed factor of 3 and 3/2 SRCs, and host-only
+    design tests
   * CHANGED: Voice SRC coefficient files are now generated with
     ``python -m lib_src.coefs`` (``python -m lib_src.voice.generate`` for custom
     tap counts and names). This replaces src_ff3_fir_gen.py,
