@@ -24,8 +24,8 @@ lib_src components
 
   * Voice quality fixed factor sample rate conversion:
 
-    * Synchronous factor of 3 downsample function (``src_ds3_voice``)
-    * Synchronous factor of 3 oversample function (``src_us3_voice``)
+    * Synchronous factor of 3 downsample function (``src_ff3_72t_ds``)
+    * Synchronous factor of 3 oversample function (``src_ff3_72t_us``)
 
   * Voice quality fixed factor sample rate conversion optimised for XS3:
 
@@ -44,7 +44,7 @@ The component listing above includes three different component options that supp
 3 up/downsampling. To order to choose which one to use follow these steps:
 
   #. If HiFi quality (130 dB SNR) up/downsampling is required, use ``src_ds3`` or ``src_os3``.
-  #. If voice quality (65 dB SNR) is required on xcore-200, use ``src_ds3_voice`` or ``src_us3_voice``.
+  #. If voice quality (65 dB SNR) is required on xcore-200, use ``src_ff3_72t_ds`` or ``src_ff3_72t_us``.
   #. If voice quality (75 dB SNR) is required on VPU-equipped XS3 devices, use ``src_ff3_96t_ds`` or ``src_ff3_96t_us``.
 
 API support by architecture
@@ -84,14 +84,14 @@ architectures.
      - No
      - No
      - No
-   * - ``src_ds3_voice``
+   * - ``src_ff3_72t_ds``
+     - Yes
      - Yes
      - No
      - No
-     - No
-   * - ``src_us3_voice``
+   * - ``src_ff3_72t_us``
      - Yes
-     - No
+     - Yes
      - No
      - No
    * - ``src_ff3_96t_ds``

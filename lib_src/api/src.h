@@ -8,11 +8,8 @@
 #include "src_ff3_os3.h"
 #include "src_ff3v_fir_coefs.h"
 #if defined(__XS2A__) || defined(__XS3A__)
-#include "src_ff3v_voice.h"
-#endif
-#if (defined(__XS3A__)) // Only available for XS3 with VPU
 #include "src_poly.h"
-#endif // __XS3A__
+#endif
 #include <stdint.h>
 
 #if defined(__cplusplus) || defined(__XC__)

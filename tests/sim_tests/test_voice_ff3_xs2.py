@@ -1,7 +1,7 @@
 # Copyright 2023-2026 XMOS LIMITED.
 # This Software is subject to the terms of the XMOS Public Licence: Version 1.
 """
-Round trip test for the deprecated fixed factor of 3 voice SRC (src_ds3_voice / src_us3_voice).
+Round trip test for the deprecated fixed factor of 3 voice SRC (src_ff3_72t_ds / src_ff3_72t_us).
 
 A 48 kHz sine is decimated to 16 kHz and interpolated back to 48 kHz by an xcore test app.
 Both outputs must match a bit-exact Python model and meet THD+N and gain limits.
@@ -52,7 +52,7 @@ def gen_sig(f, vol=0.8, length_s=sig_len_s):
 
 def output_stage(acc):
     """
-    Final stage of the src_ds3_voice/src_us3_voice functions: add 2^29 to the 64-bit
+    Final stage of the src_ff3_72t_ds/src_ff3_72t_us functions: add 2^29 to the 64-bit
     accumulator of Q30 products, saturate and take bits [61:30] (round half up).
     """
     r = (acc + (1 << 29)) >> 30
@@ -60,7 +60,7 @@ def output_stage(acc):
 
 
 def model_ds3(sig48k, coefs):
-    """Bit-exact model of the src_ds3_voice_add_sample/add_final_sample sequence."""
+    """Bit-exact model of the src_ff3_72t_ds function."""
     acc = np.convolve(sig48k.astype(np.int64), coefs["flat"])
     # Each output is computed when the last of its three input samples arrives
     acc = acc[num_phases - 1:len(sig48k):num_phases]
@@ -68,11 +68,11 @@ def model_ds3(sig48k, coefs):
 
 
 def model_us3(sig16k, coefs):
-    """Bit-exact model of the src_us3_voice_input_sample/get_next_sample sequence."""
+    """Bit-exact model of the src_ff3_72t_us function."""
     stuffed = np.zeros(len(sig16k) * num_phases, np.int64)
     stuffed[0::num_phases] = sig16k
     acc = np.convolve(stuffed, coefs["flat"])[:len(stuffed)]
-    # src_us3_voice applies the x3 upsampling gain to the accumulator before rounding
+    # src_ff3_72t_us applies the x3 upsampling gain to the accumulator before rounding
     return output_stage(num_phases * acc)
 
 
@@ -145,7 +145,7 @@ def aligned_bursts(taps, factor):
 def test_voice_ff3_xs2(test_freq, arch):
     """ Runs a sine through ds3 and back through us3 in the simulator and checks THD+N """
     file_dir = Path(__file__).parent
-    xe = file_dir / "ff3_voice_test" / "bin" / arch / f"ff3_voice_test_{arch}.xe"
+    xe = file_dir / "fixed_ratio_voice_test" / "bin" / f"ff3v_{arch}" / f"fixed_ratio_voice_test_ff3v_{arch}.xe"
     working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_xs2", dir=file_dir))
     taps = design.ff3_legacy_remez()
     coefs = design.legacy_ff3v_coefs(taps)
@@ -176,14 +176,14 @@ def test_voice_ff3_xs2(test_freq, arch):
 @pytest.mark.parametrize("arch", ["xs2", "xs3"])
 def test_voice_ff3_xs2_us_saturation(arch):
     """
-    Exercises the output saturation of src_us3_voice. The filter gain at 997 Hz is ~+0.44 dB,
+    Exercises the output saturation of src_ff3_72t_us. The filter gain at 997 Hz is ~+0.44 dB,
     so a 0.93 full scale input stays below full scale after ds3 but goes above it after us3.
     The clipped output is only checked against the bit-exact model.
     """
     test_freq = 997
     vol = 0.93
     file_dir = Path(__file__).parent
-    xe = file_dir / "ff3_voice_test" / "bin" / arch / f"ff3_voice_test_{arch}.xe"
+    xe = file_dir / "fixed_ratio_voice_test" / "bin" / f"ff3v_{arch}" / f"fixed_ratio_voice_test_ff3v_{arch}.xe"
     working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_xs2_sat", dir=file_dir))
     coefs = design.legacy_ff3v_coefs(design.ff3_legacy_remez())
     int32_max = np.iinfo(np.int32).max
@@ -209,12 +209,12 @@ def test_voice_ff3_xs2_us_saturation(arch):
 @pytest.mark.parametrize("arch", ["xs2", "xs3"])
 def test_voice_ff3_xs2_ds_saturation(arch):
     """
-    Exercises the output saturation of src_ds3_voice. The worst-case burst and its negation,
+    Exercises the output saturation of src_ff3_72t_ds. The worst-case burst and its negation,
     at each input alignment, drive the downsampler sum beyond both rails.
     Both outputs are only checked against the bit-exact model.
     """
     file_dir = Path(__file__).parent
-    xe = file_dir / "ff3_voice_test" / "bin" / arch / f"ff3_voice_test_{arch}.xe"
+    xe = file_dir / "fixed_ratio_voice_test" / "bin" / f"ff3v_{arch}" / f"fixed_ratio_voice_test_ff3v_{arch}.xe"
     working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_xs2_ds_sat", dir=file_dir))
     coefs = design.legacy_ff3v_coefs(design.ff3_legacy_remez())
     sig48k = aligned_bursts(coefs["flat"], num_phases)

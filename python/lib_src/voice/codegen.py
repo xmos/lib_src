@@ -45,7 +45,7 @@ def format_array_2d(values, per_line=6):
 def write_ff3_files(output_dir, name, coefs_q30, cmd, years="2023-2026"):
     """
     Write ``<name>_coefs.h`` and ``<name>_coefs.c`` for a fixed factor of 3 SRC,
-    the VPU ff3 SRC or the scalar src_ds3_voice/src_us3_voice functions.
+    the VPU ff3 SRC or the scalar src_ff3_72t_ds/src_ff3_72t_us functions.
 
     ``coefs_q30`` is the ``[num_phases][taps_per_phase]`` polyphase table.
     """

@@ -1,11 +1,19 @@
-// Copyright 2023-2026 XMOS LIMITED.
+// Copyright 2016-2026 XMOS LIMITED.
 // This Software is subject to the terms of the XMOS Public Licence: Version 1.
 
-#ifndef _SRC_POLY_VPU_H_
-#define _SRC_POLY_VPU_H_
+#pragma once
 
-#include "stdint.h"
+// Fixed ratio voice SRC. SRC_USE_VPU (use_vpu.h) selects the src_ff3_72t_* implementation,
+// the other functions are VPU only and are declared on XS3.
+
+#include <stdint.h>
+
+#if defined(__XS2A__) || defined(__XS3A__) || defined(__DOXYGEN__)
+
+#include "use_vpu.h"
 #include "src_low_level.h"
+
+#if defined(__XS3A__)
 
 /**
  * @brief Saturates a 64-bit accumulator to int32_t
@@ -47,45 +55,106 @@ static inline int32_t src_mul_sat_s64_to_s32(int64_t acc, int32_t gain)
     return ah;
 }
 
+#endif // __XS3A__
+
+/**
+ * @brief Rounds a 64-bit accumulator of Q30 products to nearest and saturates it to int32_t
+ *
+ * @param acc   64-bit accumulator of Q30 products, acc + 2^29 must fit in 64 bits
+ * @return      (acc + 2^29) >> 30 saturated to the int32_t range
+ */
+static inline int32_t src_round_sat_q30_s64_to_s32(int64_t acc)
+{
+    int32_t ah = (int32_t)(acc >> 32);
+    int32_t al = (int32_t)acc;
+    const int32_t half = 1 << 29;
+    const int32_t one = 1;
+    const int32_t q = 30;
+    asm("maccs %0, %1, %2, %3" : "=r" (ah), "=r" (al) : "r" (half), "r" (one), "0" (ah), "1" (al));
+    asm("lsats %0, %1, %2" : "=r" (ah), "=r" (al) : "r" (q), "0" (ah), "1" (al));
+    asm("lextract %0, %1, %2, %3, 32" : "=r" (ah) : "r" (ah), "r" (al), "r" (q));
+    return ah;
+}
+
 // If you want to undestand any of this better,
 // read Richard G. Lyons "Understanding digital signal processing"
 // capters 10.1 - 10.7, 10.10 - 10.11
 
-
+/**
+ * \addtogroup src_ff3_72t_ds src_ff3_72t_ds
+ *
+ * The public API for using SRC.
+ * @{
+ */
 
 /**
- * @brief Performs VPU-optimised 72 taps polyphase fixed-factor-of-3 downsampling
- * 
+ * @brief Performs 72 taps polyphase fixed-factor-of-3 downsampling
+ *
+ * Uses the VPU if SRC_USE_VPU is set, the scalar unit otherwise. The output is saturated.
+ *
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
- * @param coefs_ff3     Three-phase FIR coefficients array with [3][24] dimensions
+ * @param coefs_ff3     Three-phase FIR coefficients array with [3][24] dimensions,
+ *                      for example ``src_ff3v_fir_coefs``
  * @param state_ds      Three-phase FIR state array with [3][24] dimensions
+ * @note coefs_ff3 and state_ds have to be double word (8 byte) aligned
  */
 static inline void src_ff3_72t_ds(int32_t samp_in[3], int32_t samp_out[1], const int32_t coefs_ff3[3][24], int32_t state_ds[3][24])
 {
+#if SRC_USE_VPU
     int64_t acc = fir_s32_24t(0, state_ds[0], coefs_ff3[0], samp_in[0]);
     acc = fir_s32_24t(acc, state_ds[1], coefs_ff3[1], samp_in[1]);
     acc = fir_s32_24t(acc, state_ds[2], coefs_ff3[2], samp_in[2]);
 
     samp_out[0] = src_sat_s64_to_s32(acc);
+#else
+    int64_t acc = fir_s32_24t_cpu(0, state_ds[0], coefs_ff3[0], samp_in[0]);
+    acc = fir_s32_24t_cpu(acc, state_ds[1], coefs_ff3[1], samp_in[1]);
+    acc = fir_s32_24t_cpu(acc, state_ds[2], coefs_ff3[2], samp_in[2]);
+
+    samp_out[0] = src_round_sat_q30_s64_to_s32(acc);
+#endif
 }
 
+/**@}*/ // END: addtogroup src_ff3_72t_ds
+
 /**
- * @brief Performs VPU-optimised 72 taps polyphase fixed-factor-of-3 upsampling
- * 
+ * \addtogroup src_ff3_72t_us src_ff3_72t_us
+ *
+ * The public API for using SRC.
+ * @{
+ */
+
+/**
+ * @brief Performs 72 taps polyphase fixed-factor-of-3 upsampling
+ *
+ * Uses the VPU if SRC_USE_VPU is set, the scalar unit otherwise. The output is
+ * multiplied by 3, the upsampling gain, and saturated.
+ *
  * @param samp_in       Value to be upsampled
  * @param samp_out      Upsampled output
- * @param coefs_ff3     Three-phase FIR coefficients array with [3][24] dimensions
+ * @param coefs_ff3     Three-phase FIR coefficients array with [3][24] dimensions,
+ *                      for example ``src_ff3v_fir_coefs``
  * @param state_us      FIR state array with 24 elements in it
+ * @note coefs_ff3 and state_us have to be double word (8 byte) aligned
  * @note samp_in and samp_out have to be different memory locations
  */
 static inline void src_ff3_72t_us(int32_t samp_in[1], int32_t samp_out[3], const int32_t coefs_ff3[3][24], int32_t state_us[24])
 {
+#if SRC_USE_VPU
     samp_out[0] = src_mul_sat_s64_to_s32(fir_s32_24t(0, state_us, coefs_ff3[2], samp_in[0]), 3);
     samp_out[1] = src_mul_sat_s64_to_s32(conv_s32_24t(0, state_us, coefs_ff3[1]), 3);
     samp_out[2] = src_mul_sat_s64_to_s32(conv_s32_24t(0, state_us, coefs_ff3[0]), 3);
+#else
+    samp_out[0] = src_round_sat_q30_s64_to_s32(3 * fir_s32_24t_cpu(0, state_us, coefs_ff3[2], samp_in[0]));
+    samp_out[1] = src_round_sat_q30_s64_to_s32(3 * conv_s32_24t_cpu(0, state_us, coefs_ff3[1]));
+    samp_out[2] = src_round_sat_q30_s64_to_s32(3 * conv_s32_24t_cpu(0, state_us, coefs_ff3[0]));
+#endif
 }
 
+/**@}*/ // END: addtogroup src_ff3_72t_us
+
+#if defined(__XS3A__) || defined(__DOXYGEN__)
 
 /**
  * \addtogroup src_ff3_96t_ds src_ff3_96t_ds
@@ -96,7 +165,7 @@ static inline void src_ff3_72t_us(int32_t samp_in[1], int32_t samp_out[3], const
 
 /**
  * @brief Performs VPU-optimised 96 taps polyphase fixed-factor-of-3 downsampling
- * 
+ *
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
  * @param coefs_ff3     Three-phase FIR coefficients array with [3][32] dimensions
@@ -122,7 +191,7 @@ static inline void src_ff3_96t_ds(int32_t samp_in[3], int32_t samp_out[1], const
 
 /**
  * @brief Performs VPU-optimised 96 taps polyphase fixed-factor-of-3 upsampling
- * 
+ *
  * @param samp_in       Value to be upsampled
  * @param samp_out      Upsampled output
  * @param coefs_ff3     Three-phase FIR coefficients array with [3][32] dimensions
@@ -148,7 +217,7 @@ static inline void src_ff3_96t_us(int32_t samp_in[1], int32_t samp_out[3], const
 
 /**
  * @brief Performs VPU-optimised 96 taps polyphase rational factor 2/3 downsampling
- * 
+ *
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
  * @param coefs_ds      Two-phase FIR coefficients array with [2][48] dimensions
@@ -173,7 +242,7 @@ static inline void src_rat_2_3_96t_ds(int32_t samp_in[3], int32_t samp_out[2], c
 
 /**
  * @brief Performs VPU-optimised 96 taps polyphase rational factor 3/2 upsampling
- * 
+ *
  * @param samp_in       Values to be upsampled
  * @param samp_out      Upsampled output
  * @param coefs_us      Three-phase FIR coefficients array with [3][32] dimensions
@@ -189,4 +258,6 @@ static inline void src_rat_3_2_96t_us(int32_t samp_in[2], int32_t samp_out[3], c
 
 /**@}*/ // END: addtogroup src_rat_3_2_96t_us
 
-#endif // _SRC_POLY_VPU_H_
+#endif // __XS3A__
+
+#endif // __XS2A__ || __XS3A__
