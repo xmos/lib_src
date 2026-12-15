@@ -145,12 +145,10 @@ int main(void)
     return (int)src_os3_proc(ctrl);
 #elif MEMORY_USAGE_API == 5
     int32_t (*data)[SRC_FF3V_FIR_TAPS_PER_PHASE] = app.voice;
-    int32_t sample = 0;
-    int64_t sum = src_ds3_voice_add_sample(0, data[0], src_ff3v_fir_coefs[0], sample);
-    sum = src_ds3_voice_add_final_sample(sum, data[1], src_ff3v_fir_coefs[1], sample);
-    sample = src_us3_voice_input_sample(data[2], src_ff3v_fir_coefs[2], sample);
-    return sample + (int32_t)src_us3_voice_get_next_sample(data[2], src_ff3v_fir_coefs[0])
-           + (int)sum;
+    int32_t in3[3] = {0}, out3[3];
+    src_ff3_72t_ds(in3, out3, src_ff3v_fir_coefs, data);
+    src_ff3_72t_us(out3, in3, src_ff3v_fir_coefs, data[0]);
+    return in3[0] + in3[1] + in3[2];
 #elif MEMORY_USAGE_API == 6
     int32_t *in3 = app.in3, *out3 = app.out3;
     int32_t (*coefs24)[24] = app.coefs24, (*state24)[24] = app.state24;

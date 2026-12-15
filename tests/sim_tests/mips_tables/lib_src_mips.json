@@ -439,8 +439,8 @@
   },
   "fixed_hifi": {
     "xs2a": {
-      "src_ds3_proc": 379.54,
-      "src_os3_frame": 482.04
+      "src_ds3_proc": 380.04,
+      "src_os3_frame": 486.04
     },
     "xs3a": {
       "src_ds3_proc": 381.04,
@@ -448,21 +448,23 @@
     }
   },
   "fixed_voice": {
+    "xs3a": {
+      "src_ff3_72t_ds": 132.0,
+      "src_ff3_72t_us": 121.0,
+      "src_ff3_96t_ds": 147.0,
+      "src_ff3_96t_us": 132.0,
+      "src_rat_2_3_96t_ds": 154.0,
+      "src_rat_3_2_96t_us": 145.0
+    }
+  },
+  "fixed_voice_scalar": {
     "xs2a": {
-      "src_ds3_voice_add_final_sample": 88.0,
-      "src_ds3_voice_add_sample": 82.0,
-      "src_us3_voice_get_next_sample": 77.0,
-      "src_us3_voice_input_sample": 92.0
+      "src_ff3_72t_ds": 237.0,
+      "src_ff3_72t_us": 234.0
     },
     "xs3a": {
-      "src_ds3_voice_add_final_sample": 89.0,
-      "src_ds3_voice_add_sample": 82.0,
-      "src_ff3_96t_ds": 147.0,
-      "src_ff3_96t_us": 131.0,
-      "src_rat_2_3_96t_ds": 154.0,
-      "src_rat_3_2_96t_us": 145.0,
-      "src_us3_voice_get_next_sample": 76.0,
-      "src_us3_voice_input_sample": 92.0
+      "src_ff3_72t_ds": 237.0,
+      "src_ff3_72t_us": 234.0
     }
   },
   "ssrc": {

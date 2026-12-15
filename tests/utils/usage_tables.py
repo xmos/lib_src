@@ -49,19 +49,19 @@ FIXED_HIFI = (
     ("src_os3_frame", (("src_os3_input", 1), ("src_os3_proc", 3)),
      "16 kHz to 48 kHz (``src_os3``)"),
 )
+# The 72 tap voice SRC built with SRC_USE_VPU=0
+SCALAR_VOICE_SUITE = "fixed_voice_scalar"
 SCALAR_VOICE = (
-    ("src_ds3_voice_add_sample", 2),
-    ("src_ds3_voice_add_final_sample", 1),
-    ("src_us3_voice_input_sample", 1),
-    ("src_us3_voice_get_next_sample", 2),
+    ("src_ff3_72t_ds", 1),
+    ("src_ff3_72t_us", 1),
 )
 SCALAR_VOICE_CONVERSIONS = (
-    ("48 kHz to 16 kHz (``src_ds3_voice``)",
-     ("src_ds3_voice_add_sample", "src_ds3_voice_add_final_sample")),
-    ("16 kHz to 48 kHz (``src_us3_voice``)",
-     ("src_us3_voice_input_sample", "src_us3_voice_get_next_sample")),
+    ("48 kHz to 16 kHz (``src_ff3_72t_ds``)", ("src_ff3_72t_ds",)),
+    ("16 kHz to 48 kHz (``src_ff3_72t_us``)", ("src_ff3_72t_us",)),
 )
 VPU_VOICE = (
+    ("src_ff3_72t_ds", "48 kHz to 16 kHz"),
+    ("src_ff3_72t_us", "16 kHz to 48 kHz"),
     ("src_ff3_96t_ds", "48 kHz to 16 kHz"),
     ("src_ff3_96t_us", "16 kHz to 48 kHz"),
     ("src_rat_2_3_96t_ds", "48 kHz to 32 kHz"),
@@ -70,7 +70,7 @@ VPU_VOICE = (
 # The (suite, call) results each fixed ratio MIPS run must produce
 FIXED_RATIO_CALLS = {
     "xs2a": {("fixed_hifi", name) for name, _, _ in FIXED_HIFI}
-    | {("fixed_voice", name) for name, _ in SCALAR_VOICE},
+    | {(SCALAR_VOICE_SUITE, name) for name, _ in SCALAR_VOICE},
 }
 FIXED_RATIO_CALLS["xs3a"] = FIXED_RATIO_CALLS["xs2a"] | {
     ("fixed_voice", name) for name, _ in VPU_VOICE
@@ -199,6 +199,10 @@ def voice_cycles(reference, architecture, name):
     return fixed_cycles(reference, "fixed_voice", architecture, name)
 
 
+def scalar_voice_cycles(reference, architecture, name):
+    return fixed_cycles(reference, SCALAR_VOICE_SUITE, architecture, name)
+
+
 def render_fixed_voice(reference):
     calls = dict(SCALAR_VOICE)
     lines = [
@@ -218,7 +222,7 @@ def render_fixed_voice(reference):
         lines.append(f"   * - {conversion}")
         for architecture in ("xs2a", "xs3a"):
             cycles = sum(
-                calls[name] * voice_cycles(reference, architecture, name)
+                calls[name] * scalar_voice_cycles(reference, architecture, name)
                 for name in names
             )
             lines.append(f"     - {frame_mhz(cycles)}")
@@ -238,7 +242,7 @@ def render_fixed_voice(reference):
     for name, count in SCALAR_VOICE:
         lines.extend((f"   * - ``{name}``", f"     - {count}"))
         lines.extend(
-            f"     - {whole_cycles(voice_cycles(reference, arch, name))}"
+            f"     - {whole_cycles(scalar_voice_cycles(reference, arch, name))}"
             for arch in ("xs2a", "xs3a")
         )
     return "\n".join(lines)

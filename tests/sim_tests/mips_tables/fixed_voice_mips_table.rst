@@ -8,12 +8,12 @@
    * - Conversion
      - xcore-200
      - XS3
-   * - 48 kHz to 16 kHz (``src_ds3_voice``)
-     - 4.04
-     - 4.05
-   * - 16 kHz to 48 kHz (``src_us3_voice``)
-     - 3.94
-     - 3.91
+   * - 48 kHz to 16 kHz (``src_ff3_72t_ds``)
+     - 3.80
+     - 3.80
+   * - 16 kHz to 48 kHz (``src_ff3_72t_us``)
+     - 3.75
+     - 3.75
 
 .. list-table:: Voice SRC thread cycles per call: Scalar (xcore-200 and XS3)
    :header-rows: 1
@@ -24,19 +24,11 @@
      - Calls per 16 kHz sample
      - xcore-200
      - XS3
-   * - ``src_ds3_voice_add_sample``
-     - 2
-     - 82
-     - 82
-   * - ``src_ds3_voice_add_final_sample``
+   * - ``src_ff3_72t_ds``
      - 1
-     - 88
-     - 89
-   * - ``src_us3_voice_input_sample``
+     - 237
+     - 237
+   * - ``src_ff3_72t_us``
      - 1
-     - 92
-     - 92
-   * - ``src_us3_voice_get_next_sample``
-     - 2
-     - 77
-     - 76
+     - 234
+     - 234

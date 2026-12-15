@@ -26,10 +26,9 @@ static int hifi_out;
 static src_ds3_ctrl_t ds3_ctrl;
 static src_os3_ctrl_t os3_ctrl;
 
-// The assembly uses double word loads and stores on the delay lines
-static int32_t ff3v_state[SRC_FF3V_FIR_TAPS_PER_PHASE] __attribute__((aligned(8)));
-static int64_t ff3v_sum;
-static int32_t ff3v_sample = 0x01234567;
+// Built with SRC_USE_VPU=0 in fixed_ratio_mips_scalar.c
+void call_src_ff3_72t_ds_scalar(void);
+void call_src_ff3_72t_us_scalar(void);
 
 #if defined(__XS3A__)
 static int32_t vpu_in[3] = {0x01234567, -0x01234567, 0x00765432};
@@ -64,27 +63,20 @@ static NOINLINE void call_src_os3_frame(void)
     }
 }
 
-static NOINLINE void call_src_ds3_voice_add_sample(void)
-{
-    ff3v_sum = src_ds3_voice_add_sample(ff3v_sum, ff3v_state, src_ff3v_fir_coefs[0], ff3v_sample);
-}
-
-static NOINLINE void call_src_ds3_voice_add_final_sample(void)
-{
-    ff3v_sum = src_ds3_voice_add_final_sample(ff3v_sum, ff3v_state, src_ff3v_fir_coefs[2], ff3v_sample);
-}
-
-static NOINLINE void call_src_us3_voice_input_sample(void)
-{
-    ff3v_sample = src_us3_voice_input_sample(ff3v_state, src_ff3v_fir_coefs[2], ff3v_sample);
-}
-
-static NOINLINE void call_src_us3_voice_get_next_sample(void)
-{
-    ff3v_sample = src_us3_voice_get_next_sample(ff3v_state, src_ff3v_fir_coefs[1]);
-}
-
 #if defined(__XS3A__)
+static int32_t ALIGNMENT(8) ff3v_state_ds[SRC_FF3V_FIR_NUM_PHASES][SRC_FF3V_FIR_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) ff3v_state_us[SRC_FF3V_FIR_TAPS_PER_PHASE];
+
+static NOINLINE void call_src_ff3_72t_ds(void)
+{
+    src_ff3_72t_ds(vpu_in, vpu_out, src_ff3v_fir_coefs, ff3v_state_ds);
+}
+
+static NOINLINE void call_src_ff3_72t_us(void)
+{
+    src_ff3_72t_us(vpu_in, vpu_out, src_ff3v_fir_coefs, ff3v_state_us);
+}
+
 static NOINLINE void call_src_ff3_96t_ds(void)
 {
     src_ff3_96t_ds(vpu_in, vpu_out, src_ff3_fir_coefs, ff3_state_ds);
@@ -134,11 +126,13 @@ int main(void)
 
     REPORT(timer, empty, "fixed_hifi", src_ds3_proc);
     REPORT(timer, empty, "fixed_hifi", src_os3_frame);
-    REPORT(timer, empty, "fixed_voice", src_ds3_voice_add_sample);
-    REPORT(timer, empty, "fixed_voice", src_ds3_voice_add_final_sample);
-    REPORT(timer, empty, "fixed_voice", src_us3_voice_input_sample);
-    REPORT(timer, empty, "fixed_voice", src_us3_voice_get_next_sample);
+    printf("fixed_ratio_mips %s %s %lu %d\n", "fixed_voice_scalar", "src_ff3_72t_ds",
+           (unsigned long)(TIME_CALLS(timer, call_src_ff3_72t_ds_scalar) - empty), REPS);
+    printf("fixed_ratio_mips %s %s %lu %d\n", "fixed_voice_scalar", "src_ff3_72t_us",
+           (unsigned long)(TIME_CALLS(timer, call_src_ff3_72t_us_scalar) - empty), REPS);
 #if defined(__XS3A__)
+    REPORT(timer, empty, "fixed_voice", src_ff3_72t_ds);
+    REPORT(timer, empty, "fixed_voice", src_ff3_72t_us);
     REPORT(timer, empty, "fixed_voice", src_ff3_96t_ds);
     REPORT(timer, empty, "fixed_voice", src_ff3_96t_us);
     REPORT(timer, empty, "fixed_voice", src_rat_2_3_96t_ds);

@@ -28,9 +28,9 @@ def parse_arrays(path):
 
 # (generate arguments, committed directory, generated files)
 CASES = {
-    "ff3": (["ff3"], "fixed_factor_vpu_voice", ["src_ff3_fir_coefs.c", "src_ff3_fir_coefs.h"]),
-    "rat": (["rat"], "fixed_factor_vpu_voice", ["src_rat_fir_coefs.c", "src_rat_fir_coefs.h"]),
-    "ff3v": (["ff3v"], "fixed_factor_of_3_voice", ["src_ff3v_fir_coefs.c", "src_ff3v_fir_coefs.h"]),
+    "ff3": (["ff3"], "fixed_ratio_voice", ["src_ff3_fir_coefs.c", "src_ff3_fir_coefs.h"]),
+    "rat": (["rat"], "fixed_ratio_voice", ["src_rat_fir_coefs.c", "src_rat_fir_coefs.h"]),
+    "ff3v": (["ff3v"], "fixed_ratio_voice", ["src_ff3v_fir_coefs.c", "src_ff3v_fir_coefs.h"]),
 }
 
 

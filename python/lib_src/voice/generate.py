@@ -5,16 +5,16 @@ Generate the voice SRC coefficient files.
 
 Examples::
 
-    # VPU fixed factor of 3, 96 taps (lib_src/src/fixed_factor_vpu_voice)
+    # VPU fixed factor of 3, 96 taps (lib_src/src/fixed_ratio_voice)
     python -m lib_src.voice.generate ff3 -o <output_dir>
 
     # VPU fixed factor of 3, 72 taps, custom name
     python -m lib_src.voice.generate ff3 -o <output_dir> -ntp 24 -n test_src_72t
 
-    # VPU rational factor 3/2, 96 taps (lib_src/src/fixed_factor_vpu_voice)
+    # VPU rational factor 3/2, 96 taps (lib_src/src/fixed_ratio_voice)
     python -m lib_src.voice.generate rat -o <output_dir>
 
-    # Deprecated ff3v filter (lib_src/src/fixed_factor_of_3_voice)
+    # Deprecated ff3v filter (lib_src/src/fixed_ratio_voice)
     python -m lib_src.voice.generate ff3v -o <output_dir>
 """
 import argparse
@@ -91,7 +91,7 @@ def main(argv=None):
     p.add_argument("--num_taps", "-nt", type=int, default=design.RAT_NUM_TAPS)
     p.set_defaults(func=gen_rat)
 
-    p = sub.add_parser("ff3v", help="deprecated src_ds3_voice/src_us3_voice filter")
+    p = sub.add_parser("ff3v", help="deprecated src_ff3_72t_ds/src_ff3_72t_us filter")
     p.set_defaults(func=gen_ff3v)
 
     for p in sub.choices.values():

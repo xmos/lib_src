@@ -18,11 +18,10 @@ set(LIB_INCLUDES   api
                    src/fixed_factor_of_3_hifi
                    src/fixed_factor_of_3_hifi/ds3
                    src/fixed_factor_of_3_hifi/os3
-                   src/fixed_factor_of_3_voice
                    src/multirate_hifi
                    src/multirate_hifi/asrc
                    src/multirate_hifi/ssrc
-                   src/fixed_factor_vpu_voice
+                   src/fixed_ratio_voice
                    src/asrc_task)
 
 if(DEFINED APP_HW_TARGET_VX OR APP_HW_TARGET STREQUAL "XK-EVK-XU416")
@@ -33,7 +32,7 @@ if(DEFINED APP_HW_TARGET_VX OR APP_HW_TARGET STREQUAL "XK-EVK-XU416")
     list(REMOVE_ITEM LIB_C_SRCS
          "src/fixed_factor_of_3_hifi/ds3/src_ff3_ds3.c"
          "src/fixed_factor_of_3_hifi/os3/src_ff3_os3.c"
-         "src/fixed_factor_of_3_voice/src_ff3v_fir_coefs.c")
+         "src/fixed_ratio_voice/src_ff3v_fir_coefs.c")
 endif()
 
 XMOS_REGISTER_MODULE()

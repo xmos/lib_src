@@ -45,7 +45,7 @@ The upsampling functions return the following error codes ::
 .. tip::
   There are three different component options that support fixed factor of 3 up/downsampling. To help choose which one to use follow these steps:
   If HiFi quality (130 dB SNR) up/downsampling is required, use ds3 or os3.
-  If voice quality (65 dB SNR) is required on xcore-200, use ds3_voice or us3_voice.
+  If voice quality (65 dB SNR) is required on xcore-200, use src_ff3_72t_ds or src_ff3_72t_us.
   If voice quality (75 dB SNR) is required on VPU-equipped XS3 devices, use ff3_96t_ds or ff3_96t_us.
 
 HiFi resource utilisation
@@ -99,7 +99,11 @@ Voice quality fixed factor of 3 SRC
 
 A pair of SRC components supporting upconversion and downconversion by a factor of 3 are provided
 that are suitable for voice applications. They provide voice quality SNR (around 60 dB) and use a
-72 tap Remez FIR filter and are optimized for the XS2 instruction set.
+72 tap Remez FIR filter, ``src_ff3v_fir_coefs``.
+
+``src_ff3_72t_ds`` and ``src_ff3_72t_us`` run on xcore-200 and XS3. ``SRC_USE_VPU`` selects the
+VPU (the XS3 default) or the scalar implementation, which are not bit-exact with each other. The
+low level kernels in ``src_low_level.h`` do not depend on ``SRC_USE_VPU``.
 
 .. warning::
     These SRC components have been deprecated. For new designs targeting VPU-equipped XS3 devices,
@@ -109,7 +113,8 @@ that are suitable for voice applications. They provide voice quality SNR (around
 Voice resource utilisation
 ==========================
 
-The MHz and thread cycles use the method described in :ref:`fixed_ratio_mips_measurement`.
+The MHz and thread cycles use the method described in :ref:`fixed_ratio_mips_measurement`, for
+the scalar implementation. The VPU implementation is in :numref:`fig_fixed_vpu_mhz`.
 
 .. include:: ../../tests/sim_tests/mips_tables/fixed_voice_mips_table.rst
 
@@ -123,28 +128,27 @@ described in :ref:`xs3_memory_measurement`.
 
 The downsampler and upsampler share the Q30 table ``src_ff3v_fir_coefs``. The downsampler output
 is the accumulator and the upsampler output is 3 times the accumulator, which gives the upsampling
-gain. Each output is rounded to nearest (ties up) and saturated to 32 bits.
+gain. Each output is saturated to 32 bits. The coefficient table and the delay lines must be
+8 byte aligned.
 
 Voice quality DS3 API
 =====================
 
-.. doxygenfunction:: src_ds3_voice_add_sample
-
-.. doxygenfunction:: src_ds3_voice_add_final_sample
+.. doxygengroup:: src_ff3_72t_ds
+   :content-only:
 
 Voice quality US3 API
 =====================
 
-.. doxygenfunction:: src_us3_voice_input_sample
-
-.. doxygenfunction:: src_us3_voice_get_next_sample
+.. doxygengroup:: src_ff3_72t_us
+   :content-only:
 
 *************************************************************
 Voice quality fixed factor of 3 and 3/2 SRC optimised for XS3
 *************************************************************
 
 A set of SRC components are provided which are optimised for the Vector Processing Unit (VPU) and
-are suitable for voice applications. They cannot be run on XS2 based devices.
+are suitable for voice applications. They are only available on XS3, where they always use the VPU.
 
 The fixed factor of 3 SRC components are designed for conversion between 48 kHz to 16 kHz and the
 fixed factor of 3/2 are designed for conversion between 48 kHz and 32 kHz.

@@ -110,7 +110,7 @@ def ff3_kaiser(num_taps=FF3_NUM_PHASES * FF3_TAPS_PER_PHASE, check=True):
 
 def ff3_legacy_remez(num_taps=LEGACY_FF3V_NUM_PHASES * LEGACY_FF3V_TAPS_PER_PHASE):
     """
-    8 kHz low-pass prototype used by the deprecated src_ds3_voice/src_us3_voice
+    8 kHz low-pass prototype used by the deprecated src_ff3_72t_ds/src_ff3_72t_us
     functions (Remez, 72 taps). Kept to compare against the newer designs.
     """
     return signal.remez(num_taps, [0, 7300, 8700, 0.5 * FF3_FS], [1, 0], weight=[.008, 1],
@@ -159,16 +159,16 @@ def rat_coefs_q30(taps, num_phases):
 
 def legacy_ff3v_coefs(taps):
     """
-    Q30 coefficients, rounded to nearest, shared by the src_ds3_voice/src_us3_voice functions.
+    Q30 coefficients, rounded to nearest, shared by the src_ff3_72t_ds/src_ff3_72t_us functions.
 
-    src_ds3_voice outputs (sum + 2^29) >> 30 and src_us3_voice (3 * sum + 2^29) >> 30, both
+    src_ff3_72t_ds outputs (sum + 2^29) >> 30 and src_ff3_72t_us (3 * sum + 2^29) >> 30, both
     saturated, where sum is the 64-bit accumulator of Q30 products. The x3 upsampling gain is
     exact, so no output compensation is applied.
 
     Returns a dict with ``coefs`` (``[3][24]`` Q30, reversed phase order) and ``flat``
     (natural order Q30).
     """
-    # The 24 tap kernels fix the table shape and src_us3_voice the x3 upsampling gain
+    # The 24 tap kernels fix the table shape and src_ff3_72t_us the x3 upsampling gain
     num_phases = LEGACY_FF3V_NUM_PHASES
     assert len(taps) == num_phases * LEGACY_FF3V_TAPS_PER_PHASE, "ff3v needs 72 taps"
     flat = np.round(np.asarray(taps) * 2.0**30).astype(np.int64)

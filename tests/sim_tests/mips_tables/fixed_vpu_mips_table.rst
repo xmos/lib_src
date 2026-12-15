@@ -9,14 +9,22 @@
      - Conversion
      - Thread cycles per call
      - MHz
+   * - ``src_ff3_72t_ds``
+     - 48 kHz to 16 kHz
+     - 132
+     - 2.12
+   * - ``src_ff3_72t_us``
+     - 16 kHz to 48 kHz
+     - 121
+     - 1.94
    * - ``src_ff3_96t_ds``
      - 48 kHz to 16 kHz
      - 147
      - 2.36
    * - ``src_ff3_96t_us``
      - 16 kHz to 48 kHz
-     - 131
-     - 2.10
+     - 132
+     - 2.12
    * - ``src_rat_2_3_96t_ds``
      - 48 kHz to 32 kHz
      - 154

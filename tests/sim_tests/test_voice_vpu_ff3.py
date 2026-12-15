@@ -146,11 +146,11 @@ def tmp_dir(new_dir):
 @pytest.mark.parametrize("num_taps", [96, 72])
 @pytest.mark.main
 def test_src_vpu_ff3(test_freq, num_taps):
-    print(f"Test name vpu_ff3_test_{num_taps}t.xe")
+    print(f"Test name fixed_ratio_voice_test_ff3_{num_taps}t.xe")
     print(f"Testing {test_freq} Hz sinewave")
 
     file_path = Path(__file__).parent
-    xe = file_path / "vpu_ff3_test" / "bin" / f"{num_taps}t"/ f"vpu_ff3_test_{num_taps}t.xe"
+    xe = file_path / "fixed_ratio_voice_test" / "bin" / f"ff3_{num_taps}t" / f"fixed_ratio_voice_test_ff3_{num_taps}t.xe"
     working_dir = Path(tempfile.mkdtemp(prefix="test_src_vpu_ff3", dir=file_path))
 
     with tmp_dir(working_dir):
