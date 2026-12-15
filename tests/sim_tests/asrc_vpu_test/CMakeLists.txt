@@ -30,7 +30,6 @@ if(NOT BUILD_NATIVE)
             PROPERTY COMPILE_OPTIONS -Wno-char-subscripts -Wno-unused-but-set-variable
         )
     else()
-        set(APP_PCA_ENABLE ON)
         set(APP_COMPILER_FLAGS -O2 -fxscope)
 
         include("${CMAKE_CURRENT_LIST_DIR}/../../../examples/deps.cmake")
