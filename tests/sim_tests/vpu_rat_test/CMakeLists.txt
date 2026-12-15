@@ -6,8 +6,6 @@ project(vpu_rat_test)
 
 set(APP_HW_TARGET XK-EVK-XU316)
 
-set(APP_PCA_ENABLE ON)
-
 set(APP_COMPILER_FLAGS      "-g"
                             "-O3"
                             "-mno-dual-issue"

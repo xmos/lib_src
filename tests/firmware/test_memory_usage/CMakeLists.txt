@@ -5,7 +5,6 @@ set(XMOS_SANDBOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../../)
 project(test_memory_usage)
 
 set(APP_HW_TARGET XK-EVK-XU316)
-set(APP_PCA_ENABLE ON)
 set(APP_C_SRCS src/memory_usage.c)
 set(APP_XC_SRCS "")
 set(APP_INCLUDES src)

@@ -6,8 +6,6 @@ project(vpu_ff3_test)
 
 set(APP_HW_TARGET XK-EVK-XU316)
 
-set(APP_PCA_ENABLE ON)
-
 set(XMOS_SANDBOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../../)
 
 set(NUMTAPS 72 96)

@@ -6,8 +6,6 @@ project(asynchronous_fifo_asrc_test)
 
 set(APP_HW_TARGET XK-EVK-XU316)
 
-set(APP_PCA_ENABLE ON)
-
 set(APP_COMPILER_FLAGS  -O3
                         -g
                         -Wall
