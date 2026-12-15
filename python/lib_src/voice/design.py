@@ -187,3 +187,8 @@ def legacy_ff3v_coefs(taps):
     for name, l1 in (("ds", ds_l1), ("us", us_l1)):
         assert l1 * 2**31 + 2**29 < 2**63, f"Q30 taps could wrap the 64-bit {name} accumulator"
     return {"coefs": polyphase(flat, num_phases, reverse=True), "flat": flat}
+
+
+def ff3v_tables():
+    """``legacy_ff3v_coefs`` of the library design, the table in src_ff3v_fir.xc."""
+    return legacy_ff3v_coefs(ff3_legacy_remez())
