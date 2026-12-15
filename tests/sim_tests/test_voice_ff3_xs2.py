@@ -39,6 +39,8 @@ gain_skip_s = 0.1
 gain_tol_db = 0.01
 # LSB: each output is rounded once, to nearest; the margin covers the float64 reference
 TOL = 0.501
+# Arithmetic noise limit in dBFS: the highest measured on xsim, rounded up to a whole dB
+NOISE_LIMIT = -194
 
 # THD+N limits in dB for the (16 kHz, 48 kHz) outputs, keyed by test frequency, ~3 dB above measured.
 # The 16 kHz output of a decimated pure tone is limited only by arithmetic precision;
@@ -172,6 +174,8 @@ def test_voice_ff3_xs2(test_freq, arch):
         check_gain("C  16k", c16k, fsdown, sig48k, filter_db)
         check_gain("C  48k", c48k, fsup, sig48k, 2 * filter_db)
         check_ref(c16k, c48k, sig48k, coefs)
+        ref_model.assert_noise(c16k, ref_ds3(sig48k, coefs), NOISE_LIMIT, "16 kHz output")
+        ref_model.assert_noise(c48k, ref_us3(c16k, coefs), NOISE_LIMIT, "48 kHz output")
 
 
 @pytest.mark.main

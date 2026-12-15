@@ -20,6 +20,8 @@ ASRC_DEVIATIONS = ("1.000000", "0.990099", "1.009999")
 # (0 to 3): the largest error measured on xsim, rounded up. Each stage truncates, and the VPU rounds
 # each product.
 SSRC_TOL = {"scalar": (0, 1.0, 2.1, 3.0), "vpu": (0, 7.8, 9.8, 11.8)}
+# SSRC arithmetic noise limit in dBFS, by build: the highest measured on xsim, rounded up to a whole dB
+SSRC_NOISE_LIMIT = {"scalar": -179, "vpu": -173}
 ssrc_c_model = pytest.mark.skip(reason="SSRC is compared with utils.ssrc_ref; the C model is kept as a reference")
 
 
@@ -50,7 +52,8 @@ def test_ssrc(sr_in, sr_out, profile, request):
     xe = file_path / "ssrc_test" / "bin" / profile / f"ssrc_test_{profile}.xe"
     architecture = get_test_architecture("ssrc")
     tol = SSRC_TOL[profile][len(ssrc_ref.stages(sr_in, sr_out))]
-    mips = run_dut(xe, sr_in, sr_out, "ssrc", NUM_SAMPLES_TO_PROCESS, profile=profile, ref_tol=tol)
+    mips = run_dut(xe, sr_in, sr_out, "ssrc", NUM_SAMPLES_TO_PROCESS, profile=profile, ref_tol=tol,
+                   noise_limit=SSRC_NOISE_LIMIT[profile])
     key = usage_tables.mrhf_key(sr_in, sr_out, None, profile)
     usage_tables.record_and_check(request, "ssrc", architecture, key, round(mips, 3), usage_tables.mrhf_tolerance(sr_in))
 
@@ -87,8 +90,9 @@ def test_ssrc_8ch(profile):
     """ Eight channels and a block size of 8 in a single SSRC instance at one rate pair, to check the inter-stage stack is large enough.
         Rate coverage is provided by the two channel test. """
     xe = Path(__file__).parent / "ssrc_test" / "bin" / profile / f"ssrc_test_{profile}.xe"
+    build = profile.removesuffix("_8ch")
     run_dut(xe, 44100, 192000, "ssrc", NUM_SAMPLES_TO_PROCESS, profile=profile, num_channels=8,
-            ref_tol=SSRC_TOL[profile.removesuffix("_8ch")][len(ssrc_ref.stages(44100, 192000))])
+            ref_tol=SSRC_TOL[build][len(ssrc_ref.stages(44100, 192000))], noise_limit=SSRC_NOISE_LIMIT[build])
 
 
 @ssrc_c_model

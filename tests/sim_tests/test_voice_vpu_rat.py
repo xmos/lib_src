@@ -32,6 +32,9 @@ SINE_TOL = {
 }
 SPEC_TOL = (1.5, 1.2)
 RECOVERY_TOL = (3.8, 6.0)
+# (ds, us) arithmetic noise limits in dBFS for the sines: the highest measured on xsim, rounded up
+# to a whole dB
+NOISE_LIMIT = (-177, -179)
 
 
 def assert_thdn(thdn, thdn_ex):
@@ -105,6 +108,8 @@ def test_src_vpu_rat(test_freq):
         subprocess.check_output(["xsim", str(xe_path())])
         c32k, c48k = check_ref(sig_int, SINE_TOL[test_freq])
         check_thdn(c32k, c48k, test_freq)
+        ref_model.assert_noise(c32k, ref_ds(sig_int), NOISE_LIMIT[0], "32 kHz output")
+        ref_model.assert_noise(c48k, ref_us(c32k), NOISE_LIMIT[1], "48 kHz output")
 
 
 def both_signs(bursts):

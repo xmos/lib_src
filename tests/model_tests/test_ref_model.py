@@ -37,3 +37,17 @@ def test_assert_close():
     assert ref_model.assert_close(np.array([1, 10, -10, 99]), ref, 1) == 1
     with pytest.raises(AssertionError):
         ref_model.assert_close(np.array([2, 10, -10]), ref, 1)
+
+
+def test_assert_noise():
+    """-166 dBFS is an RMS error of 7.6 LSB."""
+    ref = np.zeros(1000)
+    sign = np.resize([1, -1], 1000)
+    ref_model.assert_noise(7 * sign, ref, -166)
+    ref_model.assert_noise(ref, ref, -166)
+    with pytest.raises(AssertionError):
+        ref_model.assert_noise(8 * sign, ref, -166)
+    with pytest.raises(AssertionError):
+        ref_model.assert_noise(7 * sign, ref, -170)
+    with pytest.raises(AssertionError, match="the limit is above"):
+        ref_model.assert_noise(ref, ref, -165)
