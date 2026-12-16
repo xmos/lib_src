@@ -126,12 +126,10 @@ described in :ref:`xs3_memory_measurement`.
 ..
   .. doxygenvariable:: src_ff3v_fir_coefs
 
-The downsampler and upsampler share the Q30 table ``src_ff3v_fir_coefs`` in ``src_ff3v_fir_coefs.h``.
-The downsampler output
+The downsampler and upsampler share the Q30 table ``src_ff3v_fir_coefs``. The downsampler output
 is the accumulator and the upsampler output is 3 times the accumulator, which gives the upsampling
-gain. Each output is saturated to 32 bits; the scalar implementation first rounds it to nearest
-(ties up). The coefficient table and the delay lines must be 8 byte aligned, and the delay lines
-must be zeroed before first use.
+gain. Each output is saturated to 32 bits. The coefficient table and the delay lines must be
+8 byte aligned.
 
 Voice quality DS3 API
 =====================
@@ -162,30 +160,6 @@ Teams` v5 specification.
     Outputs saturate to [INT32_MIN, INT32_MAX]. Each coefficient-sample product is rounded, so
     outputs can differ from an exactly rounded result by up to half an LSB per tap.
 
-VPU coefficient tables
-======================
-
-The caller passes the coefficient table to each function:
-
-.. list-table:: VPU voice coefficient tables
-   :header-rows: 1
-
-   * - Functions
-     - Table
-     - Rate gain
-   * - ``src_ff3_96t_ds``, ``src_ff3_96t_us``
-     - ``src_ff3_fir_coefs``
-     - None; ``src_ff3_96t_us`` applies x3 in 64 bits
-   * - ``src_rat_2_3_96t_ds``
-     - ``src_rat_fir_ds_coefs``
-     - x2, in the table
-   * - ``src_rat_3_2_96t_us``
-     - ``src_rat_fir_us_coefs``
-     - x3, in the table
-
-The tables are Q30. A custom table for ``src_rat_2_3_96t_ds`` or ``src_rat_3_2_96t_us`` must
-include its rate gain; ``rat_ds_coefs_q30`` and ``rat_us_coefs_q30`` in ``lib_src.voice.design``
-build such tables.
 
 VPU resource utilisation
 ========================
