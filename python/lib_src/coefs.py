@@ -14,19 +14,29 @@ Examples::
     python -m lib_src.coefs --check
 """
 import argparse
+import re
 import sys
 import tempfile
 from pathlib import Path
 
+import numpy as np
+
 from .voice import design, generate
 
 SRC_DIR = Path(__file__).resolve().parents[2] / "lib_src" / "src"
+
+INT_RE = re.compile(r"-?\d+")
 
 
 def read_text(path):
     # newline="" keeps CRLF line endings intact
     with open(path, "r", newline="") as f:
         return f.read()
+
+
+def read_taps(path):
+    text = re.sub(r"//[^\r\n]*", "", read_text(path))
+    return np.array([int(v) for v in INT_RE.findall(text)], dtype=np.int64)
 
 
 def generated_files():
