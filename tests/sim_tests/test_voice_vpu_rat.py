@@ -4,7 +4,6 @@ import numpy as np
 from pathlib import Path
 import subprocess
 import pytest
-from thdncalculator import THDN_and_freq
 import tempfile
 import shutil
 import contextlib
@@ -12,6 +11,8 @@ import os
 from lib_src.headroom import INT32_MAX, INT32_MIN
 from lib_src.voice import design
 from utils import ref_model, stimulus
+from utils.src_test_utils import assert_thdn
+from utils.stimulus import fit
 
 # Long enough for the AES17 THD+N method in audio_test_tools: more than one
 # 8192 sample Welch segment at every rate, and plenty of signal left after the
@@ -37,17 +38,11 @@ RECOVERY_TOL = (3.8, 6.0)
 NOISE_LIMIT = (-177, -179)
 
 
-def assert_thdn(thdn, thdn_ex):
-    assert thdn < thdn_ex, f"THDN {thdn} is higher then the threshold of {thdn_ex} dB"
-
 def get_sig(frequency):
     fs = 48000
-    time = np.arange(0, sig_len_s, 1/fs)
-    sig_fl = 0.9 * np.sin(2 * np.pi * frequency * time)
-    sig_int = (sig_fl * (2 ** 31)).astype(np.int32)
-    name = f"sig_48k"
-    sig_int.tofile(str(name + ".bin"))
-    return sig_fl, sig_int
+    sig = stimulus.sine(frequency, fs, round(sig_len_s * fs), 20 * np.log10(0.9)).astype(np.int32)
+    sig.tofile("sig_48k.bin")
+    return sig
 
 def xe_path():
     return Path(__file__).parent / "fixed_ratio_voice_test" / "bin" / "rat" / "fixed_ratio_voice_test_rat.xe"
@@ -77,13 +72,6 @@ def check_ref(sig48k, tol, sig32k=None):
     return c32k, c48k
 
 
-def check_thdn(c32k, c48k, fc):
-    """THD+N of the C outputs for a sine at ``fc`` is below ``thdn_limits``."""
-    for out, fs, limit in zip((c32k, c48k), (32000, 48000), thdn_limits[fc]):
-        thdn, freq = THDN_and_freq(out.astype(np.float64), fs, fund_freq=fc)
-        print(f"C {fs} Hz THDN: {thdn}, fc: {freq}")
-        assert_thdn(thdn, limit)
-
 @contextlib.contextmanager
 def tmp_dir(new_dir):
     curdir = os.getcwd()
@@ -104,19 +92,14 @@ def test_src_vpu_rat(test_freq):
     print(f"Testing {test_freq} Hz sinewave")
     working_dir = Path(tempfile.mkdtemp(prefix="test_src_vpu_rat", dir=Path(__file__).parent))
     with tmp_dir(working_dir):
-        _, sig_int = get_sig(test_freq)
+        sig_int = get_sig(test_freq)
         subprocess.check_output(["xsim", str(xe_path())])
         c32k, c48k = check_ref(sig_int, SINE_TOL[test_freq])
-        check_thdn(c32k, c48k, test_freq)
+        lim_32k, lim_48k = thdn_limits[test_freq]
+        assert_thdn(c32k, 32000, test_freq, lim_32k, "32 kHz output")
+        assert_thdn(c48k, 48000, test_freq, lim_48k, "48 kHz output")
         ref_model.assert_noise(c32k, ref_ds(sig_int), NOISE_LIMIT[0], "32 kHz output")
         ref_model.assert_noise(c48k, ref_us(c32k), NOISE_LIMIT[1], "48 kHz output")
-
-
-def fit(sig, n):
-    """``sig`` cut or zero-padded to ``n`` samples, as int32."""
-    out = np.zeros(n, dtype=np.int64)
-    out[:min(n, len(sig))] = sig[:n]
-    return out.astype(np.int32)
 
 
 # Blocks (3 samples at 48 kHz, 2 at 32 kHz) of fs/4 input at the start of the spec stimuli, and

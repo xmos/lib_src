@@ -4,7 +4,6 @@ import numpy as np
 from pathlib import Path
 import subprocess
 import pytest
-from thdncalculator import THDN_and_freq
 import tempfile
 import shutil
 import contextlib
@@ -13,6 +12,8 @@ import os
 from lib_src.headroom import INT32_MAX, INT32_MIN
 from lib_src.voice import design
 from utils import ref_model, stimulus
+from utils.src_test_utils import assert_thdn
+from utils.stimulus import fit
 
 fsup = 48000
 fsdown = 16000
@@ -46,28 +47,11 @@ RECOVERY_TOL = (5.2, 9.4)
 NOISE_LIMIT = {96: (-174, -169), 72: (-175, -170)}
 
 
-def assert_thdn(thdn, thdn_ex):
-    assert thdn < thdn_ex, f"THDN {thdn} is higher then the threshold of {thdn_ex} dB"
-
 def gen_sig(f):
-    time = np.arange(0, sig_len_s, 1/fsup)
-    vol = 0.8
-    sig_fl = vol * np.sin(2 * np.pi * f * time)
-    sig_int = (sig_fl * (2**31)).astype(np.int32)
-    print("num samples: ", len(sig_int))
+    sig = stimulus.sine(f, fsup, round(sig_len_s * fsup), 20 * np.log10(0.8)).astype(np.int32)
+    sig.tofile("sig_48k.bin")
+    return sig
 
-    name = f"sig_{str(48) if fsup == 48000.0 else str(16)}k"
-    sig_int.tofile(str(name + ".bin"))
-    return sig_fl, sig_int
-
-
-def check_thdn(c16k, c48k, fc, num_taps):
-    """THD+N of the C outputs for a sine at ``fc`` is below ``thdn_limits``."""
-    for name, out, fs, limit in zip(("16k", "48k"), (c16k, c48k), (fsdown, fsup),
-                                    thdn_limits[(num_taps, fc)]):
-        thdn, freq = THDN_and_freq(out.astype(np.float64), fs, fund_freq=fc)
-        print(f"C  {name} THDN: {thdn}, fc: {freq}")
-        assert_thdn(thdn, limit)
 
 @contextlib.contextmanager
 def tmp_dir(new_dir):
@@ -133,20 +117,15 @@ def test_src_vpu_ff3(test_freq, config):
     working_dir = Path(tempfile.mkdtemp(prefix="test_src_vpu_ff3", dir=file_path))
 
     with tmp_dir(working_dir):
-        _, sig_int = gen_sig(test_freq)
+        sig_int = gen_sig(test_freq)
         subprocess.check_output(["xsim", str(config_xe(config))])
         c16k, c48k = check_ref(sig_int, config_proto(config), SINE_TOL[(num_taps, test_freq)])
-        check_thdn(c16k, c48k, test_freq, num_taps)
+        lim_16k, lim_48k = thdn_limits[(num_taps, test_freq)]
+        assert_thdn(c16k, fsdown, test_freq, lim_16k, "16 kHz output")
+        assert_thdn(c48k, fsup, test_freq, lim_48k, "48 kHz output")
         ds_limit, us_limit = NOISE_LIMIT[num_taps]
         ref_model.assert_noise(c16k, ref_ds(sig_int, config_proto(config)), ds_limit, "16 kHz output")
         ref_model.assert_noise(c48k, ref_us(c16k, config_proto(config)), us_limit, "48 kHz output")
-
-
-def fit(sig, n):
-    """``sig`` cut or zero-padded to ``n`` samples, as int32."""
-    out = np.zeros(n, dtype=np.int64)
-    out[:min(n, len(sig))] = sig[:n]
-    return out.astype(np.int32)
 
 
 # Low-rate samples of fs/4 input at the start of the spec stimuli

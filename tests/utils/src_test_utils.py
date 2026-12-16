@@ -38,6 +38,17 @@ def gen_tone(name, rate_hz, length_s, frequencies_hz, amplitude_db):
     np.savetxt(name, data, fmt='%i')
 
 
+def assert_thdn(dut, fs, fc, limit_db, msg=""):
+    """ The THD+N of dut, a sine at fc sampled at fs, is below limit_db. The notch is centred
+        on fc, so an output frequency error shows up as THD+N. """
+    # Imported here as doc/python uses this module without audio_test_tools
+    from thdncalculator import THDN_and_freq
+
+    thdn, _ = THDN_and_freq(np.asarray(dut, dtype=np.float64), fs, fund_freq=fc)
+    print(f"{msg}: THD+N {thdn:.1f} dB, limit {limit_db} dB")
+    assert thdn < limit_db, f"{msg}: THD+N {thdn:.1f} dB is above {limit_db} dB"
+
+
 class src_mrh_file_name_builder:
     """ Helper to build the input/output/golden filenames from various input output sample rates """
 

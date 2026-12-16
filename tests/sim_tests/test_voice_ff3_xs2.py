@@ -18,11 +18,11 @@ import os
 import numpy as np
 from scipy import signal
 import pytest
-from thdncalculator import THDN_and_freq
 
 from lib_src.headroom import INT32_MAX, INT32_MIN
 from lib_src.voice import design
 from utils import ref_model, stimulus
+from utils.src_test_utils import assert_thdn
 
 fsup = 48000
 fsdown = 16000
@@ -62,10 +62,9 @@ def arch_coefs(arch):
 
 
 def gen_sig(f, vol=0.8, length_s=sig_len_s):
-    time = np.arange(0, length_s, 1 / fsup)
-    sig_int = (vol * np.sin(2 * np.pi * f * time) * (2**31)).astype(np.int32)
-    sig_int.tofile("sig_48k.bin")
-    return sig_int
+    sig = stimulus.sine(f, fsup, round(length_s * fsup), 20 * np.log10(vol)).astype(np.int32)
+    sig.tofile("sig_48k.bin")
+    return sig
 
 
 def ref_ds3(sig48k, coefs):
@@ -76,13 +75,6 @@ def ref_ds3(sig48k, coefs):
 def ref_us3(sig16k, coefs):
     """src_ff3_72t_us applies the x3 upsampling gain."""
     return ref_model.resample(sig16k, num_phases * coefs["flat"] / 2**30, num_phases)
-
-
-def check_thdn(name, sig, fs, fc, limit):
-    # The notch is centred on fc, so an output frequency error shows up as THD+N
-    thdn, _ = THDN_and_freq(sig.astype(np.float64), fs, fund_freq=fc)
-    print(f"{name} THDN: {thdn:.1f} dB")
-    assert thdn < limit, f"{name}: THDN {thdn:.1f} dB is higher than the threshold of {limit} dB"
 
 
 def rms(x):
@@ -152,8 +144,8 @@ def test_voice_ff3_xs2(test_freq, arch):
     with tmp_dir(working_dir):
         sig48k = gen_sig(test_freq)
         c16k, c48k = run_c(xe)
-        check_thdn("C  16k", c16k, fsdown, test_freq, lim_16k)
-        check_thdn("C  48k", c48k, fsup, test_freq, lim_48k)
+        assert_thdn(c16k, fsdown, test_freq, lim_16k, "16 kHz output")
+        assert_thdn(c48k, fsup, test_freq, lim_48k, "48 kHz output")
         check_gain("C  16k", c16k, fsdown, sig48k, filter_db)
         check_gain("C  48k", c48k, fsup, sig48k, 2 * filter_db)
         check_ref(c16k, c48k, sig48k, coefs)

@@ -2,7 +2,8 @@
 # This Software is subject to the terms of the XMOS Public Licence: Version 1.
 """
 Test signals of the lib_src filter scaling and saturation spec. All are int64 arrays of
-Q31 samples at the filter's input rate. ``sine_level_dbfs`` measures a sine at the output.
+Q31 samples at the filter's input rate; ``fit`` converts one to the int32 test app input.
+``sine_level_dbfs`` measures a sine at the output.
 """
 import numpy as np
 
@@ -75,3 +76,10 @@ def sine_level_dbfs(y, freq, fs):
 def recovery(burst, freq, fs, n):
     """The adversarial ``burst`` followed by a -6 dBFS sine of ``n`` samples."""
     return np.concatenate([np.asarray(burst, dtype=np.int64), sine(freq, fs, n)])
+
+
+def fit(sig, n):
+    """``sig`` cut or zero-padded to ``n`` samples, as int32."""
+    out = np.zeros(n, dtype=np.int64)
+    out[:min(n, len(sig))] = sig[:n]
+    return out.astype(np.int32)
