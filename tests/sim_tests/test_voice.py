@@ -184,7 +184,7 @@ def test_voice_spec_stimuli(name, atol, tmp_path):
     """
     voice = VOICES[name]
     low = voice.low
-    sig48k = np.concatenate([stimulus.spec_suite([], stimulus.fs4_downsampler(HIGH, HIGH * FS4_BLOCKS))]
+    sig48k = np.concatenate([stimulus.spec_suite([], stimulus.fs4_downsampler(HIGH / low, HIGH * FS4_BLOCKS))]
                             + [stimulus.aligned_bursts(b, HIGH) for b in voice.ds_branches()])
     sig_low = np.concatenate([stimulus.spec_suite([], stimulus.fs4_upsampler(low * FS4_BLOCKS))]
                              + [stimulus.aligned_bursts(b, low) for b in voice.us_branches()])

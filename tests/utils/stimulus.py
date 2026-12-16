@@ -39,9 +39,11 @@ def fs4_upsampler(n):
     return np.resize(np.array([INT32_MAX, INT32_MAX, -INT32_MAX, -INT32_MAX], dtype=np.int64), n)
 
 
-def fs4_downsampler(factor, n):
-    """Full-scale square wave at f_out/4: 2*factor samples high, 2*factor low at f_in."""
-    period = np.concatenate([np.full(2 * factor, INT32_MAX), np.full(2 * factor, -INT32_MAX)])
+def fs4_downsampler(ratio, n):
+    """Full-scale square wave at f_out/4, for f_in = ``ratio`` * f_out: 2*ratio samples high,
+    2*ratio low at f_in."""
+    half = round(2 * ratio)
+    period = np.concatenate([np.full(half, INT32_MAX), np.full(half, -INT32_MAX)])
     return np.resize(period.astype(np.int64), n)
 
 
