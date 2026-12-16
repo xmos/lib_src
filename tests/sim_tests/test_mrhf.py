@@ -22,7 +22,6 @@ ASRC_DEVIATIONS = ("1.000000", "0.990099", "1.009999")
 SSRC_TOL = {"scalar": (0, 1.0, 2.1, 3.0), "vpu": (0, 7.8, 9.8, 11.8)}
 # SSRC arithmetic noise limit in dBFS, by build: the highest measured on xsim, rounded up to a whole dB
 SSRC_NOISE_LIMIT = {"scalar": -179, "vpu": -173}
-ssrc_c_model = pytest.mark.skip(reason="SSRC is compared with utils.ssrc_ref; the C model is kept as a reference")
 
 
 def get_test_architecture(src_type):
@@ -34,7 +33,10 @@ def get_test_architecture(src_type):
 
 
 @pytest.mark.prepare
-@pytest.mark.parametrize("src_type", [pytest.param("ssrc", marks=ssrc_c_model), "asrc"])
+@pytest.mark.parametrize("src_type", [
+    pytest.param("ssrc", marks=pytest.mark.skip(reason="SSRC is compared with utils.ssrc_ref")),
+    "asrc",
+])
 def test_prepare(src_type):
     """ Builds the host reference and generates the golden reference signals on the host """
     get_test_architecture(src_type)
@@ -58,7 +60,7 @@ def test_ssrc(sr_in, sr_out, profile, request):
     usage_tables.record_and_check(request, "ssrc", architecture, key, round(mips, 3), usage_tables.mrhf_tolerance(sr_in))
 
 
-@ssrc_c_model
+@pytest.mark.skip(reason="SSRC is compared with utils.ssrc_ref")
 @pytest.mark.main
 @pytest.mark.parametrize("profile,compare_mode", [("scalar", None), ("vpu", "abs_diff")])
 @pytest.mark.parametrize("sr_out", SR_LIST)
@@ -95,7 +97,7 @@ def test_ssrc_8ch(profile):
             ref_tol=SSRC_TOL[build][len(ssrc_ref.stages(44100, 192000))], noise_limit=SSRC_NOISE_LIMIT[build])
 
 
-@ssrc_c_model
+@pytest.mark.skip(reason="SSRC is compared with utils.ssrc_ref")
 @pytest.mark.main
 @pytest.mark.parametrize("profile,compare_mode", [("scalar_8ch", None), ("vpu_8ch", "abs_diff")])
 def test_ssrc_8ch_c_model(profile, compare_mode):

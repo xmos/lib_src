@@ -53,6 +53,7 @@ def check_voice():
     ok = True
     rat_ds, rat_us = design.rat_tables()
     checks = (("ff3", design.check_ff3_table, design.ff3_table()),
+              ("ff3v", design.check_ff3_table, design.ff3v_tables()["coefs"]),
               ("rat_ds", design.check_rat_table, rat_ds),
               ("rat_us", design.check_rat_table, rat_us))
     for name, check, table in checks:
