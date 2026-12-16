@@ -126,23 +126,6 @@ def check_ref(c16k, c48k, sig48k, coefs):
     ref_model.assert_close(c48k, ref_us3(c16k, coefs), TOL, "48 kHz output")
 
 
-def aligned_bursts(taps, factor):
-    """
-    The input that drives the downsampler sum to INT32_MAX * sum(|taps|), sign(taps) reversed
-    at full scale, and its negation, starting at each of the ``factor`` input alignments and
-    each surrounded by zeros.
-    """
-    burst = np.sign(np.asarray(taps)[::-1]).astype(np.int64) * INT32_MAX
-    parts, n = [], 0
-    for shift in range(factor):
-        for sign in (1, -1):
-            lead = len(taps) + (shift - n - len(taps)) % factor
-            parts.append(np.concatenate([np.zeros(lead, np.int64), sign * burst,
-                                         np.zeros(len(taps), np.int64)]))
-            n += len(parts[-1])
-    return np.concatenate(parts)
-
-
 def recovery_part(taps, fs):
     """The adversarial burst followed by a -6 dBFS 1 kHz sine (saturation recovery)."""
     return stimulus.recovery(stimulus.adversarial(taps), 1000, fs, spec_part_len)
@@ -218,8 +201,7 @@ def test_voice_ff3_xs2_ds_saturation(arch):
     xe = file_dir / "fixed_ratio_voice_test" / "bin" / f"ff3v_{arch}" / f"fixed_ratio_voice_test_ff3v_{arch}.xe"
     working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_xs2_ds_sat", dir=file_dir))
     coefs = arch_coefs(arch)
-    sig48k = aligned_bursts(coefs["flat"], num_phases)
-    sig48k = sig48k[:len(sig48k) - len(sig48k) % num_phases].astype(np.int32)
+    sig48k = stimulus.aligned_bursts(coefs["flat"], num_phases).astype(np.int32)
 
     with tmp_dir(working_dir):
         sig48k.tofile("sig_48k.bin")
@@ -263,7 +245,8 @@ def test_voice_ff3_us3_spec_stimuli(arch):
     coefs = arch_coefs(arch)
     branches = [num_phases * coefs["flat"][p::num_phases] for p in range(num_phases)]
     largest = max(branches, key=lambda b: np.abs(b).sum())
-    head = np.concatenate([aligned_bursts(b, 1) for b in branches] + [recovery_part(largest, fsdown)])
+    head = np.concatenate([stimulus.aligned_bursts(b, 1) for b in branches]
+                          + [recovery_part(largest, fsdown)])
     fs4 = stimulus.fs4_upsampler(spec_part_len)
     sig16k = np.concatenate([head, stimulus.spec_suite([], fs4)]).astype(np.int32)
 

@@ -112,10 +112,6 @@ def test_src_vpu_rat(test_freq):
         ref_model.assert_noise(c48k, ref_us(c32k), NOISE_LIMIT[1], "48 kHz output")
 
 
-def both_signs(bursts):
-    return [s * np.asarray(b, dtype=np.int64) for b in bursts for s in (1, -1)]
-
-
 def fit(sig, n):
     """``sig`` cut or zero-padded to ``n`` samples, as int32."""
     out = np.zeros(n, dtype=np.int64)
@@ -133,16 +129,14 @@ SETTLE_BLOCKS = design.RAT_NUM_TAPS // 6 + 1
 def test_src_vpu_rat_spec_stimuli():
     """fs/4, idle, DC and adversarial inputs match the reference, with ds and us each fed their own.
 
-    ds gets each branch's burst at every alignment, us each branch's burst and FS*[1, 1, -1, -1].
+    ds and us get each branch's burst at every alignment, us also FS*[1, 1, -1, -1].
     The outputs reach both clamps.
     """
     ds, us = design.rat_tables()
-    ds_bursts = [stimulus.adversarial(b, pad=len(b) + shift) for b in ds for shift in range(3)]
-    us_bursts = [stimulus.adversarial(b, pad=len(b) + shift) for b in us for shift in range(2)]
     sig48k = np.concatenate([stimulus.spec_suite([], stimulus.fs4_downsampler(3, 3 * FS4_BLOCKS))]
-                            + both_signs(ds_bursts))
+                            + [stimulus.aligned_bursts(b, 3) for b in ds])
     sig32k = np.concatenate([stimulus.spec_suite([], stimulus.fs4_upsampler(2 * FS4_BLOCKS))]
-                            + both_signs(us_bursts))
+                            + [stimulus.aligned_bursts(b, 2) for b in us])
     blocks = max(-(-len(sig48k) // 3), -(-len(sig32k) // 2))
     sig48k = fit(sig48k, 3 * blocks)
     sig32k = fit(sig32k, 2 * blocks)

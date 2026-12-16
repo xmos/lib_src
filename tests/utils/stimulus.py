@@ -25,6 +25,14 @@ def adversarial(branch_taps, pad=None):
     return np.concatenate([z, burst, z])
 
 
+def aligned_bursts(branch_taps, factor):
+    """The ``adversarial`` burst and its negation, starting at each of the ``factor`` input
+    alignments. The length is a multiple of ``factor``, so sequences can be concatenated."""
+    burst = adversarial(branch_taps)
+    return np.concatenate([np.pad(sign * burst, (shift, -(shift + len(burst)) % factor))
+                           for shift in range(factor) for sign in (1, -1)])
+
+
 def fs4_upsampler(n):
     """Full-scale [1, 1, -1, -1]: a sine at fs/4 with peak sqrt(2) FS."""
     return np.resize(np.array([INT32_MAX, INT32_MAX, -INT32_MAX, -INT32_MAX], dtype=np.int64), n)
