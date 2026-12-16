@@ -130,11 +130,11 @@ def saturated(sig):
 @pytest.mark.main
 @pytest.mark.parametrize("test_freq", [997, 6997])
 @pytest.mark.parametrize("arch", ["xs2", "xs3"])
-def test_voice_ff3_xs2(test_freq, arch):
+def test_voice_ff3v_sine(test_freq, arch):
     """ Runs a sine through ds3 and back through us3 in the simulator and checks THD+N """
     file_dir = Path(__file__).parent
     xe = file_dir / "fixed_ratio_voice_test" / "bin" / f"ff3v_{arch}" / f"fixed_ratio_voice_test_ff3v_{arch}.xe"
-    working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_xs2", dir=file_dir))
+    working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3v_sine", dir=file_dir))
     taps = design.ff3_legacy_remez()
     coefs = arch_coefs(arch)
     lim_16k, lim_48k = thdn_limits[test_freq]
@@ -155,7 +155,7 @@ def test_voice_ff3_xs2(test_freq, arch):
 
 @pytest.mark.main
 @pytest.mark.parametrize("arch", all_archs)
-def test_voice_ff3_xs2_us_saturation(arch):
+def test_voice_ff3v_us3_saturation(arch):
     """
     Exercises the output saturation of src_ff3_72t_us. The filter gain at 997 Hz is ~+0.44 dB,
     so a 0.93 full scale input stays below full scale after ds3 but goes above it after us3.
@@ -165,7 +165,7 @@ def test_voice_ff3_xs2_us_saturation(arch):
     vol = 0.93
     file_dir = Path(__file__).parent
     xe = file_dir / "fixed_ratio_voice_test" / "bin" / f"ff3v_{arch}" / f"fixed_ratio_voice_test_ff3v_{arch}.xe"
-    working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_xs2_sat", dir=file_dir))
+    working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3v_us3_sat", dir=file_dir))
     coefs = arch_coefs(arch)
 
     with tmp_dir(working_dir):
@@ -183,7 +183,7 @@ def test_voice_ff3_xs2_us_saturation(arch):
 
 @pytest.mark.main
 @pytest.mark.parametrize("arch", all_archs)
-def test_voice_ff3_xs2_ds_saturation(arch):
+def test_voice_ff3v_ds3_saturation(arch):
     """
     Exercises the output saturation of src_ff3_72t_ds. The worst-case burst and its negation,
     at each input alignment, drive the downsampler sum beyond both rails.
@@ -191,7 +191,7 @@ def test_voice_ff3_xs2_ds_saturation(arch):
     """
     file_dir = Path(__file__).parent
     xe = file_dir / "fixed_ratio_voice_test" / "bin" / f"ff3v_{arch}" / f"fixed_ratio_voice_test_ff3v_{arch}.xe"
-    working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_xs2_ds_sat", dir=file_dir))
+    working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3v_ds3_sat", dir=file_dir))
     coefs = arch_coefs(arch)
     sig48k = stimulus.aligned_bursts(coefs["flat"], num_phases).astype(np.int32)
 
@@ -209,12 +209,12 @@ def test_voice_ff3_xs2_ds_saturation(arch):
 
 @pytest.mark.main
 @pytest.mark.parametrize("arch", all_archs)
-def test_voice_ff3_xs2_spec_stimuli(arch):
+def test_voice_ff3v_ds3_spec_stimuli(arch):
     """The ds3 spec stimuli through ds3 and us3 match the reference: recovery from the
     burst, fs/4, idle and DC."""
     file_dir = Path(__file__).parent
     xe = file_dir / "fixed_ratio_voice_test" / "bin" / f"ff3v_{arch}" / f"fixed_ratio_voice_test_ff3v_{arch}.xe"
-    working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_xs2_spec", dir=file_dir))
+    working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3v_ds3_spec", dir=file_dir))
     coefs = arch_coefs(arch)
     fs4 = stimulus.fs4_downsampler(num_phases, spec_part_len)
     sig48k = np.concatenate([recovery_part(coefs["flat"], fsup), stimulus.spec_suite([], fs4)])
@@ -228,12 +228,12 @@ def test_voice_ff3_xs2_spec_stimuli(arch):
 
 @pytest.mark.main
 @pytest.mark.parametrize("arch", all_archs)
-def test_voice_ff3_us3_spec_stimuli(arch):
+def test_voice_ff3v_us3_spec_stimuli(arch):
     """The us3 spec stimuli as the input of us3 match the reference: each branch's burst,
     recovery, FS*[1, 1, -1, -1], idle and DC. The fs/4 part saturates the upsampler."""
     file_dir = Path(__file__).parent
     xe = file_dir / "fixed_ratio_voice_test" / "bin" / f"ff3v_{arch}" / f"fixed_ratio_voice_test_ff3v_{arch}.xe"
-    working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3_us3_spec", dir=file_dir))
+    working_dir = Path(tempfile.mkdtemp(prefix="test_voice_ff3v_us3_spec", dir=file_dir))
     coefs = arch_coefs(arch)
     branches = [num_phases * coefs["flat"][p::num_phases] for p in range(num_phases)]
     largest = max(branches, key=lambda b: np.abs(b).sum())
