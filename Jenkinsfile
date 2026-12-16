@@ -60,79 +60,154 @@ pipeline {
 
         stage ('Build and test') {
             parallel {
-                stage('Build and sim test') {
-                    agent {
-                        label 'x86_64 && linux'
-                    }
+                stage('Build, SNR plots and docs') {
                     stages {
-                        stage('Build examples') {
+                        stage('Build and checks') {
+                            agent {
+                                label 'x86_64 && linux'
+                            }
+                            stages {
+                                stage('Build examples') {
+                                    steps {
+                                        println "Stage running on ${env.NODE_NAME}"
+                                        dir(REPO_NAME) {
+                                            checkoutScmShallow()
+                                            dir("examples") {
+                                                withTools(params.TOOLS_VERSION_XS) {
+                                                    xcoreBuild()
+                                                }
+                                            }
+                                        } // dir("${REPO_NAME}")
+                                    } // steps
+                                }  // stage('Build examples')
+
+                                stage('Library checks') {
+                                    steps {
+                                        warnError("Repo checks failed"){
+                                            runRepoChecks("${WORKSPACE}/${REPO_NAME}")
+                                        }
+                                    }
+                                }
+
+                                stage("Archive sandbox") {
+                                    steps {
+                                        archiveSandbox(REPO_NAME)
+                                    }
+                                }
+
+                                stage('Legacy xcommon build') {
+                                    steps {
+                                        dir("${REPO_NAME}/tests/sim_tests/legacy_xcommon_test") {
+                                            withTools(params.TOOLS_VERSION_XS) {
+                                                sh 'xmake'
+                                                // xsim returns the application's exit code, so a test failure fails this step.
+                                                sh 'xsim bin/legacy_xcommon_test.xe'
+                                            }
+                                        }
+                                    }
+                                }
+                            } // stages
+                            post {
+                                cleanup {
+                                    xcoreCleanSandbox()
+                                }
+                            }
+                        } // stage('Build and checks')
+
+                        stage('SNR plots') {
+                            agent {
+                                label 'xcore.ai && uhubctl'
+                            }
                             steps {
                                 println "Stage running on ${env.NODE_NAME}"
                                 dir(REPO_NAME) {
                                     checkoutScmShallow()
-                                    dir("examples") {
-                                        withTools(params.TOOLS_VERSION_XS) {
-                                            xcoreBuild()
+                                    withTools(params.TOOLS_VERSION_XS) {
+                                        dir("tests"){
+                                            createVenv(reqFile: "requirements.txt")
                                         }
-                                    }
-                                } // dir("${REPO_NAME}")
+                                        dir("tests/hw_tests/asrc_test_xscope_fileio") {
+                                            xcoreBuild(archiveBins: false)
+                                        }
+                                        dir("doc/python") {
+                                                withVenv('../../tests') {
+                                                    withResetXTAG("XCORE-AI-EXPLORER") { xtagIds ->
+                                                        sh "python -m doc_asrc.py --adapter-id " + xtagIds[0]
+                                                        // The docs are built on a different node
+                                                        stash name: 'doc_asrc_output', includes: '_build/**'
+                                                    }
+                                                } // withVenv
+                                        } // dir("doc/python")
+                                    } // withTools
+                                } // dir(REPO_NAME)
                             } // steps
-                        }  // stage('Build examples')
+                            post {
+                                cleanup {
+                                    xcoreCleanSandbox()
+                                }
+                            } // post
+                        }  // stage('SNR plots')
 
-                        stage('Library checks') {
+                        // Includes the characterisation plots from 'SNR plots'
+                        stage('Build documentation') {
+                            agent {
+                                label 'documentation&&linux&&x86_64'
+                            }
                             steps {
-                                warnError("Repo checks failed"){
-                                    runRepoChecks("${WORKSPACE}/${REPO_NAME}")
+                                println "Stage running on ${env.NODE_NAME}"
+                                dir(REPO_NAME) {
+                                    checkoutScmShallow()
+
+                                    dir("doc/python") {
+                                        unstash 'doc_asrc_output'
+                                    }
+                                    warnError("Docs") {
+                                        buildDocs()
+                                    }
                                 }
                             }
-                        }
-
-                        stage("Archive sandbox") {
-                            steps {
-                                archiveSandbox(REPO_NAME)
-                            }  
-                        }
-
-                        stage('Legacy xcommon build') {
-                            steps {
-                                dir("${REPO_NAME}/tests/sim_tests/legacy_xcommon_test") {
-                                    withTools(params.TOOLS_VERSION_XS) {
-                                        sh 'xmake'
-                                        // xsim returns the application's exit code, so a test failure fails this step.
-                                        sh 'xsim bin/legacy_xcommon_test.xe'
-                                    }
+                            post {
+                                cleanup {
+                                    xcoreCleanSandbox()
                                 }
-                            }
-                        }
-                      
-                        stage('Simulator tests') {
-                            steps {
-                                dir("${REPO_NAME}/tests") {
-                                    withTools(params.TOOLS_VERSION_XS) {
-                                        createVenv(reqFile: "requirements.txt")
-                                        withVenv {
-                                            dir("model_tests") {
-                                                sh "pytest -v -n auto --junitxml=pytest_result_model.xml" // Python models only, no xsim
-                                            }
-                                            dir("sim_tests") {
-                                                sh "pytest -q ../test_usage_tables.py" // Committed resource usage tables match their JSON
-                                                // Archive sandbox cleans the 'Build examples' binaries, so rebuild them for the example tests
-                                                dir("../../examples") {
-                                                    xcoreBuild(archiveBins: false)
-                                                }
-                                                // Inside the venv: fixed_ratio_voice_test generates its coefficients with python at build time
-                                                xcoreBuild(archiveBins: false)
-                                                sh "pytest -n 1 -m prepare --junitxml=pytest_result_prepare.xml" // Host models and golden references
-                                                sh "pytest -v -n auto --dist=worksteal -m main --junitxml=pytest_result_run.xml" // Run in parallel
-                                                archiveArtifacts artifacts: "gprof_results*/*.png", allowEmptyArchive: true
-                                                sh "pytest -q ../test_memory_usage.py"
-                                            }
-                                        }
-                                    }
-                                }
-                            } // steps
-                        } // stage('Simulator tests')
+                            } // post
+                        } // stage('Build documentation')
                     } // stages
+                } // stage('Build, SNR plots and docs')
+
+                stage('Simulator tests') {
+                    agent {
+                        label 'x86_64 && linux'
+                    }
+                    steps {
+                        println "Stage running on ${env.NODE_NAME}"
+                        dir(REPO_NAME) {
+                            checkoutScmShallow()
+                        }
+                        dir("${REPO_NAME}/tests") {
+                            withTools(params.TOOLS_VERSION_XS) {
+                                createVenv(reqFile: "requirements.txt")
+                                withVenv {
+                                    dir("model_tests") {
+                                        sh "pytest -v -n auto --junitxml=pytest_result_model.xml" // Python models only, no xsim
+                                    }
+                                    dir("sim_tests") {
+                                        sh "pytest -q ../test_usage_tables.py" // Committed resource usage tables match their JSON
+                                        // The example tests run these binaries
+                                        dir("../../examples") {
+                                            xcoreBuild(archiveBins: false)
+                                        }
+                                        // Inside the venv: fixed_ratio_voice_test generates its coefficients with python at build time
+                                        xcoreBuild(archiveBins: false)
+                                        sh "pytest -n 1 -m prepare --junitxml=pytest_result_prepare.xml" // Host models and golden references
+                                        sh "pytest -v -n auto --dist=worksteal -m main --junitxml=pytest_result_run.xml" // Run in parallel
+                                        archiveArtifacts artifacts: "gprof_results*/*.png", allowEmptyArchive: true
+                                        sh "pytest -q ../test_memory_usage.py"
+                                    }
+                                }
+                            }
+                        }
+                    } // steps
                     post {
                         always {
                             junit "${REPO_NAME}/tests/model_tests/pytest_result_model.xml"
@@ -145,7 +220,7 @@ pipeline {
                             xcoreCleanSandbox()
                         }
                     }
-                } // stage('Build and sim test')
+                } // stage('Simulator tests')
 
                 stage('Hardware tests') {
                     agent {
@@ -180,39 +255,6 @@ pipeline {
                         }
                     } // post
                 }  // stage('Hardware tests')
-
-                stage('SNR plots') {
-                    agent {
-                        label 'xcore.ai && uhubctl'
-                    }
-                    steps {
-                        println "Stage running on ${env.NODE_NAME}"
-                        dir(REPO_NAME) {
-                            checkoutScmShallow()
-                            withTools(params.TOOLS_VERSION_XS) {
-                                dir("tests"){
-                                    createVenv(reqFile: "requirements.txt")
-                                }
-                                dir("tests/hw_tests/asrc_test_xscope_fileio") {
-                                    xcoreBuild(archiveBins: false)
-                                }
-                                dir("doc/python") {
-                                        withVenv('../../tests') {
-                                            withResetXTAG("XCORE-AI-EXPLORER") { xtagIds ->
-                                                sh "python -m doc_asrc.py --adapter-id " + xtagIds[0]
-                                                stash name: 'doc_asrc_output', includes: '_build/**'
-                                            }
-                                        } // withVenv
-                                } // dir("doc/python")
-                            } // withTools
-                        } // dir(REPO_NAME)
-                    } // steps
-                    post {
-                        cleanup {
-                            xcoreCleanSandbox()
-                        }
-                    } // post
-                }  // stage('SNR plots')
 
                 stage('vx4 tests') {
                     agent {
@@ -300,31 +342,6 @@ pipeline {
                 } // stage('Slipgate tests')
             } // parallel
         } // stage ('Build and test')
-
-        // This stage needs to wait for characterisation plots so run it last
-        stage('Build documentation') {
-            agent {
-                label 'documentation&&linux&&x86_64'
-            }
-            steps {
-                println "Stage running on ${env.NODE_NAME}"
-                dir(REPO_NAME) {
-                    checkoutScmShallow()
-
-                    dir("doc/python") {
-                        unstash 'doc_asrc_output'
-                    }
-                    warnError("Docs") {
-                        buildDocs()
-                    }
-                }
-            }
-            post {
-                cleanup {
-                    xcoreCleanSandbox()
-                }
-            } // post
-        } // stage('Build Documentation')
 
         stage('🚀 Release') {
             when {
