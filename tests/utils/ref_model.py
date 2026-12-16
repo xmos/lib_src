@@ -30,14 +30,20 @@ def resample(x, h, up=1, down=1, phase=0):
     return np.clip(y[:n], INT32_MIN, INT32_MAX)
 
 
+def assert_length(dut, ref, msg=""):
+    """``dut`` is not empty and has as many samples as ``ref``; returns that number."""
+    assert len(dut) > 0, f"{msg}: no output to compare"
+    assert len(dut) == len(ref), f"{msg}: {len(dut)} samples, the reference has {len(ref)}"
+    return len(dut)
+
+
 def assert_close(dut, ref, atol, msg=""):
-    """``dut`` equals ``ref`` within ``atol`` LSB over their common length; returns the error."""
-    n = min(len(dut), len(ref))
-    assert n > 0, f"{msg}: no output to compare"
-    dut = np.asarray(dut[:n], dtype=np.float64)
-    err = np.max(np.abs(dut - ref[:n]))
+    """``dut`` has the length of ``ref`` and equals it within ``atol`` LSB; returns the error."""
+    assert_length(dut, ref, msg)
+    dut = np.asarray(dut, dtype=np.float64)
+    err = np.max(np.abs(dut - ref))
     print(f"{msg}: max error {err:.3f} LSB, tolerance {atol} LSB")
-    np.testing.assert_allclose(dut, ref[:n], rtol=0, atol=atol, err_msg=msg)
+    np.testing.assert_allclose(dut, ref, rtol=0, atol=atol, err_msg=msg)
     return err
 
 
@@ -45,9 +51,8 @@ def assert_noise(dut, ref, limit_dbfs, msg=""):
     """The arithmetic noise, ``dut`` - ``ref``, has a power below ``limit_dbfs`` relative to a
     full-scale sine. ``ref`` uses the SRC's quantised taps, so this excludes the filter design."""
     assert limit_dbfs <= MAX_NOISE_LIMIT_DBFS, f"{msg}: the limit is above {MAX_NOISE_LIMIT_DBFS} dBFS"
-    n = min(len(dut), len(ref))
-    assert n > 0, f"{msg}: no output to compare"
-    power = np.mean((np.asarray(dut[:n], dtype=np.float64) - ref[:n]) ** 2)
+    assert_length(dut, ref, msg)
+    power = np.mean((np.asarray(dut, dtype=np.float64) - ref) ** 2)
     # The floor on the power keeps the logarithm finite for an exact output
     noise_dbfs = 10 * np.log10(max(power, 1e-9) / (INT32_MAX**2 / 2))
     print(f"{msg}: arithmetic noise {noise_dbfs:.2f} dBFS, limit {limit_dbfs} dBFS")

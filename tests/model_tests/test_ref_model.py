@@ -34,9 +34,12 @@ def test_resample_clips():
 
 def test_assert_close():
     ref = np.array([0.0, 10.0, -10.0])
-    assert ref_model.assert_close(np.array([1, 10, -10, 99]), ref, 1) == 1
+    assert ref_model.assert_close(np.array([1, 10, -10]), ref, 1) == 1
     with pytest.raises(AssertionError):
         ref_model.assert_close(np.array([2, 10, -10]), ref, 1)
+    for dut in ([0, 10], [0, 10, -10, 0], []):
+        with pytest.raises(AssertionError, match="samples|no output"):
+            ref_model.assert_close(np.array(dut), ref, 1)
 
 
 def test_assert_noise():
@@ -49,5 +52,7 @@ def test_assert_noise():
         ref_model.assert_noise(8 * sign, ref, -166)
     with pytest.raises(AssertionError):
         ref_model.assert_noise(7 * sign, ref, -170)
+    with pytest.raises(AssertionError, match="samples"):
+        ref_model.assert_noise(ref[:-1], ref, -166)
     with pytest.raises(AssertionError, match="the limit is above"):
         ref_model.assert_noise(ref, ref, -165)
