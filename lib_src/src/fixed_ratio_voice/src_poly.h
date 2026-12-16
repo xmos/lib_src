@@ -96,7 +96,7 @@ static inline int32_t src_round_sat_q30_s64_to_s32(int64_t acc)
  * @param samp_out      Downsampled output
  * @param coefs_ff3     Three-phase FIR coefficients array with [3][24] dimensions,
  *                      for example ``src_ff3v_fir_coefs``
- * @param state_ds      Three-phase FIR state array with [3][24] dimensions
+ * @param state_ds      Three-phase FIR state array with [3][24] dimensions, zeroed before first use
  * @note coefs_ff3 and state_ds have to be double word (8 byte) aligned
  */
 static inline void src_ff3_72t_ds(int32_t samp_in[3], int32_t samp_out[1], const int32_t coefs_ff3[3][24], int32_t state_ds[3][24])
@@ -135,7 +135,7 @@ static inline void src_ff3_72t_ds(int32_t samp_in[3], int32_t samp_out[1], const
  * @param samp_out      Upsampled output
  * @param coefs_ff3     Three-phase FIR coefficients array with [3][24] dimensions,
  *                      for example ``src_ff3v_fir_coefs``
- * @param state_us      FIR state array with 24 elements in it
+ * @param state_us      FIR state array with 24 elements in it, zeroed before first use
  * @note coefs_ff3 and state_us have to be double word (8 byte) aligned
  * @note samp_in and samp_out have to be different memory locations
  */

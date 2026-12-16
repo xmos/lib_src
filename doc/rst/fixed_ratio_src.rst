@@ -126,10 +126,12 @@ described in :ref:`xs3_memory_measurement`.
 ..
   .. doxygenvariable:: src_ff3v_fir_coefs
 
-The downsampler and upsampler share the Q30 table ``src_ff3v_fir_coefs``. The downsampler output
+The downsampler and upsampler share the Q30 table ``src_ff3v_fir_coefs`` in ``src_ff3v_fir_coefs.h``.
+The downsampler output
 is the accumulator and the upsampler output is 3 times the accumulator, which gives the upsampling
-gain. Each output is saturated to 32 bits. The coefficient table and the delay lines must be
-8 byte aligned.
+gain. Each output is saturated to 32 bits; the scalar implementation first rounds it to nearest
+(ties up). The coefficient table and the delay lines must be 8 byte aligned, and the delay lines
+must be zeroed before first use.
 
 Voice quality DS3 API
 =====================
