@@ -168,8 +168,8 @@ reducing the MIPS required (see :ref:`ssrc_resource_utilisation` and :ref:`asrc_
 for the measured scalar and VPU figures), while having no meaningful effect on audio quality.
 
 The VPU code accumulates and rounds intermediate results in a different order from the scalar
-implementation, so its output differs from the scalar output (and from the ASRC reference model)
-by a few least-significant bits of a 32-bit sample. In practice:
+implementation, so its output differs from the scalar output (and from the reference models) by a
+few least-significant bits of a 32-bit sample. In practice:
 
  * The noise added by the VPU rounding is 160 dB or more below the signal, which is well below the
    noise floor of the SRC itself (see the figures above). It does not change the THD+N or SNR
@@ -177,9 +177,9 @@ by a few least-significant bits of a 32-bit sample. In practice:
  * Measured with the same FFT analysis at rate combinations spanning the supported range
    (including 44.1 kHz to 48 kHz, 48 kHz to 192 kHz and 192 kHz to 44.1 kHz conversions), the SNR
    of a 1 kHz tone converted by the VPU and scalar builds is identical to within 0.1 dB.
- * The output is not bit-exact with the scalar output or the ASRC reference model. If bit-exact
-   behaviour against either is required, or the VPU is not available, the VPU code can be disabled
-   as described below.
+ * The output is not bit-exact with the scalar output or the reference models. If bit-exact
+   behaviour against the reference model is required, or the VPU is not available, the VPU code can
+   be disabled as described below.
 
 The :ref:`performance-plots` include reference-model results and ASRC DUT results. The
 reference-model results exclude VPU rounding; the ASRC DUT results are produced by the default,
@@ -191,11 +191,11 @@ earlier versions of the library.
 
 Some detail about how this is verified: the regression tests run the VPU and scalar builds of the
 SSRC and ASRC over every supported sample rate combination (and ASRC ratio deviation). Each SSRC
-output is compared with a floating-point reference that runs the same filters; the largest
-differences are 3 (scalar) and 12 (VPU) out of a full-scale ``INT32_MAX``. The ASRC
-scalar output must match the ASRC reference model exactly, and its VPU output is compared using an
-absolute sample difference threshold of 34; the largest difference seen is 33, just over 5 bits.
-Representative 1 kHz
+output is compared with a floating-point model of the same filter cascade, which does not round:
+the scalar output must be within 3 and the VPU output within 12 (out of a full-scale
+``INT32_MAX``). The ASRC scalar output must match the ASRC reference model exactly, and its VPU
+output is compared using an absolute sample difference threshold of 34; the largest difference
+seen is 33, just over 5 bits. Representative 1 kHz
 measurements of VPU against scalar output
 (SSRC at 44.1 kHz to 48 kHz, 48 kHz to 44.1 kHz, 96 kHz to 192 kHz and 192 kHz to 96 kHz; ASRC at
 44.1 kHz to 48 kHz, 48 kHz to 192 kHz and 192 kHz to 44.1 kHz) give a maximum sample difference of
