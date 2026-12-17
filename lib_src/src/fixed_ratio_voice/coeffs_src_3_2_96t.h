@@ -6,7 +6,7 @@
 /*********************************/
 
 // Use python -m lib_src.coefs to regenerate this file
-// python -m lib_src.voice.generate 3_2_96t_kaiser -o <output_dir>
+// python -m lib_src.voice.generate 3_2_96t -o <output_dir>
 
 #pragma once
 
@@ -20,15 +20,15 @@
 #  endif
 #endif
 
-#define COEFFS_SRC_DS_2_3_96T_KAISER_NUM_PHASES (2)
-#define COEFFS_SRC_DS_2_3_96T_KAISER_TAPS_PER_PHASE (48)
+#define COEFFS_SRC_DS_2_3_96T_NUM_PHASES (2)
+#define COEFFS_SRC_DS_2_3_96T_TAPS_PER_PHASE (48)
 
 /** q30 coefficients for the 48 -> 32 kHz src_ds_2_3_96t, including the x2 interpolation gain */
-extern const int32_t coeffs_src_ds_2_3_96t_kaiser[COEFFS_SRC_DS_2_3_96T_KAISER_NUM_PHASES][COEFFS_SRC_DS_2_3_96T_KAISER_TAPS_PER_PHASE];
+extern const int32_t coeffs_src_ds_2_3_96t[COEFFS_SRC_DS_2_3_96T_NUM_PHASES][COEFFS_SRC_DS_2_3_96T_TAPS_PER_PHASE];
 
-#define COEFFS_SRC_US_3_2_96T_KAISER_NUM_PHASES (3)
-#define COEFFS_SRC_US_3_2_96T_KAISER_TAPS_PER_PHASE (32)
+#define COEFFS_SRC_US_3_2_96T_NUM_PHASES (3)
+#define COEFFS_SRC_US_3_2_96T_TAPS_PER_PHASE (32)
 
 /** q30 coefficients for the 32 -> 48 kHz src_us_3_2_96t, including the x3 upsampling gain */
-extern const int32_t coeffs_src_us_3_2_96t_kaiser[COEFFS_SRC_US_3_2_96T_KAISER_NUM_PHASES][COEFFS_SRC_US_3_2_96T_KAISER_TAPS_PER_PHASE];
+extern const int32_t coeffs_src_us_3_2_96t[COEFFS_SRC_US_3_2_96T_NUM_PHASES][COEFFS_SRC_US_3_2_96T_TAPS_PER_PHASE];
 

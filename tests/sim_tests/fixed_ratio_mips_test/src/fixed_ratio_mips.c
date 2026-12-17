@@ -32,10 +32,10 @@ void call_src_us_3_72t_scalar(void);
 static int32_t vpu_in[3] = {0x01234567, -0x01234567, 0x00765432};
 // External linkage keeps the stores to vpu_out, and so the inline APIs' output stages.
 int32_t vpu_out[3];
-static int32_t ALIGNMENT(8) state_ds_3_96t[COEFFS_SRC_DS_3_96T_KAISER_NUM_PHASES][COEFFS_SRC_DS_3_96T_KAISER_TAPS_PER_PHASE];
-static int32_t ALIGNMENT(8) state_us_3_96t[COEFFS_SRC_DS_3_96T_KAISER_TAPS_PER_PHASE];
-static int32_t ALIGNMENT(8) state_ds_2_3_96t[COEFFS_SRC_DS_2_3_96T_KAISER_TAPS_PER_PHASE];
-static int32_t ALIGNMENT(8) state_us_3_2_96t[COEFFS_SRC_US_3_2_96T_KAISER_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_ds_3_96t[COEFFS_SRC_DS_3_96T_NUM_PHASES][COEFFS_SRC_DS_3_96T_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_us_3_96t[COEFFS_SRC_DS_3_96T_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_ds_2_3_96t[COEFFS_SRC_DS_2_3_96T_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_us_3_2_96t[COEFFS_SRC_US_3_2_96T_TAPS_PER_PHASE];
 #endif
 
 static NOINLINE void call_empty(void)
@@ -62,37 +62,37 @@ static NOINLINE void call_src_os3_frame(void)
 }
 
 #if defined(__XS3A__)
-static int32_t ALIGNMENT(8) state_ds_3_72t[COEFFS_SRC_DS_3_72T_REMEZ_NUM_PHASES][COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE];
-static int32_t ALIGNMENT(8) state_us_3_72t[COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_ds_3_72t[COEFFS_SRC_DS_3_72T_NUM_PHASES][COEFFS_SRC_DS_3_72T_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_us_3_72t[COEFFS_SRC_DS_3_72T_TAPS_PER_PHASE];
 
 static NOINLINE void call_src_ds_3_72t(void)
 {
-    src_ds_3_72t(vpu_in, vpu_out, coeffs_src_ds_3_72t_remez, state_ds_3_72t);
+    src_ds_3_72t(vpu_in, vpu_out, coeffs_src_ds_3_72t, state_ds_3_72t);
 }
 
 static NOINLINE void call_src_us_3_72t(void)
 {
-    src_us_3_72t(vpu_in, vpu_out, coeffs_src_us_3_72t_remez, state_us_3_72t);
+    src_us_3_72t(vpu_in, vpu_out, coeffs_src_us_3_72t, state_us_3_72t);
 }
 
 static NOINLINE void call_src_ds_3_96t(void)
 {
-    src_ds_3_96t(vpu_in, vpu_out, coeffs_src_ds_3_96t_kaiser, state_ds_3_96t);
+    src_ds_3_96t(vpu_in, vpu_out, coeffs_src_ds_3_96t, state_ds_3_96t);
 }
 
 static NOINLINE void call_src_us_3_96t(void)
 {
-    src_us_3_96t(vpu_in, vpu_out, coeffs_src_us_3_96t_kaiser, state_us_3_96t);
+    src_us_3_96t(vpu_in, vpu_out, coeffs_src_us_3_96t, state_us_3_96t);
 }
 
 static NOINLINE void call_src_ds_2_3_96t(void)
 {
-    src_ds_2_3_96t(vpu_in, vpu_out, coeffs_src_ds_2_3_96t_kaiser, state_ds_2_3_96t);
+    src_ds_2_3_96t(vpu_in, vpu_out, coeffs_src_ds_2_3_96t, state_ds_2_3_96t);
 }
 
 static NOINLINE void call_src_us_3_2_96t(void)
 {
-    src_us_3_2_96t(vpu_in, vpu_out, coeffs_src_us_3_2_96t_kaiser, state_us_3_2_96t);
+    src_us_3_2_96t(vpu_in, vpu_out, coeffs_src_us_3_2_96t, state_us_3_2_96t);
 }
 #endif
 

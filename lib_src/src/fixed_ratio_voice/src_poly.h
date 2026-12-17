@@ -12,9 +12,9 @@
 
 #include "use_vpu.h"
 #include "src_low_level.h"
-#include "coeffs_src_3_72t_remez.h"
-#include "coeffs_src_3_96t_kaiser.h"
-#include "coeffs_src_3_2_96t_kaiser.h"
+#include "coeffs_src_3_72t.h"
+#include "coeffs_src_3_96t.h"
+#include "coeffs_src_3_2_96t.h"
 
 #if defined(__XS3A__)
 
@@ -79,7 +79,7 @@ static inline int32_t src_round_sat_q30_s64_to_s32(int64_t acc)
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
  * @param coeffs        Three-phase Q30 FIR coefficients array with [3][24] dimensions,
- *                      for example ``coeffs_src_ds_3_72t_remez``
+ *                      for example ``coeffs_src_ds_3_72t``
  * @param state_ds      Three-phase FIR state array with [3][24] dimensions, zeroed before first use
  * @note coeffs and state_ds have to be double word (8 byte) aligned
  */
@@ -117,7 +117,7 @@ static inline void src_ds_3_72t(int32_t samp_in[3], int32_t samp_out[1], const i
  * @param samp_in       Value to be upsampled
  * @param samp_out      Upsampled output
  * @param coeffs        Three-phase Q30 FIR coefficients array with [3][24] dimensions that
- *                      includes the x3 upsampling gain, for example ``coeffs_src_us_3_72t_remez``
+ *                      includes the x3 upsampling gain, for example ``coeffs_src_us_3_72t``
  * @param state_us      FIR state array with 24 elements in it, zeroed before first use
  * @note coeffs and state_us have to be double word (8 byte) aligned
  * @note samp_in and samp_out have to be different memory locations
@@ -153,7 +153,7 @@ static inline void src_us_3_72t(int32_t samp_in[1], int32_t samp_out[3], const i
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
  * @param coeffs        Three-phase Q30 FIR coefficients array with [3][32] dimensions,
- *                      for example ``coeffs_src_ds_3_96t_kaiser``
+ *                      for example ``coeffs_src_ds_3_96t``
  * @param state_ds      Three-phase FIR state array with [3][32] dimensions
  */
 static inline void src_ds_3_96t(int32_t samp_in[3], int32_t samp_out[1], const int32_t coeffs[3][32], int32_t state_ds[3][32])
@@ -180,7 +180,7 @@ static inline void src_ds_3_96t(int32_t samp_in[3], int32_t samp_out[1], const i
  * @param samp_in       Value to be upsampled
  * @param samp_out      Upsampled output
  * @param coeffs        Three-phase Q30 FIR coefficients array with [3][32] dimensions that
- *                      includes the x3 upsampling gain, for example ``coeffs_src_us_3_96t_kaiser``
+ *                      includes the x3 upsampling gain, for example ``coeffs_src_us_3_96t``
  * @param state_us      FIR state array with 32 elements in it
  * @note samp_in and samp_out have to be different memory locations
  */
@@ -208,7 +208,7 @@ static inline void src_us_3_96t(int32_t samp_in[1], int32_t samp_out[3], const i
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
  * @param coeffs        Two-phase Q30 FIR coefficients array with [2][48] dimensions that
- *                      includes the x2 interpolation gain, for example ``coeffs_src_ds_2_3_96t_kaiser``
+ *                      includes the x2 interpolation gain, for example ``coeffs_src_ds_2_3_96t``
  * @param state_ds      FIR state array with 48 elements in it
  */
 static inline void src_ds_2_3_96t(int32_t samp_in[3], int32_t samp_out[2], const int32_t coeffs[2][48], int32_t state_ds[48])
@@ -235,7 +235,7 @@ static inline void src_ds_2_3_96t(int32_t samp_in[3], int32_t samp_out[2], const
  * @param samp_in       Values to be upsampled
  * @param samp_out      Upsampled output
  * @param coeffs        Three-phase Q30 FIR coefficients array with [3][32] dimensions that
- *                      includes the x3 upsampling gain, for example ``coeffs_src_us_3_2_96t_kaiser``
+ *                      includes the x3 upsampling gain, for example ``coeffs_src_us_3_2_96t``
  * @param state_us      FIR state array with 32 elements in it
  * @note samp_in and samp_out have to be different memory locations
  */

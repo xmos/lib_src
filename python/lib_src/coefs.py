@@ -50,9 +50,9 @@ def write_all(out_dir):
 def check_voice():
     """Voice tables: the static Q rule of ``design.check_vpu_table``, which the generator also asserts."""
     ok = True
-    for name, tables in (("3_96t_kaiser", design.tables_3_kaiser()),
-                         ("3_72t_remez", design.tables_3_72t_remez()),
-                         ("3_2_96t_kaiser", design.tables_2_3_kaiser())):
+    for name, tables in (("3_96t", design.tables_3(96)),
+                         ("3_72t", design.tables_3(72)),
+                         ("3_2_96t", design.tables_2_3())):
         for direction, table in zip(("ds", "us"), tables):
             try:
                 l1 = design.check_vpu_table(table)

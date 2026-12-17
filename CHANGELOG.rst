@@ -8,8 +8,8 @@ UNRELEASED
   * CHANGED: SSRC and voice SRC tests compare with a scipy reference resampler
   * FIXED: VPU voice SRC outputs saturate, and their coefficients are rounded
   * CHANGED: fir_s32_* and conv_s32_* use an int64 accumulator
-  * CHANGED: coeffs_src_ds_2_3_96t_kaiser and all coeffs_src_us_* tables include
-    the x2 or x3 gain
+  * CHANGED: coeffs_src_ds_2_3_96t and all coeffs_src_us_* tables include the x2
+    or x3 gain
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for
     xcore-400
@@ -26,9 +26,14 @@ UNRELEASED
     generation for the voice fixed factor of 3 and 3/2 SRCs, and host-only
     design tests
   * CHANGED: Voice SRC coefficient files are now generated with
-    ``python -m lib_src.coefs`` (``python -m lib_src.voice.generate`` for custom
-    tap counts and names). This replaces src_ff3_fir_gen.py,
-    src_rat_fir_gen.py and src_ff3v_fir_generator.py
+    ``python -m lib_src.coefs`` (``python -m lib_src.voice.generate`` for one
+    filter). This replaces src_ff3_fir_gen.py, src_rat_fir_gen.py and
+    src_ff3v_fir_generator.py
+  * CHANGED: The voice SRCs have new filters with the same number of taps. The
+    attenuation, from 9 kHz for the factor of 3 and 18 kHz for the factor of 3/2,
+    goes from 67 dB (3, 96 taps), 59 dB (3/2) and 64 dB (3, 72 taps) to 85 dB,
+    85 dB and 69 dB. The passband ripple of the 72 tap filter goes from 0.7 dB
+    to 0.19 dB. The outputs are not bit-exact with earlier versions
   * REMOVED: Unused src_ff3_fir_coefs_debug and src_ff3v_fir_coefs_debug
     coefficient arrays
   * CHANGED: The 72 tap voice coefficients are Q30, with no output compensation
@@ -39,15 +44,14 @@ UNRELEASED
   * CHANGED: src_ds_3_72t and src_us_3_72t run on xcore-200 and XS3, and
     SRC_USE_VPU selects the VPU or the scalar implementation
   * ADDED: Scalar fir_s32_24t_cpu and conv_s32_24t_cpu kernels
-  * CHANGED: The 72 tap voice coefficients are the C arrays
-    coeffs_src_ds_3_72t_remez and coeffs_src_us_3_72t_remez, and src_ff3v_fir.h
-    is removed
+  * CHANGED: The 72 tap voice coefficients are the C arrays coeffs_src_ds_3_72t
+    and coeffs_src_us_3_72t, and src_ff3v_fir.h is removed
   * CHANGED: Merged src/fixed_factor_of_3_voice and src/fixed_factor_vpu_voice
     into src/fixed_ratio_voice
   * CHANGED: Renamed src_ff3_96t_ds/us to src_ds_3_96t/src_us_3_96t,
     src_rat_2_3_96t_ds to src_ds_2_3_96t and src_rat_3_2_96t_us to
     src_us_3_2_96t, and their coefficient tables to
-    coeffs_src_<ds|us>_<factor>_<taps>t_<window>
+    coeffs_src_<ds|us>_<factor>_<taps>t
 
 2.7.1
 -----

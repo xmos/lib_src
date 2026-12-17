@@ -44,8 +44,8 @@ The component listing above includes three different component options that supp
 3 up/downsampling. To order to choose which one to use follow these steps:
 
   #. If HiFi quality (130 dB SNR) up/downsampling is required, use ``src_ds3`` or ``src_os3``.
-  #. If voice quality (65 dB SNR) is required on xcore-200, use ``src_ds_3_72t`` or ``src_us_3_72t``.
-  #. If voice quality (75 dB SNR) is required on VPU-equipped XS3 devices, use ``src_ds_3_96t`` or ``src_us_3_96t``.
+  #. If voice quality (69 dB attenuation) is required on xcore-200, use ``src_ds_3_72t`` or ``src_us_3_72t``.
+  #. If voice quality (85 dB attenuation) is required on VPU-equipped XS3 devices, use ``src_ds_3_96t`` or ``src_us_3_96t``.
 
 API support by architecture
 ===========================
