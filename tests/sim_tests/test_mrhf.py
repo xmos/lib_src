@@ -7,7 +7,7 @@ Test verify the operation of both SSRC and ASRC (which belong to the multi-rate 
 
 import pytest
 from utils.src_test_utils import gen_golden, run_dut, build_host_app_xcommon_cmake
-from utils import usage_tables
+from utils import ssrc_ref, usage_tables
 from pathlib import Path
 import os
 import subprocess
@@ -16,6 +16,12 @@ import subprocess
 NUM_SAMPLES_TO_PROCESS = 256
 SR_LIST = (44100, 48000, 88200, 96000, 176400, 192000)
 ASRC_DEVIATIONS = ("1.000000", "0.990099", "1.009999")
+# SSRC tolerance in LSB against the reference (utils.ssrc_ref), by build and number of filter stages
+# (0 to 3): the largest error measured on xsim, rounded up. Each stage truncates, and the VPU rounds
+# each product.
+SSRC_TOL = {"scalar": (0, 1.0, 2.1, 3.0), "vpu": (0, 7.8, 9.8, 11.8)}
+# SSRC arithmetic noise limit in dBFS, by build: the highest measured on xsim, rounded up to a whole dB
+SSRC_NOISE_LIMIT = {"scalar": -179, "vpu": -173}
 
 
 def get_test_architecture(src_type):
@@ -27,7 +33,10 @@ def get_test_architecture(src_type):
 
 
 @pytest.mark.prepare
-@pytest.mark.parametrize("src_type", ["ssrc", "asrc"])
+@pytest.mark.parametrize("src_type", [
+    pytest.param("ssrc", marks=pytest.mark.skip(reason="SSRC is compared with utils.ssrc_ref")),
+    "asrc",
+])
 def test_prepare(src_type):
     """ Builds the host reference and generates the golden reference signals on the host """
     get_test_architecture(src_type)
@@ -36,17 +45,30 @@ def test_prepare(src_type):
 
 
 @pytest.mark.main
-@pytest.mark.parametrize("profile,compare_mode", [("scalar", None), ("vpu", "abs_diff")])
+@pytest.mark.parametrize("profile", ["scalar", "vpu"])
 @pytest.mark.parametrize("sr_out", SR_LIST)
 @pytest.mark.parametrize("sr_in", SR_LIST)
-def test_ssrc(sr_in, sr_out, profile, compare_mode, request):
-    """ Runs the signal through the simulator via an xcore test app and compares to golden ref """
+def test_ssrc(sr_in, sr_out, profile, request):
+    """ Runs the signal through the simulator via an xcore test app and compares to the reference resampler """
     file_path = Path(__file__).parent
     xe = file_path / "ssrc_test" / "bin" / profile / f"ssrc_test_{profile}.xe"
     architecture = get_test_architecture("ssrc")
-    mips = run_dut(xe, sr_in, sr_out, "ssrc", NUM_SAMPLES_TO_PROCESS, compare_mode=compare_mode, profile=profile)
+    tol = SSRC_TOL[profile][len(ssrc_ref.stages(sr_in, sr_out))]
+    mips = run_dut(xe, sr_in, sr_out, "ssrc", NUM_SAMPLES_TO_PROCESS, profile=profile, ref_tol=tol,
+                   noise_limit=SSRC_NOISE_LIMIT[profile])
     key = usage_tables.mrhf_key(sr_in, sr_out, None, profile)
     usage_tables.record_and_check(request, "ssrc", architecture, key, round(mips, 3), usage_tables.mrhf_tolerance(sr_in))
+
+
+@pytest.mark.skip(reason="SSRC is compared with utils.ssrc_ref")
+@pytest.mark.main
+@pytest.mark.parametrize("profile,compare_mode", [("scalar", None), ("vpu", "abs_diff")])
+@pytest.mark.parametrize("sr_out", SR_LIST)
+@pytest.mark.parametrize("sr_in", SR_LIST)
+def test_ssrc_c_model(sr_in, sr_out, profile, compare_mode):
+    """ Runs the signal through the simulator via an xcore test app and compares to golden ref """
+    xe = Path(__file__).parent / "ssrc_test" / "bin" / profile / f"ssrc_test_{profile}.xe"
+    run_dut(xe, sr_in, sr_out, "ssrc", NUM_SAMPLES_TO_PROCESS, compare_mode=compare_mode, profile=profile)
 
 
 @pytest.mark.main
@@ -65,10 +87,21 @@ def test_asrc(sr_in, sr_out, fs_deviation, profile, compare_mode, request):
 
 
 @pytest.mark.main
-@pytest.mark.parametrize("profile,compare_mode", [("scalar_8ch", None), ("vpu_8ch", "abs_diff")])
-def test_ssrc_8ch(profile, compare_mode):
+@pytest.mark.parametrize("profile", ["scalar_8ch", "vpu_8ch"])
+def test_ssrc_8ch(profile):
     """ Eight channels and a block size of 8 in a single SSRC instance at one rate pair, to check the inter-stage stack is large enough.
         Rate coverage is provided by the two channel test. """
+    xe = Path(__file__).parent / "ssrc_test" / "bin" / profile / f"ssrc_test_{profile}.xe"
+    build = profile.removesuffix("_8ch")
+    run_dut(xe, 44100, 192000, "ssrc", NUM_SAMPLES_TO_PROCESS, profile=profile, num_channels=8,
+            ref_tol=SSRC_TOL[build][len(ssrc_ref.stages(44100, 192000))], noise_limit=SSRC_NOISE_LIMIT[build])
+
+
+@pytest.mark.skip(reason="SSRC is compared with utils.ssrc_ref")
+@pytest.mark.main
+@pytest.mark.parametrize("profile,compare_mode", [("scalar_8ch", None), ("vpu_8ch", "abs_diff")])
+def test_ssrc_8ch_c_model(profile, compare_mode):
+    """ As test_ssrc_8ch, compared to golden ref """
     xe = Path(__file__).parent / "ssrc_test" / "bin" / profile / f"ssrc_test_{profile}.xe"
     run_dut(xe, 44100, 192000, "ssrc", NUM_SAMPLES_TO_PROCESS, compare_mode=compare_mode, profile=profile, num_channels=8)
 

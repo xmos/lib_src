@@ -190,10 +190,12 @@ directly across the full set of rate ratios. They supersede characterisation pub
 earlier versions of the library.
 
 Some detail about how this is verified: the regression tests run the VPU and scalar builds of the
-SSRC and ASRC over every supported sample rate combination (and ASRC ratio deviation), and compare
-each with the reference model output. The VPU builds are compared using an absolute sample
-difference threshold of 34 (out of a full-scale ``INT32_MAX``) rather than for bit-exactness; the
-largest difference seen across all tests is 33, just over 5 bits. Representative 1 kHz
+SSRC and ASRC over every supported sample rate combination (and ASRC ratio deviation). Each SSRC
+output is compared with a floating-point model of the same filter cascade, which does not round:
+the scalar output must be within 3 and the VPU output within 12 (out of a full-scale
+``INT32_MAX``). The ASRC scalar output must match the ASRC reference model exactly, and its VPU
+output is compared using an absolute sample difference threshold of 34; the largest difference
+seen is 33, just over 5 bits. Representative 1 kHz
 measurements of VPU against scalar output
 (SSRC at 44.1 kHz to 48 kHz, 48 kHz to 44.1 kHz, 96 kHz to 192 kHz and 192 kHz to 96 kHz; ASRC at
 44.1 kHz to 48 kHz, 48 kHz to 192 kHz and 192 kHz to 44.1 kHz) give a maximum sample difference of

@@ -31,6 +31,7 @@ foreach(taps 72 96)
         COMMAND python -m lib_src.voice.generate ff3 --output_dir ${AUTOGEN_DIR}
                 --num_taps_per_phase ${taps_per_phase} --num_phases 3 --name test_src_${taps}t
         DEPENDS ${COEF_FILE_GEN_DIR}/generate.py ${COEF_FILE_GEN_DIR}/design.py ${COEF_FILE_GEN_DIR}/codegen.py
+                ${COEF_FILE_GEN_DIR}/../headroom.py
         COMMENT "Generate ${taps} tap ff3 filter coefficients file"
         VERBATIM
     )

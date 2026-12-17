@@ -4,6 +4,11 @@ lib_src change log
 UNRELEASED
 ----------
 
+  * ADDED: ``python -m lib_src.coefs`` generates and checks the coefficient tables
+  * CHANGED: SSRC and voice SRC tests compare with a scipy reference resampler
+  * FIXED: VPU voice SRC outputs saturate, and their coefficients are rounded
+  * CHANGED (breaking): fir_s32_* and conv_s32_* use an int64 accumulator
+  * CHANGED (breaking): src_rat_* coefficient tables include the x2 or x3 gain
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for
     xcore-400
@@ -16,11 +21,12 @@ UNRELEASED
   * ADDED: Documentation for memory usage of all APIs
   * FIXED: ASRC/SSRC stack multipliers allocating too much memory
   * REMOVED: Support for legacy cmake build system
-  * ADDED: lib_src.voice Python package with filter design, float models and
-    coefficient generation for the voice fixed factor of 3 and 3/2 SRCs, and
-    host-only model tests
+  * ADDED: lib_src.voice Python package with filter design and coefficient
+    generation for the voice fixed factor of 3 and 3/2 SRCs, and host-only
+    design tests
   * CHANGED: Voice SRC coefficient files are now generated with
-    ``python -m lib_src.voice.generate``. This replaces src_ff3_fir_gen.py,
+    ``python -m lib_src.coefs`` (``python -m lib_src.voice.generate`` for custom
+    tap counts and names). This replaces src_ff3_fir_gen.py,
     src_rat_fir_gen.py and src_ff3v_fir_generator.py
   * REMOVED: Unused src_ff3_fir_coefs_debug and src_ff3v_fir_coefs_debug
     coefficient arrays
