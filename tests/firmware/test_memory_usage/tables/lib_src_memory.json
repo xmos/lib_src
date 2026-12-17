@@ -80,14 +80,14 @@
     "stack": 708
   },
   "fixed_voice": {
-    "code": 1260,
-    "data": 676,
+    "code": 1228,
+    "data": 964,
     "stack": 708
   },
   "fixed_vpu_poly": {
-    "code": 2124,
-    "data": 2428,
-    "stack": 740
+    "code": 2108,
+    "data": 2812,
+    "stack": 732
   },
   "ssrc_scalar": {
     "code": 5264,

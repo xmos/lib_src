@@ -45,24 +45,22 @@ def format_array_2d(values, per_line=6):
 def write_coeffs_files(output_dir, file_name, tables, cmd, years="2023-2026"):
     """
     Write ``<file_name>.h`` and ``<file_name>.c`` holding ``tables``, a list of
-    ``(name, coeffs_q30, description, alias)``. Each ``[num_phases][taps_per_phase]``
-    polyphase table becomes the array ``name``; ``alias``, if not None, is defined in
-    the header as another name for it.
+    ``(name, coeffs_q30, description)``. Each ``[num_phases][taps_per_phase]``
+    polyphase table becomes the array ``name``.
     """
     banner = AUTOGEN_BANNER.format(cmd=cmd)
     declarations, definitions = [], []
-    for name, coeffs_q30, description, alias in tables:
+    for name, coeffs_q30, description in tables:
         num_phases, taps_per_phase = np.shape(coeffs_q30)
         name_up = name.upper()
         dims = f"[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE]"
-        alias_define = f"\n#define {alias} {name}\n" if alias else ""
         declarations.append(f"""\
 #define {name_up}_NUM_PHASES ({num_phases})
 #define {name_up}_TAPS_PER_PHASE ({taps_per_phase})
 
 /** {description} */
 extern const int32_t {name}{dims};
-{alias_define}""")
+""")
         definitions.append(f"""\
 /** {description} */
 const int32_t ALIGNMENT(8) {name}{dims} = {{
