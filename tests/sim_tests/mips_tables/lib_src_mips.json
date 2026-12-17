@@ -449,22 +449,22 @@
   },
   "fixed_voice": {
     "xs3a": {
-      "src_ff3_72t_ds": 132.0,
-      "src_ff3_72t_us": 121.0,
-      "src_ff3_96t_ds": 147.0,
-      "src_ff3_96t_us": 132.0,
-      "src_rat_2_3_96t_ds": 153.0,
-      "src_rat_3_2_96t_us": 143.0
+      "src_ds_3_72t": 132.0,
+      "src_us_3_72t": 121.0,
+      "src_ds_3_96t": 147.0,
+      "src_us_3_96t": 132.0,
+      "src_ds_2_3_96t": 153.0,
+      "src_us_3_2_96t": 143.0
     }
   },
   "fixed_voice_scalar": {
     "xs2a": {
-      "src_ff3_72t_ds": 237.0,
-      "src_ff3_72t_us": 234.0
+      "src_ds_3_72t": 237.0,
+      "src_us_3_72t": 234.0
     },
     "xs3a": {
-      "src_ff3_72t_ds": 237.0,
-      "src_ff3_72t_us": 234.0
+      "src_ds_3_72t": 237.0,
+      "src_us_3_72t": 234.0
     }
   },
   "ssrc": {

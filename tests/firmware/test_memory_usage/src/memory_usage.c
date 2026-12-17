@@ -16,9 +16,6 @@
 #include "asrc_timestamp_interpolation.h"
 #include "src_low_level.h"
 #include "src_poly.h"
-#include "src_ff3_fir_coefs.h"
-#include "src_rat_fir_coefs.h"
-#include "src_ff3v_fir_coefs.h"
 
 /*
  * Build-only memory measurement, not a runnable application. CMakeLists.txt
@@ -65,7 +62,7 @@ static struct {
 } app;
 #elif MEMORY_USAGE_API == 5
 static struct {
-    int32_t voice[SRC_FF3V_FIR_NUM_PHASES][SRC_FF3V_FIR_TAPS_PER_PHASE];
+    int32_t voice[COEFFS_SRC_DS_3_72T_REMEZ_NUM_PHASES][COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE];
 } app;
 #elif MEMORY_USAGE_API == 6
 static struct {
@@ -144,27 +141,27 @@ int main(void)
     src_os3_input(ctrl);
     return (int)src_os3_proc(ctrl);
 #elif MEMORY_USAGE_API == 5
-    int32_t (*data)[SRC_FF3V_FIR_TAPS_PER_PHASE] = app.voice;
+    int32_t (*data)[COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE] = app.voice;
     int32_t in3[3] = {0}, out3[3];
-    src_ff3_72t_ds(in3, out3, src_ff3v_fir_coefs, data);
-    src_ff3_72t_us(out3, in3, src_ff3v_fir_coefs, data[0]);
+    src_ds_3_72t(in3, out3, coeffs_src_ds_3_72t_remez, data);
+    src_us_3_72t(out3, in3, coeffs_src_us_3_72t_remez, data[0]);
     return in3[0] + in3[1] + in3[2];
 #elif MEMORY_USAGE_API == 6
     int32_t *in3 = app.in3, *out3 = app.out3;
     int32_t (*coefs24)[24] = app.coefs24, (*state24)[24] = app.state24;
     int32_t (*state32)[32] = app.state32, *state48 = app.state48;
     push_s32_48t(state48, in3[0]);
-    src_ff3_72t_ds(in3, out3, coefs24, state24);
-    src_ff3_72t_us(in3, out3, coefs24, state24[0]);
-    src_ff3_96t_ds(in3, out3, src_ff3_fir_coefs, state32);
-    src_ff3_96t_us(in3, out3, src_ff3_fir_coefs, state32[0]);
-    src_rat_2_3_96t_ds(in3, out3, src_rat_fir_ds_coefs, state48);
-    src_rat_3_2_96t_us(in3, out3, src_rat_fir_us_coefs, state32[0]);
+    src_ds_3_72t(in3, out3, coefs24, state24);
+    src_us_3_72t(in3, out3, coefs24, state24[0]);
+    src_ds_3_96t(in3, out3, coeffs_src_ds_3_96t_kaiser, state32);
+    src_us_3_96t(in3, out3, coeffs_src_us_3_96t_kaiser, state32[0]);
+    src_ds_2_3_96t(in3, out3, coeffs_src_ds_2_3_96t_kaiser, state48);
+    src_us_3_2_96t(in3, out3, coeffs_src_us_3_2_96t_kaiser, state32[0]);
     int64_t acc = conv_s32_24t(0, state24[0], coefs24[0]);
     acc = fir_s32_24t(acc, state24[0], coefs24[0], in3[0]);
-    acc = conv_s32_32t(acc, state32[0], src_ff3_fir_coefs[0]);
-    acc = fir_s32_32t(acc, state32[0], src_ff3_fir_coefs[0], in3[0]);
-    acc = fir_s32_48t(acc, state48, src_rat_fir_ds_coefs[0], in3[0]);
+    acc = conv_s32_32t(acc, state32[0], coeffs_src_ds_3_96t_kaiser[0]);
+    acc = fir_s32_32t(acc, state32[0], coeffs_src_ds_3_96t_kaiser[0], in3[0]);
+    acc = fir_s32_48t(acc, state48, coeffs_src_ds_2_3_96t_kaiser[0], in3[0]);
     return (int)acc;
 #elif MEMORY_USAGE_API == 7
     int32_t *samples = app.samples;

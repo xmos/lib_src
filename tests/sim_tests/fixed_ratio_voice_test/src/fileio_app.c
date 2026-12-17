@@ -1,9 +1,10 @@
 // Copyright 2023-2026 XMOS LIMITED.
 // This Software is subject to the terms of the XMOS Public Licence: Version 1.
 
-// Voice SRC round trip: sig_48k.bin -> sig_c_16k.bin (sig_c_32k.bin for TEST_RAT) -> sig_c_48k.bin.
-// With sig_16k.bin (sig_32k.bin) present the upsampler takes it as input instead of the downsampler output.
-// One of TEST_FF3V, TEST_FF3_72T, TEST_FF3_96T or TEST_RAT selects the filter.
+// Voice SRC round trip: sig_48k.bin -> sig_c_16k.bin (sig_c_32k.bin for TEST_3_2_96T_KAISER)
+// -> sig_c_48k.bin. With sig_16k.bin (sig_32k.bin) present the upsampler takes it as input
+// instead of the downsampler output. One of TEST_3_72T_REMEZ, TEST_3_72T_KAISER,
+// TEST_3_96T_KAISER or TEST_3_2_96T_KAISER selects the filter.
 
 #include <stdio.h>
 #include <stdint.h>
@@ -11,33 +12,33 @@
 
 #include "src_poly.h"
 
-#if defined(TEST_RAT)
+#if defined(TEST_3_2_96T_KAISER)
 
-#include "src_rat_fir_coefs.h"
 #define MID_PER_FRAME   2 // 32 kHz samples per three 48 kHz samples
 #define MID_FILE        "sig_c_32k.bin"
 #define MID_IN_FILE     "sig_32k.bin"
-static int32_t ALIGNMENT(8) state_ds[SRC_RAT_FIR_TAPS_PER_PHASE_DS];
-static int32_t ALIGNMENT(8) state_us[SRC_RAT_FIR_TAPS_PER_PHASE_US];
-#define DOWNSAMPLE(in, out) src_rat_2_3_96t_ds(in, out, src_rat_fir_ds_coefs, state_ds)
-#define UPSAMPLE(in, out)   src_rat_3_2_96t_us(in, out, src_rat_fir_us_coefs, state_us)
+static int32_t ALIGNMENT(8) state_ds[COEFFS_SRC_DS_2_3_96T_KAISER_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_us[COEFFS_SRC_US_3_2_96T_KAISER_TAPS_PER_PHASE];
+#define DOWNSAMPLE(in, out) src_ds_2_3_96t(in, out, coeffs_src_ds_2_3_96t_kaiser, state_ds)
+#define UPSAMPLE(in, out)   src_us_3_2_96t(in, out, coeffs_src_us_3_2_96t_kaiser, state_us)
 
-#else // fixed factor of 3
+#else // factor of 3
 
-#if defined(TEST_FF3V)
-#include "src_ff3v_fir_coefs.h"
-#define COEFS           src_ff3v_fir_coefs
-#define TAPS_PER_PHASE  SRC_FF3V_FIR_TAPS_PER_PHASE
-#elif defined(TEST_FF3_72T)
-#include "test_src_72t_coefs.h"
-#define COEFS           test_src_72t_coefs
-#define TAPS_PER_PHASE  TEST_SRC_72T_TAPS_PER_PHASE
-#elif defined(TEST_FF3_96T)
-#include "test_src_96t_coefs.h"
-#define COEFS           test_src_96t_coefs
-#define TAPS_PER_PHASE  TEST_SRC_96T_TAPS_PER_PHASE
+#if defined(TEST_3_72T_REMEZ)
+#define COEFFS_DS       coeffs_src_ds_3_72t_remez
+#define COEFFS_US       coeffs_src_us_3_72t_remez
+#define TAPS_PER_PHASE  COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE
+#elif defined(TEST_3_72T_KAISER)
+#include "coeffs_src_3_72t_kaiser.h"
+#define COEFFS_DS       coeffs_src_ds_3_72t_kaiser
+#define COEFFS_US       coeffs_src_us_3_72t_kaiser
+#define TAPS_PER_PHASE  COEFFS_SRC_DS_3_72T_KAISER_TAPS_PER_PHASE
+#elif defined(TEST_3_96T_KAISER)
+#define COEFFS_DS       coeffs_src_ds_3_96t_kaiser
+#define COEFFS_US       coeffs_src_us_3_96t_kaiser
+#define TAPS_PER_PHASE  COEFFS_SRC_DS_3_96T_KAISER_TAPS_PER_PHASE
 #else
-#error Define one of TEST_FF3V, TEST_FF3_72T, TEST_FF3_96T or TEST_RAT
+#error Define one of TEST_3_72T_REMEZ, TEST_3_72T_KAISER, TEST_3_96T_KAISER or TEST_3_2_96T_KAISER
 #endif
 
 #define MID_PER_FRAME   1 // 16 kHz samples per three 48 kHz samples
@@ -48,16 +49,16 @@ static int32_t ALIGNMENT(8) state_ds[3][TAPS_PER_PHASE];
 static int32_t ALIGNMENT(8) state_us[TAPS_PER_PHASE];
 
 #if TAPS_PER_PHASE == 24
-#define DOWNSAMPLE(in, out) src_ff3_72t_ds(in, out, COEFS, state_ds)
-#define UPSAMPLE(in, out)   src_ff3_72t_us(in, out, COEFS, state_us)
+#define DOWNSAMPLE(in, out) src_ds_3_72t(in, out, COEFFS_DS, state_ds)
+#define UPSAMPLE(in, out)   src_us_3_72t(in, out, COEFFS_US, state_us)
 #elif TAPS_PER_PHASE == 32
-#define DOWNSAMPLE(in, out) src_ff3_96t_ds(in, out, COEFS, state_ds)
-#define UPSAMPLE(in, out)   src_ff3_96t_us(in, out, COEFS, state_us)
+#define DOWNSAMPLE(in, out) src_ds_3_96t(in, out, COEFFS_DS, state_ds)
+#define UPSAMPLE(in, out)   src_us_3_96t(in, out, COEFFS_US, state_us)
 #else
 #error Number of taps not supported
 #endif
 
-#endif // TEST_RAT
+#endif // TEST_3_2_96T_KAISER
 
 #define IN_PER_FRAME    3 // 48 kHz samples per frame
 #define BLOCK_FRAMES    160 // 10 ms

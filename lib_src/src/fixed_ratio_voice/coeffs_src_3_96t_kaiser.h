@@ -6,7 +6,7 @@
 /*********************************/
 
 // Use python -m lib_src.coefs to regenerate this file
-// python -m lib_src.voice.generate ff3 -o <output_dir> -n src_ff3_fir -ntp 32 -np 3
+// python -m lib_src.voice.generate 3_96t_kaiser -o <output_dir>
 
 #pragma once
 
@@ -20,9 +20,11 @@
 #  endif
 #endif
 
-#define SRC_FF3_FIR_NUM_PHASES (3)
-#define SRC_FF3_FIR_TAPS_PER_PHASE (32)
+#define COEFFS_SRC_DS_3_96T_KAISER_NUM_PHASES (3)
+#define COEFFS_SRC_DS_3_96T_KAISER_TAPS_PER_PHASE (32)
 
-/** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
-extern const int32_t src_ff3_fir_coefs[SRC_FF3_FIR_NUM_PHASES][SRC_FF3_FIR_TAPS_PER_PHASE];
+/** q30 coefficients for the 48 <-> 16 kHz src_ds_3_96t and src_us_3_96t */
+extern const int32_t coeffs_src_ds_3_96t_kaiser[COEFFS_SRC_DS_3_96T_KAISER_NUM_PHASES][COEFFS_SRC_DS_3_96T_KAISER_TAPS_PER_PHASE];
+
+#define coeffs_src_us_3_96t_kaiser coeffs_src_ds_3_96t_kaiser
 

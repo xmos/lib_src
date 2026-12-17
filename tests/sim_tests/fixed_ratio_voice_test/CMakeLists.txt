@@ -5,41 +5,35 @@ if(NOT BUILD_NATIVE)
 set(XMOS_SANDBOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../../)
 
 # One config per filter and target, see src/fileio_app.c
-set(CONFIGS ff3v_xs2 ff3v_xs3 ff3_72t ff3_96t rat)
+set(CONFIGS 3_72t_remez_xs2 3_72t_remez_xs3 3_72t_kaiser 3_96t_kaiser 3_2_96t_kaiser)
 
-set(target_ff3v_xs2 XCORE-200-EXPLORER)
-set(target_ff3v_xs3 XK-EVK-XU316)
-set(target_ff3_72t  XK-EVK-XU316)
-set(target_ff3_96t  XK-EVK-XU316)
-set(target_rat      XK-EVK-XU316)
+set(target_3_72t_remez_xs2 XCORE-200-EXPLORER)
+set(target_3_72t_remez_xs3 XK-EVK-XU316)
+set(target_3_72t_kaiser    XK-EVK-XU316)
+set(target_3_96t_kaiser    XK-EVK-XU316)
+set(target_3_2_96t_kaiser  XK-EVK-XU316)
 
-# The ff3v tests check the scalar output bit-exactly
-set(flags_ff3v_xs2  -DTEST_FF3V -DSRC_USE_VPU=0)
-set(flags_ff3v_xs3  -DTEST_FF3V -DSRC_USE_VPU=0)
-set(flags_ff3_72t   -DTEST_FF3_72T)
-set(flags_ff3_96t   -DTEST_FF3_96T)
-set(flags_rat       -DTEST_RAT)
+# The 3_72t_remez tests check the scalar output bit-exactly
+set(flags_3_72t_remez_xs2  -DTEST_3_72T_REMEZ -DSRC_USE_VPU=0)
+set(flags_3_72t_remez_xs3  -DTEST_3_72T_REMEZ -DSRC_USE_VPU=0)
+set(flags_3_72t_kaiser     -DTEST_3_72T_KAISER)
+set(flags_3_96t_kaiser     -DTEST_3_96T_KAISER)
+set(flags_3_2_96t_kaiser   -DTEST_3_2_96T_KAISER)
 
-# Generate the 72 and 96 tap test coefficients with python at build time
+# Generate the 72 tap Kaiser coefficients, which lib_src does not hold, with python at build time
 set(AUTOGEN_DIR ${CMAKE_CURRENT_LIST_DIR}/src/src.autogen)
 file(RELATIVE_PATH REL_AUTOGEN_DIR ${CMAKE_CURRENT_LIST_DIR} ${AUTOGEN_DIR})
 set(COEF_FILE_GEN_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../python/lib_src/voice)
-foreach(taps 72 96)
-    math(EXPR taps_per_phase "${taps} / 3" OUTPUT_FORMAT DECIMAL)
-    add_custom_command(
-        OUTPUT ${AUTOGEN_DIR}/test_src_${taps}t_coefs.c
-        COMMAND python -m lib_src.voice.generate ff3 --output_dir ${AUTOGEN_DIR}
-                --num_taps_per_phase ${taps_per_phase} --num_phases 3 --name test_src_${taps}t
-        DEPENDS ${COEF_FILE_GEN_DIR}/generate.py ${COEF_FILE_GEN_DIR}/design.py ${COEF_FILE_GEN_DIR}/codegen.py
-                ${COEF_FILE_GEN_DIR}/../headroom.py
-        COMMENT "Generate ${taps} tap ff3 filter coefficients file"
-        VERBATIM
-    )
-    add_custom_target(filter_coef_generation_${taps}t
-                      DEPENDS ${AUTOGEN_DIR}/test_src_${taps}t_coefs.c)
-endforeach()
-set(srcs_ff3_72t ${REL_AUTOGEN_DIR}/test_src_72t_coefs.c)
-set(srcs_ff3_96t ${REL_AUTOGEN_DIR}/test_src_96t_coefs.c)
+add_custom_command(
+    OUTPUT ${AUTOGEN_DIR}/coeffs_src_3_72t_kaiser.c
+    COMMAND python -m lib_src.voice.generate 3_72t_kaiser --output_dir ${AUTOGEN_DIR}
+    DEPENDS ${COEF_FILE_GEN_DIR}/generate.py ${COEF_FILE_GEN_DIR}/design.py ${COEF_FILE_GEN_DIR}/codegen.py
+            ${COEF_FILE_GEN_DIR}/../headroom.py
+    COMMENT "Generate the 3_72t_kaiser filter coefficients file"
+    VERBATIM
+)
+add_custom_target(filter_coef_generation DEPENDS ${AUTOGEN_DIR}/coeffs_src_3_72t_kaiser.c)
+set(srcs_3_72t_kaiser ${REL_AUTOGEN_DIR}/coeffs_src_3_72t_kaiser.c)
 
 include(${CMAKE_CURRENT_LIST_DIR}/../../../examples/deps.cmake)
 
@@ -54,6 +48,5 @@ foreach(config ${CONFIGS})
     unset(APP_COMPILER_FLAGS_${config})
 endforeach()
 
-add_dependencies(fixed_ratio_voice_test_ff3_72t filter_coef_generation_72t)
-add_dependencies(fixed_ratio_voice_test_ff3_96t filter_coef_generation_96t)
+add_dependencies(fixed_ratio_voice_test_3_72t_kaiser filter_coef_generation)
 endif()

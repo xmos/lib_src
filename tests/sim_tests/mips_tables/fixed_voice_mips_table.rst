@@ -8,10 +8,10 @@
    * - Conversion
      - xcore-200
      - XS3
-   * - 48 kHz to 16 kHz (``src_ff3_72t_ds``)
+   * - 48 kHz to 16 kHz (``src_ds_3_72t``)
      - 3.80
      - 3.80
-   * - 16 kHz to 48 kHz (``src_ff3_72t_us``)
+   * - 16 kHz to 48 kHz (``src_us_3_72t``)
      - 3.75
      - 3.75
 
@@ -24,11 +24,11 @@
      - Calls per 16 kHz sample
      - xcore-200
      - XS3
-   * - ``src_ff3_72t_ds``
+   * - ``src_ds_3_72t``
      - 1
      - 237
      - 237
-   * - ``src_ff3_72t_us``
+   * - ``src_us_3_72t``
      - 1
      - 234
      - 234

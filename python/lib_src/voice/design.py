@@ -12,23 +12,21 @@ from scipy import signal
 
 from .. import headroom
 
-FF3_FS = 48000
-FF3_NUM_PHASES = 3
-FF3_TAPS_PER_PHASE = 32
+# Factor of 3, 48 <-> 16 kHz
+FS_3 = 48000
+FACTOR_3 = 3
+NUM_TAPS_3_KAISER = 96
+NUM_TAPS_3_REMEZ = 72
 
-RAT_FS = 96000
-RAT_NUM_TAPS = 96
-RAT_NUM_PHASES_DS = 2
-RAT_NUM_PHASES_US = 3
-
-LEGACY_FF3V_NUM_PHASES = 3
-LEGACY_FF3V_TAPS_PER_PHASE = 24
+# Rational factor 2/3 and 3/2, 48 <-> 32 kHz, designed at 96 kHz
+FS_2_3 = 96000
+NUM_TAPS_2_3_KAISER = 96
 
 # The XS3 VPU kernels accumulate tap t of a branch in lane t % VPU_LANES
 VPU_LANES = 8
 
 # (frequency Hz, min dB or None, max dB) points the designed responses must meet
-FF3_RESPONSE_BOUNDS = [
+RESPONSE_BOUNDS_3 = [
     (10500, None, -6),
     (7500, -2, 0.05),
     (6300, -0.05, 0.05),
@@ -41,7 +39,7 @@ FF3_RESPONSE_BOUNDS = [
 # 72 taps cannot fall from -2 dB at 7.5 kHz to -10 dB at 8 kHz with a flat
 # passband, so the 72 tap design trades 1 dB at 7.5 kHz for at least 10 dB of
 # attenuation at 8 kHz (the 16 kHz Nyquist frequency).
-FF3_72_RESPONSE_BOUNDS = [
+RESPONSE_BOUNDS_3_72T = [
     (10500, None, -6),
     (8000, None, -10),
     (7500, -3, 0.05),
@@ -52,7 +50,7 @@ FF3_72_RESPONSE_BOUNDS = [
     (100, -0.05, 0.05),
 ]
 
-RAT_RESPONSE_BOUNDS = [
+RESPONSE_BOUNDS_2_3 = [
     (16000, None, -6),
     (15000, -2, 0.05),
     (14000, -0.05, 0.05),
@@ -88,46 +86,43 @@ def check_response(taps, fs, bounds):
 # beta to reach -10 dB at 8 kHz, keeping ~-45 dB from 9 kHz (where the aliases
 # and images that land inside the 0-7 kHz voice band start) and ~-62 dB from
 # 12 kHz.
-FF3_KAISER_PARAMS = {
+KAISER_PARAMS_3 = {
     96: (7600, 8400, 4.0),
     72: (7150, 8400, 1.2),
 }
 
 
-def ff3_response_bounds(num_taps):
-    """Response bounds the ``num_taps`` long ff3 Kaiser design must meet."""
-    return FF3_72_RESPONSE_BOUNDS if num_taps == 72 else FF3_RESPONSE_BOUNDS
+def response_bounds_3(num_taps):
+    """Response bounds the ``num_taps`` long factor of 3 Kaiser design must meet."""
+    return RESPONSE_BOUNDS_3_72T if num_taps == 72 else RESPONSE_BOUNDS_3
 
 
-def ff3_kaiser(num_taps=FF3_NUM_PHASES * FF3_TAPS_PER_PHASE, check=True):
+def kaiser_3(num_taps=NUM_TAPS_3_KAISER, check=True):
     """
-    8 kHz low-pass prototype for the 48 <-> 16 kHz VPU SRC (Kaiser window).
+    8 kHz low-pass prototype for the 48 <-> 16 kHz SRC (Kaiser window).
 
-    Lengths without an entry in ``FF3_KAISER_PARAMS`` use the 96 tap parameters.
+    Lengths without an entry in ``KAISER_PARAMS_3`` use the 96 tap parameters.
     """
-    f_lo, f_hi, beta = FF3_KAISER_PARAMS.get(num_taps, FF3_KAISER_PARAMS[96])
-    taps = signal.firwin2(num_taps, [0, f_lo, f_hi, 0.5 * FF3_FS], [1, 1, 0, 0],
-                          window=("kaiser", beta), fs=FF3_FS)
+    f_lo, f_hi, beta = KAISER_PARAMS_3.get(num_taps, KAISER_PARAMS_3[96])
+    taps = signal.firwin2(num_taps, [0, f_lo, f_hi, 0.5 * FS_3], [1, 1, 0, 0],
+                          window=("kaiser", beta), fs=FS_3)
     if check:
-        check_response(taps, FF3_FS, ff3_response_bounds(num_taps))
+        check_response(taps, FS_3, response_bounds_3(num_taps))
     return taps
 
 
-def ff3_legacy_remez(num_taps=LEGACY_FF3V_NUM_PHASES * LEGACY_FF3V_TAPS_PER_PHASE):
-    """
-    8 kHz low-pass prototype used by the deprecated src_ff3_72t_ds/src_ff3_72t_us
-    functions (Remez, 72 taps). Kept to compare against the newer designs.
-    """
-    return signal.remez(num_taps, [0, 7300, 8700, 0.5 * FF3_FS], [1, 0], weight=[.008, 1],
-                        fs=FF3_FS)
+def remez_3(num_taps=NUM_TAPS_3_REMEZ):
+    """8 kHz low-pass prototype for the 48 <-> 16 kHz src_ds_3_72t/src_us_3_72t SRC (Remez)."""
+    return signal.remez(num_taps, [0, 7300, 8700, 0.5 * FS_3], [1, 0], weight=[.008, 1],
+                        fs=FS_3)
 
 
-def rat_kaiser(num_taps=RAT_NUM_TAPS, check=True):
-    """16 kHz low-pass prototype for the 48 <-> 32 kHz VPU SRC (Kaiser, beta 3.2)."""
-    taps = signal.firwin2(num_taps, [0, 15000, 17000, 0.5 * RAT_FS], [1, 1, 0, 0],
-                          window=("kaiser", 3.2), fs=RAT_FS)
+def kaiser_2_3(num_taps=NUM_TAPS_2_3_KAISER, check=True):
+    """16 kHz low-pass prototype for the 48 <-> 32 kHz SRC (Kaiser, beta 3.2)."""
+    taps = signal.firwin2(num_taps, [0, 15000, 17000, 0.5 * FS_2_3], [1, 1, 0, 0],
+                          window=("kaiser", 3.2), fs=FS_2_3)
     if check:
-        check_response(taps, RAT_FS, RAT_RESPONSE_BOUNDS)
+        check_response(taps, FS_2_3, RESPONSE_BOUNDS_2_3)
     return taps
 
 
@@ -137,7 +132,7 @@ def polyphase(taps, num_phases, reverse=False):
 
     With ``reverse=True`` the phase order is reversed, i.e.
     ``phases[p][t] = taps[t * num_phases + (num_phases - 1 - p)]``. This is the
-    layout used by the fixed factor of 3 implementations.
+    layout used by the factor of 3 implementations.
     """
     taps = np.asarray(taps)
     assert len(taps) % num_phases == 0, "number of taps must be a multiple of num_phases"
@@ -160,29 +155,24 @@ def to_fixed(x, q):
     return headroom.quantise(x, q).astype(np.int32)
 
 
-def ff3_coefs_q30(taps, num_phases=FF3_NUM_PHASES):
-    """Q30 polyphase coefficients for the VPU ff3 SRC, ``[num_phases][taps_per_phase]``."""
-    return to_fixed(polyphase(taps, num_phases, reverse=True), 30)
+def coeffs_3_q30(taps):
+    """Q30 polyphase coefficients for the factor of 3 SRC, ``[3][taps_per_phase]``."""
+    return to_fixed(polyphase(taps, FACTOR_3, reverse=True), 30)
 
 
-def rat_coefs_q30(taps, num_phases):
-    """
-    Q30 polyphase coefficients for the VPU rational factor SRC, without the rate gain.
-
-    src_rat_2_3_96t_ds and src_rat_3_2_96t_us take tables with the gain folded in: use
-    ``rat_ds_coefs_q30`` and ``rat_us_coefs_q30``.
-    """
+def polyphase_q30(taps, num_phases):
+    """Q30 polyphase coefficients for the rational factor SRC, without the rate gain."""
     return to_fixed(polyphase(taps, num_phases), 30)
 
 
-def rat_ds_coefs_q30(taps):
-    """Q30 table for the 48 -> 32 kHz SRC, with its x2 interpolation gain folded in."""
-    return rat_coefs_q30(np.asarray(taps) * RAT_NUM_PHASES_DS, RAT_NUM_PHASES_DS)
+def coeffs_2_3_q30(taps):
+    """Q30 table for src_ds_2_3_96t (48 -> 32 kHz), with its x2 interpolation gain folded in."""
+    return polyphase_q30(np.asarray(taps) * 2, 2)
 
 
-def rat_us_coefs_q30(taps):
-    """Q30 table for the 32 -> 48 kHz SRC, with its x3 upsampling gain folded in."""
-    return rat_coefs_q30(np.asarray(taps) * RAT_NUM_PHASES_US, RAT_NUM_PHASES_US)
+def coeffs_3_2_q30(taps):
+    """Q30 table for src_us_3_2_96t (32 -> 48 kHz), with its x3 upsampling gain folded in."""
+    return polyphase_q30(np.asarray(taps) * 3, 3)
 
 
 def check_vpu_table(table, l1_limit):
@@ -201,9 +191,9 @@ def check_vpu_table(table, l1_limit):
     return l1
 
 
-def check_ff3_table(table):
+def check_table_3(table):
     """
-    Static Q check of a VPU ff3 table (``check_vpu_table``).
+    Static Q check of a factor of 3 VPU table (``check_vpu_table``).
 
     The downsampler and upsampler share the table and the upsampler applies the x3 in C,
     so each branch needs L1 < 1.
@@ -211,9 +201,9 @@ def check_ff3_table(table):
     return check_vpu_table(table, 1)
 
 
-def check_rat_table(table):
+def check_table_2_3(table):
     """
-    Static Q check of a VPU rat ds or us table (``check_vpu_table``).
+    Static Q check of a rational factor ds or us VPU table (``check_vpu_table``).
 
     The table carries its rate gain; the lane rule of ``check_vpu_table`` bounds each branch
     to L1 < 8.
@@ -221,31 +211,31 @@ def check_rat_table(table):
     return check_vpu_table(table, VPU_LANES)
 
 
-def ff3_table(num_taps=FF3_NUM_PHASES * FF3_TAPS_PER_PHASE):
-    """Q30 table of the library ff3 design."""
-    return ff3_coefs_q30(ff3_kaiser(num_taps))
+def table_3_kaiser(num_taps=NUM_TAPS_3_KAISER):
+    """Q30 table of the factor of 3 Kaiser design."""
+    return coeffs_3_q30(kaiser_3(num_taps))
 
 
-def rat_tables():
-    """Q30 ds and us tables of the library rat design."""
-    taps = rat_kaiser()
-    return rat_ds_coefs_q30(taps), rat_us_coefs_q30(taps)
+def tables_2_3_kaiser():
+    """Q30 ds and us tables of the library rational factor design."""
+    taps = kaiser_2_3()
+    return coeffs_2_3_q30(taps), coeffs_3_2_q30(taps)
 
 
-def legacy_ff3v_coefs(taps):
+def coeffs_3_72t_remez_q30(taps):
     """
-    Q30 coefficients, rounded to nearest, shared by the src_ff3_72t_ds/src_ff3_72t_us functions.
+    Q30 coefficients, rounded to nearest, shared by the src_ds_3_72t/src_us_3_72t functions.
 
-    src_ff3_72t_ds outputs (sum + 2^29) >> 30 and src_ff3_72t_us (3 * sum + 2^29) >> 30, both
+    src_ds_3_72t outputs (sum + 2^29) >> 30 and src_us_3_72t (3 * sum + 2^29) >> 30, both
     saturated, where sum is the 64-bit accumulator of Q30 products. The x3 upsampling gain is
     exact, so no output compensation is applied.
 
-    Returns a dict with ``coefs`` (``[3][24]`` Q30, reversed phase order) and ``flat``
+    Returns a dict with ``coeffs`` (``[3][24]`` Q30, reversed phase order) and ``flat``
     (natural order Q30).
     """
-    # The 24 tap kernels fix the table shape and src_ff3_72t_us the x3 upsampling gain
-    num_phases = LEGACY_FF3V_NUM_PHASES
-    assert len(taps) == num_phases * LEGACY_FF3V_TAPS_PER_PHASE, "ff3v needs 72 taps"
+    # The 24 tap kernels fix the table shape and src_us_3_72t the x3 upsampling gain
+    num_phases = FACTOR_3
+    assert len(taps) == NUM_TAPS_3_REMEZ, "src_ds_3_72t/src_us_3_72t need 72 taps"
     flat = np.round(np.asarray(taps) * 2.0**30).astype(np.int64)
     assert np.all(np.abs(flat) <= 2**31 - 1), "Q30 taps are outside the int32 range"
     # The downsampler sums every tap into one output; the upsampler one phase, times 3
@@ -253,9 +243,9 @@ def legacy_ff3v_coefs(taps):
     us_l1 = num_phases * max(int(np.abs(flat[p::num_phases]).sum()) for p in range(num_phases))
     for name, l1 in (("ds", ds_l1), ("us", us_l1)):
         assert l1 * 2**31 + 2**29 < 2**63, f"Q30 taps could wrap the 64-bit {name} accumulator"
-    return {"coefs": polyphase(flat, num_phases, reverse=True), "flat": flat}
+    return {"coeffs": polyphase(flat, num_phases, reverse=True), "flat": flat}
 
 
-def ff3v_tables():
-    """``legacy_ff3v_coefs`` of the library design, the table in src_ff3v_fir.xc."""
-    return legacy_ff3v_coefs(ff3_legacy_remez())
+def table_3_72t_remez():
+    """``coeffs_3_72t_remez_q30`` of the library design, the table in coeffs_src_ds_3_72t_remez."""
+    return coeffs_3_72t_remez_q30(remez_3())

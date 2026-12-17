@@ -6,13 +6,13 @@
 /*********************************/
 
 // Use python -m lib_src.coefs to regenerate this file
-// python -m lib_src.voice.generate rat -o <output_dir> -nt 96
+// python -m lib_src.voice.generate 3_2_96t_kaiser -o <output_dir>
 
-#include "src_rat_fir_coefs.h"
+#include "coeffs_src_3_2_96t_kaiser.h"
 #include <stdint.h>
 
-/** q30 coefficients to use for the 48 -> 32 kHz polyphase rational factor downsampling */
-const int32_t ALIGNMENT(8) src_rat_fir_ds_coefs[SRC_RAT_FIR_NUM_PHASES_DS][SRC_RAT_FIR_TAPS_PER_PHASE_DS] = {
+/** q30 coefficients for the 48 -> 32 kHz src_ds_2_3_96t, including the x2 interpolation gain */
+const int32_t ALIGNMENT(8) coeffs_src_ds_2_3_96t_kaiser[COEFFS_SRC_DS_2_3_96T_KAISER_NUM_PHASES][COEFFS_SRC_DS_2_3_96T_KAISER_TAPS_PER_PHASE] = {
     {
            -75036,       -25909,       430557,      -478956,      -526215,      1878353,
          -1448618,     -1759929,      4998253,     -3362423,     -4185184,     10802393,
@@ -33,11 +33,10 @@ const int32_t ALIGNMENT(8) src_rat_fir_ds_coefs[SRC_RAT_FIR_NUM_PHASES_DS][SRC_R
          10802393,     -4185184,     -3362423,      4998253,     -1759929,     -1448618,
           1878353,      -526215,      -478956,       430557,       -25909,       -75036,
     },
-
 };
 
-/** q30 coefficients to use for the 32 -> 48 kHz polyphase rational factor upsampling */
-const int32_t ALIGNMENT(8) src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_RAT_FIR_TAPS_PER_PHASE_US] = {
+/** q30 coefficients for the 32 -> 48 kHz src_us_3_2_96t, including the x3 upsampling gain */
+const int32_t ALIGNMENT(8) coeffs_src_us_3_2_96t_kaiser[COEFFS_SRC_US_3_2_96T_KAISER_NUM_PHASES][COEFFS_SRC_US_3_2_96T_KAISER_TAPS_PER_PHASE] = {
     {
           -112554,       337454,      -718434,      1308996,     -2172926,      3386647,
          -5043634,      7262872,    -10205193,     14105817,    -19342519,     26590847,
@@ -59,6 +58,5 @@ const int32_t ALIGNMENT(8) src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_R
          54567461,    -37224724,     26590847,    -19342519,     14105817,    -10205193,
           7262872,     -5043634,      3386647,     -2172926,      1308996,      -718434,
            337454,      -112554,},
-
 };
 

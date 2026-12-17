@@ -45,8 +45,8 @@ The upsampling functions return the following error codes ::
 .. tip::
   There are three different component options that support fixed factor of 3 up/downsampling. To help choose which one to use follow these steps:
   If HiFi quality (130 dB SNR) up/downsampling is required, use ds3 or os3.
-  If voice quality (65 dB SNR) is required on xcore-200, use src_ff3_72t_ds or src_ff3_72t_us.
-  If voice quality (75 dB SNR) is required on VPU-equipped XS3 devices, use ff3_96t_ds or ff3_96t_us.
+  If voice quality (65 dB SNR) is required on xcore-200, use src_ds_3_72t or src_us_3_72t.
+  If voice quality (75 dB SNR) is required on VPU-equipped XS3 devices, use src_ds_3_96t or src_us_3_96t.
 
 HiFi resource utilisation
 =========================
@@ -99,9 +99,9 @@ Voice quality fixed factor of 3 SRC
 
 A pair of SRC components supporting upconversion and downconversion by a factor of 3 are provided
 that are suitable for voice applications. They provide voice quality SNR (around 60 dB) and use a
-72 tap Remez FIR filter, ``src_ff3v_fir_coefs``.
+72 tap Remez FIR filter, ``coeffs_src_ds_3_72t_remez``.
 
-``src_ff3_72t_ds`` and ``src_ff3_72t_us`` run on xcore-200 and XS3. ``SRC_USE_VPU`` selects the
+``src_ds_3_72t`` and ``src_us_3_72t`` run on xcore-200 and XS3. ``SRC_USE_VPU`` selects the
 VPU (the XS3 default) or the scalar implementation, which are not bit-exact with each other. The
 low level kernels in ``src_low_level.h`` do not depend on ``SRC_USE_VPU``.
 
@@ -124,9 +124,10 @@ described in :ref:`xs3_memory_measurement`.
 .. include:: ../../tests/firmware/test_memory_usage/tables/fixed_voice_memory_table.rst
 
 ..
-  .. doxygenvariable:: src_ff3v_fir_coefs
+  .. doxygenvariable:: coeffs_src_ds_3_72t_remez
 
-The downsampler and upsampler share the Q30 table ``src_ff3v_fir_coefs``. The downsampler output
+The downsampler and upsampler share the Q30 table ``coeffs_src_ds_3_72t_remez``, which
+``coeffs_src_us_3_72t_remez`` names for the upsampler. The downsampler output
 is the accumulator and the upsampler output is 3 times the accumulator, which gives the upsampling
 gain. Each output is saturated to 32 bits. The coefficient table and the delay lines must be
 8 byte aligned.
@@ -134,13 +135,13 @@ gain. Each output is saturated to 32 bits. The coefficient table and the delay l
 Voice quality DS3 API
 =====================
 
-.. doxygengroup:: src_ff3_72t_ds
+.. doxygengroup:: src_ds_3_72t
    :content-only:
 
 Voice quality US3 API
 =====================
 
-.. doxygengroup:: src_ff3_72t_us
+.. doxygengroup:: src_us_3_72t
    :content-only:
 
 *************************************************************
@@ -196,13 +197,13 @@ The filter specification is shown in :numref:`src_ff3_vpu_filter` and the MHz us
       - Ripple
       - Attenuation
       - Taps
-    * - src_ff3_96t_ds
+    * - src_ds_3_96t
       - 0.475
       - 0.525
       - 0.01 dB
       - 70 dB min
       - 96
-    * - src_ff3_96t_us
+    * - src_us_3_96t
       - 0.475
       - 0.525
       - 0.01 dB
@@ -210,7 +211,8 @@ The filter specification is shown in :numref:`src_ff3_vpu_filter` and the MHz us
       - 96
 
 The fixed factor of 3 components produce three samples for each call passing one sample in the case of upsampling and produce a single sample for each call passing three samples in the case of downsampling.
-All input and output samples are signed 32 bit integers. The filter characteristics are shown in :numref:`src_ff3_vpu` and :numref:`src_ff3_vpu_pb`.
+All input and output samples are signed 32 bit integers. Both use the Q30 table ``coeffs_src_ds_3_96t_kaiser``, which ``coeffs_src_us_3_96t_kaiser`` names for the upsampler.
+The filter characteristics are shown in :numref:`src_ff3_vpu` and :numref:`src_ff3_vpu_pb`.
 
 .. _src_ff3_vpu:
 .. figure:: images/src_ff3_vpu.png
@@ -227,13 +229,13 @@ All input and output samples are signed 32 bit integers. The filter characterist
 Voice quality DS3 VPU API
 =========================
 
-.. doxygengroup:: src_ff3_96t_ds
+.. doxygengroup:: src_ds_3_96t
    :content-only:
 
 Voice quality US3 VPU API
 =========================
 
-.. doxygengroup:: src_ff3_96t_us
+.. doxygengroup:: src_us_3_96t
    :content-only:
 
 Fixed factor of 3/2 VPU implementation
@@ -251,13 +253,13 @@ The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase
       - Ripple
       - Attenuation
       - Taps
-    * - src_rat_2_3_96t_ds
+    * - src_ds_2_3_96t
       - 0.46875
       - 0.53125
       - 0.03 dB
       - 70 dB
       - 96
-    * - src_rat_3_2_96t_us
+    * - src_us_3_2_96t
       - 0.46875
       - 0.53125
       - 0.03 dB
@@ -265,7 +267,8 @@ The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase
       - 96
 
 The fixed factor of 3/2 components produce three samples for each call passing two samples in the case of upsampling and produce two samples for each call passing three samples in the case of downsampling.
-All input and output samples are signed 32 bit integers. The filter characteristics are shown in :numref:`src_ff3_2_vpu` and :numref:`src_ff3_2_vpu_pb`.
+All input and output samples are signed 32 bit integers. The downsampler uses the Q30 table ``coeffs_src_ds_2_3_96t_kaiser`` and the upsampler ``coeffs_src_us_3_2_96t_kaiser``.
+The filter characteristics are shown in :numref:`src_ff3_2_vpu` and :numref:`src_ff3_2_vpu_pb`.
 
 .. _src_ff3_2_vpu:
 .. figure:: images/src_rat_vpu.png
@@ -282,13 +285,13 @@ All input and output samples are signed 32 bit integers. The filter characterist
 Voice quality DS3/2 API
 =======================
 
-.. doxygengroup:: src_rat_2_3_96t_ds
+.. doxygengroup:: src_ds_2_3_96t
    :content-only:
 
 Voice quality US3/2 API
 =======================
 
-.. doxygengroup:: src_rat_3_2_96t_us
+.. doxygengroup:: src_us_3_2_96t
    :content-only:
 
 .. _fixed_ratio_mips_measurement:

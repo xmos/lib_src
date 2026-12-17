@@ -12,8 +12,6 @@
 #include "src.h"
 #if defined(__XS3A__)
 #include "src_poly.h"
-#include "src_ff3_fir_coefs.h"
-#include "src_rat_fir_coefs.h"
 #endif
 
 #define REPS 1000
@@ -27,17 +25,17 @@ static src_ds3_ctrl_t ds3_ctrl;
 static src_os3_ctrl_t os3_ctrl;
 
 // Built with SRC_USE_VPU=0 in fixed_ratio_mips_scalar.c
-void call_src_ff3_72t_ds_scalar(void);
-void call_src_ff3_72t_us_scalar(void);
+void call_src_ds_3_72t_scalar(void);
+void call_src_us_3_72t_scalar(void);
 
 #if defined(__XS3A__)
 static int32_t vpu_in[3] = {0x01234567, -0x01234567, 0x00765432};
 // External linkage keeps the stores to vpu_out, and so the inline APIs' output stages.
 int32_t vpu_out[3];
-static int32_t ALIGNMENT(8) ff3_state_ds[SRC_FF3_FIR_NUM_PHASES][SRC_FF3_FIR_TAPS_PER_PHASE];
-static int32_t ALIGNMENT(8) ff3_state_us[SRC_FF3_FIR_TAPS_PER_PHASE];
-static int32_t ALIGNMENT(8) rat_state_ds[SRC_RAT_FIR_TAPS_PER_PHASE_DS];
-static int32_t ALIGNMENT(8) rat_state_us[SRC_RAT_FIR_TAPS_PER_PHASE_US];
+static int32_t ALIGNMENT(8) state_ds_3_96t[COEFFS_SRC_DS_3_96T_KAISER_NUM_PHASES][COEFFS_SRC_DS_3_96T_KAISER_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_us_3_96t[COEFFS_SRC_DS_3_96T_KAISER_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_ds_2_3_96t[COEFFS_SRC_DS_2_3_96T_KAISER_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_us_3_2_96t[COEFFS_SRC_US_3_2_96T_KAISER_TAPS_PER_PHASE];
 #endif
 
 static NOINLINE void call_empty(void)
@@ -64,37 +62,37 @@ static NOINLINE void call_src_os3_frame(void)
 }
 
 #if defined(__XS3A__)
-static int32_t ALIGNMENT(8) ff3v_state_ds[SRC_FF3V_FIR_NUM_PHASES][SRC_FF3V_FIR_TAPS_PER_PHASE];
-static int32_t ALIGNMENT(8) ff3v_state_us[SRC_FF3V_FIR_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_ds_3_72t[COEFFS_SRC_DS_3_72T_REMEZ_NUM_PHASES][COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_us_3_72t[COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE];
 
-static NOINLINE void call_src_ff3_72t_ds(void)
+static NOINLINE void call_src_ds_3_72t(void)
 {
-    src_ff3_72t_ds(vpu_in, vpu_out, src_ff3v_fir_coefs, ff3v_state_ds);
+    src_ds_3_72t(vpu_in, vpu_out, coeffs_src_ds_3_72t_remez, state_ds_3_72t);
 }
 
-static NOINLINE void call_src_ff3_72t_us(void)
+static NOINLINE void call_src_us_3_72t(void)
 {
-    src_ff3_72t_us(vpu_in, vpu_out, src_ff3v_fir_coefs, ff3v_state_us);
+    src_us_3_72t(vpu_in, vpu_out, coeffs_src_us_3_72t_remez, state_us_3_72t);
 }
 
-static NOINLINE void call_src_ff3_96t_ds(void)
+static NOINLINE void call_src_ds_3_96t(void)
 {
-    src_ff3_96t_ds(vpu_in, vpu_out, src_ff3_fir_coefs, ff3_state_ds);
+    src_ds_3_96t(vpu_in, vpu_out, coeffs_src_ds_3_96t_kaiser, state_ds_3_96t);
 }
 
-static NOINLINE void call_src_ff3_96t_us(void)
+static NOINLINE void call_src_us_3_96t(void)
 {
-    src_ff3_96t_us(vpu_in, vpu_out, src_ff3_fir_coefs, ff3_state_us);
+    src_us_3_96t(vpu_in, vpu_out, coeffs_src_us_3_96t_kaiser, state_us_3_96t);
 }
 
-static NOINLINE void call_src_rat_2_3_96t_ds(void)
+static NOINLINE void call_src_ds_2_3_96t(void)
 {
-    src_rat_2_3_96t_ds(vpu_in, vpu_out, src_rat_fir_ds_coefs, rat_state_ds);
+    src_ds_2_3_96t(vpu_in, vpu_out, coeffs_src_ds_2_3_96t_kaiser, state_ds_2_3_96t);
 }
 
-static NOINLINE void call_src_rat_3_2_96t_us(void)
+static NOINLINE void call_src_us_3_2_96t(void)
 {
-    src_rat_3_2_96t_us(vpu_in, vpu_out, src_rat_fir_us_coefs, rat_state_us);
+    src_us_3_2_96t(vpu_in, vpu_out, coeffs_src_us_3_2_96t_kaiser, state_us_3_2_96t);
 }
 #endif
 
@@ -126,17 +124,17 @@ int main(void)
 
     REPORT(timer, empty, "fixed_hifi", src_ds3_proc);
     REPORT(timer, empty, "fixed_hifi", src_os3_frame);
-    printf("fixed_ratio_mips %s %s %lu %d\n", "fixed_voice_scalar", "src_ff3_72t_ds",
-           (unsigned long)(TIME_CALLS(timer, call_src_ff3_72t_ds_scalar) - empty), REPS);
-    printf("fixed_ratio_mips %s %s %lu %d\n", "fixed_voice_scalar", "src_ff3_72t_us",
-           (unsigned long)(TIME_CALLS(timer, call_src_ff3_72t_us_scalar) - empty), REPS);
+    printf("fixed_ratio_mips %s %s %lu %d\n", "fixed_voice_scalar", "src_ds_3_72t",
+           (unsigned long)(TIME_CALLS(timer, call_src_ds_3_72t_scalar) - empty), REPS);
+    printf("fixed_ratio_mips %s %s %lu %d\n", "fixed_voice_scalar", "src_us_3_72t",
+           (unsigned long)(TIME_CALLS(timer, call_src_us_3_72t_scalar) - empty), REPS);
 #if defined(__XS3A__)
-    REPORT(timer, empty, "fixed_voice", src_ff3_72t_ds);
-    REPORT(timer, empty, "fixed_voice", src_ff3_72t_us);
-    REPORT(timer, empty, "fixed_voice", src_ff3_96t_ds);
-    REPORT(timer, empty, "fixed_voice", src_ff3_96t_us);
-    REPORT(timer, empty, "fixed_voice", src_rat_2_3_96t_ds);
-    REPORT(timer, empty, "fixed_voice", src_rat_3_2_96t_us);
+    REPORT(timer, empty, "fixed_voice", src_ds_3_72t);
+    REPORT(timer, empty, "fixed_voice", src_us_3_72t);
+    REPORT(timer, empty, "fixed_voice", src_ds_3_96t);
+    REPORT(timer, empty, "fixed_voice", src_us_3_96t);
+    REPORT(timer, empty, "fixed_voice", src_ds_2_3_96t);
+    REPORT(timer, empty, "fixed_voice", src_us_3_2_96t);
 #endif
 
     hwtimer_free(timer);

@@ -52,20 +52,20 @@ FIXED_HIFI = (
 # The 72 tap voice SRC built with SRC_USE_VPU=0
 SCALAR_VOICE_SUITE = "fixed_voice_scalar"
 SCALAR_VOICE = (
-    ("src_ff3_72t_ds", 1),
-    ("src_ff3_72t_us", 1),
+    ("src_ds_3_72t", 1),
+    ("src_us_3_72t", 1),
 )
 SCALAR_VOICE_CONVERSIONS = (
-    ("48 kHz to 16 kHz (``src_ff3_72t_ds``)", ("src_ff3_72t_ds",)),
-    ("16 kHz to 48 kHz (``src_ff3_72t_us``)", ("src_ff3_72t_us",)),
+    ("48 kHz to 16 kHz (``src_ds_3_72t``)", ("src_ds_3_72t",)),
+    ("16 kHz to 48 kHz (``src_us_3_72t``)", ("src_us_3_72t",)),
 )
 VPU_VOICE = (
-    ("src_ff3_72t_ds", "48 kHz to 16 kHz"),
-    ("src_ff3_72t_us", "16 kHz to 48 kHz"),
-    ("src_ff3_96t_ds", "48 kHz to 16 kHz"),
-    ("src_ff3_96t_us", "16 kHz to 48 kHz"),
-    ("src_rat_2_3_96t_ds", "48 kHz to 32 kHz"),
-    ("src_rat_3_2_96t_us", "32 kHz to 48 kHz"),
+    ("src_ds_3_72t", "48 kHz to 16 kHz"),
+    ("src_us_3_72t", "16 kHz to 48 kHz"),
+    ("src_ds_3_96t", "48 kHz to 16 kHz"),
+    ("src_us_3_96t", "16 kHz to 48 kHz"),
+    ("src_ds_2_3_96t", "48 kHz to 32 kHz"),
+    ("src_us_3_2_96t", "32 kHz to 48 kHz"),
 )
 # The (suite, call) results each fixed ratio MIPS run must produce
 FIXED_RATIO_CALLS = {
