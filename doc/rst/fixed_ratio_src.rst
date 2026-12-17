@@ -158,9 +158,10 @@ The fixed factor of 3 SRC components are designed for conversion between 48 kHz 
 fixed factor of 3/2 are designed for conversion between 48 kHz and 32 kHz, and also suit conversion
 between 24 kHz and 16 kHz.
 
-The filters have linear phase and the least stopband energy within limits on their passband ripple
-and stopband level. The stopband starts at the image of the passband edge about the lower Nyquist
-frequency, so signals between the two edges alias above the passband.
+The filters have linear phase. They minimise the stopband energy plus a small weight on the passband
+error, within limits on the passband ripple and the stopband level. The weight lowers the average
+ripple, for about 1 dB more stopband energy. The stopband starts at the image of the passband edge
+about the lower Nyquist frequency, so signals between the two edges alias above the passband.
 In the tables below, the passband and stopband edges are fractions of the lower sample rate.
 
 They have been designed for voice applications and, in particular, conformance to the `Microsoft

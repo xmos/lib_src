@@ -96,10 +96,11 @@ def band_limits(taps, fs, f_pass, f_stop):
 
 def lowpass(num_taps, fs, f_pass, f_stop, ripple_db, stop_db, points):
     """
-    Linear phase low-pass with the least stopband energy within peak limits.
+    Linear phase low-pass with a weighted least squares response within peak limits.
 
-    ``num_taps`` is even. The passband error is at most ``ripple_db``, which is a number or a
-    function of frequency, and the stopband at most ``stop_db``. ``points`` is a list of
+    It minimises the stopband energy plus 1e-3 times the mean square passband error.
+    ``num_taps`` is even. The passband stays within +-``ripple_db``, which is a number or a
+    function of frequency, and the stopband below ``stop_db``. ``points`` is a list of
     (frequency Hz, min dB or None, max dB or None).
     """
     def basis(freqs):
@@ -114,7 +115,7 @@ def lowpass(num_taps, fs, f_pass, f_stop, ripple_db, stop_db, points):
     stop_freqs = np.linspace(f_stop, fs / 2, 10 * num_taps)
     passband, stopband = basis(pass_freqs), basis(stop_freqs)
     ripple = ripple_db(pass_freqs) if callable(ripple_db) else np.full(len(pass_freqs), ripple_db)
-    max_error = (from_db(ripple) - 1) * DESIGN_MARGIN
+    min_gain, max_gain = from_db(-ripple * DESIGN_MARGIN), from_db(ripple * DESIGN_MARGIN)
     max_stop = np.full(len(stop_freqs), from_db(stop_db) * DESIGN_MARGIN)
 
     # Minimise |a @ x - b|. The passband weight conditions the problem and lowers the average
@@ -125,7 +126,7 @@ def lowpass(num_taps, fs, f_pass, f_stop, ripple_db, stop_db, points):
 
     # Subject to g @ x >= h
     g = [passband, -passband, stopband, -stopband]
-    h = [1 - max_error, -1 - max_error, -max_stop, -max_stop]
+    h = [min_gain, -max_gain, -max_stop, -max_stop]
     for freq, min_db, max_db in points:
         if min_db is not None:
             g.append(basis([freq]))
@@ -150,7 +151,8 @@ def lowpass(num_taps, fs, f_pass, f_stop, ripple_db, stop_db, points):
     taps = np.concatenate([half[::-1], half])
 
     # nnls gives no useful solution when the limits cannot all be met
-    assert np.all(np.abs(passband @ half - 1) <= max_error / DESIGN_MARGIN), "ripple limit not met"
+    gain = passband @ half
+    assert np.all((gain >= from_db(-ripple)) & (gain <= from_db(ripple))), "ripple limit not met"
     assert np.all(np.abs(stopband @ half) <= max_stop / DESIGN_MARGIN), "stopband limit not met"
     return taps
 
