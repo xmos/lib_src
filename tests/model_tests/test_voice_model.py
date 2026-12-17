@@ -10,14 +10,14 @@ from lib_src.voice import design
 
 
 @pytest.mark.parametrize("num_taps", [72, 96])
-def test_ff3_design_meets_spec(num_taps):
-    design.check_response(design.ff3_kaiser(num_taps, check=False), design.FF3_FS,
-                          design.ff3_response_bounds(num_taps))
+def test_design_3_kaiser_meets_spec(num_taps):
+    design.check_response(design.kaiser_3(num_taps, check=False), design.FS_3,
+                          design.response_bounds_3(num_taps))
 
 
-def test_rat_design_meets_spec():
-    design.check_response(design.rat_kaiser(check=False), design.RAT_FS,
-                          design.RAT_RESPONSE_BOUNDS)
+def test_design_2_3_kaiser_meets_spec():
+    design.check_response(design.kaiser_2_3(check=False), design.FS_2_3,
+                          design.RESPONSE_BOUNDS_2_3)
 
 
 @pytest.mark.parametrize("num_phases", [2, 3])
@@ -29,9 +29,9 @@ def test_polyphase_roundtrip(num_phases, reverse):
     np.testing.assert_array_equal(design.prototype(phases, reverse), taps)
 
 
-@pytest.mark.parametrize("taps,num_phases", [(design.ff3_kaiser(96), 3), (design.ff3_kaiser(72), 3),
-                                             (design.rat_kaiser(), 2), (design.rat_kaiser(), 3)],
-                         ids=["ff3_96t", "ff3_72t", "rat_2", "rat_3"])
+@pytest.mark.parametrize("taps,num_phases", [(design.kaiser_3(96), 3), (design.kaiser_3(72), 3),
+                                             (design.kaiser_2_3(), 2), (design.kaiser_2_3(), 3)],
+                         ids=["3_96t_kaiser", "3_72t_kaiser", "ds_2_3_96t_kaiser", "us_3_2_96t_kaiser"])
 def test_design_dc_gain(taps, num_phases):
     """Every polyphase branch of an interpolator by ``num_phases`` has unity DC gain."""
     branches = design.polyphase(np.asarray(taps) * num_phases, num_phases)

@@ -42,64 +42,32 @@ def format_array_2d(values, per_line=6):
     return out
 
 
-def write_ff3_files(output_dir, name, coefs_q30, cmd, years="2023-2026"):
+def write_coeffs_files(output_dir, file_name, tables, cmd, years="2023-2026"):
     """
-    Write ``<name>_coefs.h`` and ``<name>_coefs.c`` for a fixed factor of 3 SRC,
-    the VPU ff3 SRC or the scalar src_ff3_72t_ds/src_ff3_72t_us functions.
-
-    ``coefs_q30`` is the ``[num_phases][taps_per_phase]`` polyphase table.
+    Write ``<file_name>.h`` and ``<file_name>.c`` holding ``tables``, a list of
+    ``(name, coeffs_q30, description, alias)``. Each ``[num_phases][taps_per_phase]``
+    polyphase table becomes the array ``name``; ``alias``, if not None, is defined in
+    the header as another name for it.
     """
-    num_phases, taps_per_phase = np.shape(coefs_q30)
-    name_up = name.upper()
     banner = AUTOGEN_BANNER.format(cmd=cmd)
-
-    header = f"""\
-{_copyright(years)}
-
-{banner}
-
-#pragma once
-
-#include <stdint.h>
-
-{ALIGNMENT_MACRO}
-
+    declarations, definitions = [], []
+    for name, coeffs_q30, description, alias in tables:
+        num_phases, taps_per_phase = np.shape(coeffs_q30)
+        name_up = name.upper()
+        dims = f"[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE]"
+        alias_define = f"\n#define {alias} {name}\n" if alias else ""
+        declarations.append(f"""\
 #define {name_up}_NUM_PHASES ({num_phases})
 #define {name_up}_TAPS_PER_PHASE ({taps_per_phase})
 
-/** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
-extern const int32_t {name}_coefs[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE];
-
-"""
-
-    source = f"""\
-{_copyright(years)}
-
-{banner}
-
-#include "{name}_coefs.h"
-#include <stdint.h>
-
-/** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
-const int32_t ALIGNMENT(8) {name}_coefs[{name_up}_NUM_PHASES][{name_up}_TAPS_PER_PHASE] = {{
-{format_array_2d(coefs_q30)}}};
-
-"""
-    _write(Path(output_dir) / f"{name}_coefs.h", header)
-    _write(Path(output_dir) / f"{name}_coefs.c", source)
-
-
-def write_rat_files(output_dir, coefs_ds_q30, coefs_us_q30, cmd, years="2023-2026"):
-    """
-    Write ``src_rat_fir_coefs.h`` and ``src_rat_fir_coefs.c`` for the VPU 3/2 SRC.
-
-    The ds table carries the x2 interpolation gain and the us table the x3 upsampling gain.
-    """
-    phases_ds, tph_ds = np.shape(coefs_ds_q30)
-    phases_us, tph_us = np.shape(coefs_us_q30)
-    num_taps = phases_ds * tph_ds
-    assert num_taps == phases_us * tph_us
-    banner = AUTOGEN_BANNER.format(cmd=cmd)
+/** {description} */
+extern const int32_t {name}{dims};
+{alias_define}""")
+        definitions.append(f"""\
+/** {description} */
+const int32_t ALIGNMENT(8) {name}{dims} = {{
+{format_array_2d(coeffs_q30)}}};
+""")
 
     header = f"""\
 {_copyright(years)}
@@ -112,19 +80,7 @@ def write_rat_files(output_dir, coefs_ds_q30, coefs_us_q30, cmd, years="2023-202
 
 {ALIGNMENT_MACRO}
 
-#define SRC_RAT_FIR_NUM_TAPS ({num_taps})
-#define SRC_RAT_FIR_NUM_PHASES_DS ({phases_ds})
-#define SRC_RAT_FIR_TAPS_PER_PHASE_DS ({tph_ds})
-#define SRC_RAT_FIR_NUM_PHASES_US ({phases_us})
-#define SRC_RAT_FIR_TAPS_PER_PHASE_US ({tph_us})
-
-/* The ds table carries the x2 interpolation gain and the us table the x3 upsampling gain */
-/** q30 coefficients to use for the 48 -> 32 kHz polyphase rational factor downsampling */
-extern const int32_t src_rat_fir_ds_coefs[SRC_RAT_FIR_NUM_PHASES_DS][SRC_RAT_FIR_TAPS_PER_PHASE_DS];
-
-/** q30 coefficients to use for the 32 -> 48 kHz polyphase rational factor upsampling */
-extern const int32_t src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_RAT_FIR_TAPS_PER_PHASE_US];
-
+{chr(10).join(declarations)}
 """
 
     source = f"""\
@@ -132,22 +88,13 @@ extern const int32_t src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_RAT_FIR
 
 {banner}
 
-#include "src_rat_fir_coefs.h"
+#include "{file_name}.h"
 #include <stdint.h>
 
-/** q30 coefficients to use for the 48 -> 32 kHz polyphase rational factor downsampling */
-const int32_t ALIGNMENT(8) src_rat_fir_ds_coefs[SRC_RAT_FIR_NUM_PHASES_DS][SRC_RAT_FIR_TAPS_PER_PHASE_DS] = {{
-{format_array_2d(coefs_ds_q30)}
-}};
-
-/** q30 coefficients to use for the 32 -> 48 kHz polyphase rational factor upsampling */
-const int32_t ALIGNMENT(8) src_rat_fir_us_coefs[SRC_RAT_FIR_NUM_PHASES_US][SRC_RAT_FIR_TAPS_PER_PHASE_US] = {{
-{format_array_2d(coefs_us_q30)}
-}};
-
+{chr(10).join(definitions)}
 """
-    _write(Path(output_dir) / "src_rat_fir_coefs.h", header)
-    _write(Path(output_dir) / "src_rat_fir_coefs.c", source)
+    _write(Path(output_dir) / f"{file_name}.h", header)
+    _write(Path(output_dir) / f"{file_name}.c", source)
 
 
 def _write(path, text):

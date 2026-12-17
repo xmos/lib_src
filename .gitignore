@@ -53,7 +53,6 @@ tests/sim_tests/*.csv
 tests/**/measured/
 tests/utils/src_output/*
 tests/utils/tmp/*
-tests/sim_tests/fixed_ratio_voice_test/rat_autogen/*
 tests/sim_tests/gprof_results_*
 
 # Built documentation

@@ -1,11 +1,11 @@
 # Copyright 2026 XMOS LIMITED.
 # This Software is subject to the terms of the XMOS Public Licence: Version 1.
 """
-Voice-quality synchronous SRC: fixed factor of 3 (48 <-> 16 kHz) and rational
-factor 3/2 (48 <-> 32 kHz).
+Voice-quality synchronous SRC: factor of 3 (48 <-> 16 kHz) and rational
+factor 2/3 and 3/2 (48 <-> 32 kHz).
 
 Modules:
     design   -- filter design, polyphase decomposition and quantisation
-    codegen  -- writers for the generated C/XC coefficient files
+    codegen  -- writers for the generated C coefficient files
     generate -- command line entry point (python -m lib_src.voice.generate)
 """

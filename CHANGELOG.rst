@@ -42,6 +42,24 @@ UNRELEASED
     src_ff3_fir_coefs, and src_ff3v_fir.h is replaced by src_ff3v_fir_coefs.h
   * CHANGED: Merged src/fixed_factor_of_3_voice and src/fixed_factor_vpu_voice
     into src/fixed_ratio_voice
+  * CHANGED: Renamed the voice SRC functions to src_<ds|us>_<factor>_<taps>t:
+    src_ff3_72t_ds/us to src_ds_3_72t/src_us_3_72t, src_ff3_96t_ds/us to
+    src_ds_3_96t/src_us_3_96t, src_rat_2_3_96t_ds to src_ds_2_3_96t and
+    src_rat_3_2_96t_us to src_us_3_2_96t
+  * CHANGED: Renamed the voice SRC coefficient arrays to
+    coeffs_src_<ds|us>_<factor>_<taps>t_<window>: src_ff3v_fir_coefs
+    to coeffs_src_ds_3_72t_remez, src_ff3_fir_coefs to
+    coeffs_src_ds_3_96t_kaiser, src_rat_fir_ds_coefs to
+    coeffs_src_ds_2_3_96t_kaiser and src_rat_fir_us_coefs to
+    coeffs_src_us_3_2_96t_kaiser. The factor of 3 headers also define
+    coeffs_src_us_3_72t_remez and coeffs_src_us_3_96t_kaiser
+  * CHANGED: The voice SRC coefficient files are coeffs_src_3_72t_remez,
+    coeffs_src_3_96t_kaiser and coeffs_src_3_2_96t_kaiser, which holds both
+    rational factor tables
+  * CHANGED: src_poly.h includes the voice SRC coefficient headers, src.h no
+    longer includes src_ff3v_fir_coefs.h
+  * CHANGED: lib_src.voice.generate takes the filter name, for example
+    3_96t_kaiser, and writes coeffs_src_<filter name>.c and .h
 
 2.7.1
 -----

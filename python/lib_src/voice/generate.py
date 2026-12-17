@@ -3,21 +3,27 @@
 """
 Generate the voice SRC coefficient files.
 
+The filter is named ``<factor>_<num_taps>t_<window>``. ``<factor>`` is ``3``
+or the rational factor ``3_2``. Each call writes ``coeffs_src_<filter>.c`` and ``.h``.
+For the factor of 3 the downsampler and upsampler share one table,
+``coeffs_src_ds_3_<num_taps>t_<window>``, and the header defines
+``coeffs_src_us_3_<num_taps>t_<window>`` as an alias. For the rational factor the
+files hold the ``coeffs_src_ds_2_3_<num_taps>t_<window>`` and
+``coeffs_src_us_3_2_<num_taps>t_<window>`` tables.
+
 Examples::
 
-    # VPU fixed factor of 3, 96 taps (lib_src/src/fixed_ratio_voice)
-    python -m lib_src.voice.generate ff3 -o <output_dir>
+    # Factor of 3, 96 taps, Kaiser (lib_src/src/fixed_ratio_voice)
+    python -m lib_src.voice.generate 3_96t_kaiser -o <output_dir>
 
-    # VPU fixed factor of 3, 72 taps, custom name
-    python -m lib_src.voice.generate ff3 -o <output_dir> -ntp 24 -n test_src_72t
+    # Factor of 3, 72 taps, Remez (lib_src/src/fixed_ratio_voice)
+    python -m lib_src.voice.generate 3_72t_remez -o <output_dir>
 
-    # VPU rational factor 3/2, 96 taps (lib_src/src/fixed_ratio_voice)
-    python -m lib_src.voice.generate rat -o <output_dir>
-
-    # Deprecated ff3v filter (lib_src/src/fixed_ratio_voice)
-    python -m lib_src.voice.generate ff3v -o <output_dir>
+    # Rational factor 2/3 and 3/2, 96 taps, Kaiser (lib_src/src/fixed_ratio_voice)
+    python -m lib_src.voice.generate 3_2_96t_kaiser -o <output_dir>
 """
 import argparse
+import re
 from pathlib import Path
 
 import numpy as np
@@ -48,81 +54,81 @@ def plot_response(taps, fs, name, output_dir):
         plt.close(fig)
 
 
-def gen_ff3(args):
-    num_taps = args.num_phases * args.num_taps_per_phase
-    taps = design.ff3_kaiser(num_taps)
-    coefs = design.ff3_coefs_q30(taps, args.num_phases)
-    design.check_ff3_table(coefs)
-    codegen.write_ff3_files(
-        args.output_dir, args.name, coefs,
-        cmd=f"python -m lib_src.voice.generate ff3 -o <output_dir> -n {args.name} "
-            f"-ntp {args.num_taps_per_phase} -np {args.num_phases}")
-    return taps, design.FF3_FS, args.name
+def generate(filter_name, output_dir):
+    """Write the coefficient files for ``filter_name``. Returns (taps, fs, file name)."""
+    m = re.fullmatch(r"(\d+(?:_\d+)?)_(\d+)t_(kaiser|remez)", filter_name)
+    if not m:
+        raise ValueError(f"{filter_name} is not <factor>_<num_taps>t_<kaiser|remez>")
+    factor, num_taps, window = m.group(1), int(m.group(2)), m.group(3)
+    file_name = f"coeffs_src_{filter_name}"
+    cmd = f"python -m lib_src.voice.generate {filter_name} -o <output_dir>"
+    years = "2023-2026"
+
+    if factor == "3":
+        fs = design.FS_3
+        if window == "kaiser":
+            taps = design.kaiser_3(num_taps)
+            coeffs = design.coeffs_3_q30(taps)
+        elif num_taps == design.NUM_TAPS_3_REMEZ:
+            taps = design.remez_3()
+            # coeffs_3_72t_remez_q30 checks the range of the scalar implementation
+            coeffs = design.coeffs_3_72t_remez_q30(taps)["coeffs"]
+            years = "2016-2026"
+        else:
+            raise ValueError(f"{filter_name}: the Remez design has {design.NUM_TAPS_3_REMEZ} taps")
+        design.check_table_3(coeffs)
+        suffix = f"{num_taps}t_{window}"
+        description = (f"q30 coefficients for the 48 <-> 16 kHz src_ds_3_{num_taps}t "
+                       f"and src_us_3_{num_taps}t")
+        tables = [(f"coeffs_src_ds_3_{suffix}", coeffs, description, f"coeffs_src_us_3_{suffix}")]
+    elif factor == "3_2" and window == "kaiser":
+        fs = design.FS_2_3
+        taps = design.kaiser_2_3(num_taps)
+        ds, us = design.coeffs_2_3_q30(taps), design.coeffs_3_2_q30(taps)
+        for table in (ds, us):
+            design.check_table_2_3(table)
+        tables = [
+            (f"coeffs_src_ds_2_3_{num_taps}t_{window}", ds,
+             f"q30 coefficients for the 48 -> 32 kHz src_ds_2_3_{num_taps}t, "
+             "including the x2 interpolation gain", None),
+            (f"coeffs_src_us_3_2_{num_taps}t_{window}", us,
+             f"q30 coefficients for the 32 -> 48 kHz src_us_3_2_{num_taps}t, "
+             "including the x3 upsampling gain", None),
+        ]
+    else:
+        raise ValueError(f"{filter_name}: no {window} design for factor {factor}")
+
+    codegen.write_coeffs_files(output_dir, file_name, tables, cmd, years)
+    return taps, fs, file_name
 
 
-def gen_rat(args):
-    taps = design.rat_kaiser(args.num_taps)
-    tables = [design.rat_ds_coefs_q30(taps), design.rat_us_coefs_q30(taps)]
-    for table in tables:
-        design.check_rat_table(table)
-    codegen.write_rat_files(
-        args.output_dir, *tables,
-        cmd=f"python -m lib_src.voice.generate rat -o <output_dir> -nt {args.num_taps}")
-    return taps, design.RAT_FS, "src_rat_fir"
+# The filters lib_src holds in src/fixed_ratio_voice
+LIBRARY_FILTERS = ["3_96t_kaiser", "3_72t_remez", "3_2_96t_kaiser"]
 
-
-def gen_ff3v(args):
-    taps = design.ff3_legacy_remez()
-    # legacy_ff3v_coefs checks the range of the scalar implementation
-    coefs = design.legacy_ff3v_coefs(taps)["coefs"]
-    design.check_ff3_table(coefs)
-    codegen.write_ff3_files(
-        args.output_dir, "src_ff3v_fir", coefs,
-        cmd="python -m lib_src.voice.generate ff3v -o <output_dir>", years="2016-2026")
-    return taps, design.FF3_FS, "src_ff3v_fir"
+LIBRARY_FILES = [f"fixed_ratio_voice/coeffs_src_{f}{ext}"
+                 for f in LIBRARY_FILTERS for ext in (".c", ".h")]
 
 
 def write_library_files(src_dir):
     """Write the voice coefficient files of lib_src under ``src_dir`` (lib_src/src or a mirror)."""
-    output_dir = str(Path(src_dir) / "fixed_ratio_voice")
-    for table in ("ff3", "rat", "ff3v"):
-        main([table, "-o", output_dir])
-
-
-LIBRARY_FILES = [
-    "fixed_ratio_voice/src_ff3_fir_coefs.c",
-    "fixed_ratio_voice/src_ff3_fir_coefs.h",
-    "fixed_ratio_voice/src_rat_fir_coefs.c",
-    "fixed_ratio_voice/src_rat_fir_coefs.h",
-    "fixed_ratio_voice/src_ff3v_fir_coefs.c",
-    "fixed_ratio_voice/src_ff3v_fir_coefs.h",
-]
+    output_dir = Path(src_dir) / "fixed_ratio_voice"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for filter_name in LIBRARY_FILTERS:
+        generate(filter_name, output_dir)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Generate voice SRC coefficient files")
-    sub = parser.add_subparsers(dest="filter", required=True)
-
-    p = sub.add_parser("ff3", help="VPU fixed factor of 3 (48 <-> 16 kHz)")
-    p.add_argument("--name", "-n", default="src_ff3_fir", help="prefix of the generated files and symbols")
-    p.add_argument("--num_taps_per_phase", "-ntp", type=int, default=design.FF3_TAPS_PER_PHASE)
-    p.add_argument("--num_phases", "-np", type=int, default=design.FF3_NUM_PHASES)
-    p.set_defaults(func=gen_ff3)
-
-    p = sub.add_parser("rat", help="VPU rational factor 3/2 (48 <-> 32 kHz)")
-    p.add_argument("--num_taps", "-nt", type=int, default=design.RAT_NUM_TAPS)
-    p.set_defaults(func=gen_rat)
-
-    p = sub.add_parser("ff3v", help="deprecated src_ff3_72t_ds/src_ff3_72t_us filter")
-    p.set_defaults(func=gen_ff3v)
-
-    for p in sub.choices.values():
-        p.add_argument("--output_dir", "-o", required=True, help="output directory")
-        p.add_argument("--gen_plots", "-gp", action="store_true", help="also save response plots")
+    parser.add_argument("filter", help="<factor>_<num_taps>t_<window>, e.g. 3_96t_kaiser")
+    parser.add_argument("--output_dir", "-o", required=True, help="output directory")
+    parser.add_argument("--gen_plots", "-gp", action="store_true", help="also save response plots")
 
     args = parser.parse_args(argv)
     Path(args.output_dir).mkdir(parents=True, exist_ok=True)
-    taps, fs, name = args.func(args)
+    try:
+        taps, fs, name = generate(args.filter, args.output_dir)
+    except ValueError as e:
+        parser.error(str(e))
     if args.gen_plots:
         plot_response(taps, fs, name, args.output_dir)
 

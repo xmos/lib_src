@@ -3,8 +3,8 @@
 
 #pragma once
 
-// Fixed ratio voice SRC. SRC_USE_VPU (use_vpu.h) selects the src_ff3_72t_* implementation,
-// the other functions are VPU only and are declared on XS3.
+// Fixed ratio voice SRC. SRC_USE_VPU (use_vpu.h) selects the src_ds_3_72t/src_us_3_72t
+// implementation, the other functions are VPU only and are declared on XS3.
 
 #include <stdint.h>
 
@@ -12,6 +12,9 @@
 
 #include "use_vpu.h"
 #include "src_low_level.h"
+#include "coeffs_src_3_72t_remez.h"
+#include "coeffs_src_3_96t_kaiser.h"
+#include "coeffs_src_3_2_96t_kaiser.h"
 
 #if defined(__XS3A__)
 
@@ -83,7 +86,7 @@ static inline int32_t src_round_sat_q30_s64_to_s32(int64_t acc)
 // capters 10.1 - 10.7, 10.10 - 10.11
 
 /**
- * \addtogroup src_ff3_72t_ds src_ff3_72t_ds
+ * \addtogroup src_ds_3_72t src_ds_3_72t
  *
  * The public API for using SRC.
  * @{
@@ -96,32 +99,32 @@ static inline int32_t src_round_sat_q30_s64_to_s32(int64_t acc)
  *
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
- * @param coefs_ff3     Three-phase FIR coefficients array with [3][24] dimensions,
- *                      for example ``src_ff3v_fir_coefs``
+ * @param coeffs        Three-phase FIR coefficients array with [3][24] dimensions,
+ *                      for example ``coeffs_src_ds_3_72t_remez``
  * @param state_ds      Three-phase FIR state array with [3][24] dimensions, zeroed before first use
- * @note coefs_ff3 and state_ds have to be double word (8 byte) aligned
+ * @note coeffs and state_ds have to be double word (8 byte) aligned
  */
-static inline void src_ff3_72t_ds(int32_t samp_in[3], int32_t samp_out[1], const int32_t coefs_ff3[3][24], int32_t state_ds[3][24])
+static inline void src_ds_3_72t(int32_t samp_in[3], int32_t samp_out[1], const int32_t coeffs[3][24], int32_t state_ds[3][24])
 {
 #if SRC_USE_VPU
-    int64_t acc = fir_s32_24t(0, state_ds[0], coefs_ff3[0], samp_in[0]);
-    acc = fir_s32_24t(acc, state_ds[1], coefs_ff3[1], samp_in[1]);
-    acc = fir_s32_24t(acc, state_ds[2], coefs_ff3[2], samp_in[2]);
+    int64_t acc = fir_s32_24t(0, state_ds[0], coeffs[0], samp_in[0]);
+    acc = fir_s32_24t(acc, state_ds[1], coeffs[1], samp_in[1]);
+    acc = fir_s32_24t(acc, state_ds[2], coeffs[2], samp_in[2]);
 
     samp_out[0] = src_sat_s64_to_s32(acc);
 #else
-    int64_t acc = fir_s32_24t_cpu(0, state_ds[0], coefs_ff3[0], samp_in[0]);
-    acc = fir_s32_24t_cpu(acc, state_ds[1], coefs_ff3[1], samp_in[1]);
-    acc = fir_s32_24t_cpu(acc, state_ds[2], coefs_ff3[2], samp_in[2]);
+    int64_t acc = fir_s32_24t_cpu(0, state_ds[0], coeffs[0], samp_in[0]);
+    acc = fir_s32_24t_cpu(acc, state_ds[1], coeffs[1], samp_in[1]);
+    acc = fir_s32_24t_cpu(acc, state_ds[2], coeffs[2], samp_in[2]);
 
     samp_out[0] = src_round_sat_q30_s64_to_s32(acc);
 #endif
 }
 
-/**@}*/ // END: addtogroup src_ff3_72t_ds
+/**@}*/ // END: addtogroup src_ds_3_72t
 
 /**
- * \addtogroup src_ff3_72t_us src_ff3_72t_us
+ * \addtogroup src_us_3_72t src_us_3_72t
  *
  * The public API for using SRC.
  * @{
@@ -135,32 +138,32 @@ static inline void src_ff3_72t_ds(int32_t samp_in[3], int32_t samp_out[1], const
  *
  * @param samp_in       Value to be upsampled
  * @param samp_out      Upsampled output
- * @param coefs_ff3     Three-phase FIR coefficients array with [3][24] dimensions,
- *                      for example ``src_ff3v_fir_coefs``
+ * @param coeffs        Three-phase FIR coefficients array with [3][24] dimensions,
+ *                      for example ``coeffs_src_us_3_72t_remez``
  * @param state_us      FIR state array with 24 elements in it, zeroed before first use
- * @note coefs_ff3 and state_us have to be double word (8 byte) aligned
+ * @note coeffs and state_us have to be double word (8 byte) aligned
  * @note samp_in and samp_out have to be different memory locations
  */
-static inline void src_ff3_72t_us(int32_t samp_in[1], int32_t samp_out[3], const int32_t coefs_ff3[3][24], int32_t state_us[24])
+static inline void src_us_3_72t(int32_t samp_in[1], int32_t samp_out[3], const int32_t coeffs[3][24], int32_t state_us[24])
 {
     // The table is shared with the downsampler, so the x3 upsampling gain is applied here
 #if SRC_USE_VPU
-    samp_out[0] = src_mul_sat_s64_to_s32(fir_s32_24t(0, state_us, coefs_ff3[2], samp_in[0]), 3);
-    samp_out[1] = src_mul_sat_s64_to_s32(conv_s32_24t(0, state_us, coefs_ff3[1]), 3);
-    samp_out[2] = src_mul_sat_s64_to_s32(conv_s32_24t(0, state_us, coefs_ff3[0]), 3);
+    samp_out[0] = src_mul_sat_s64_to_s32(fir_s32_24t(0, state_us, coeffs[2], samp_in[0]), 3);
+    samp_out[1] = src_mul_sat_s64_to_s32(conv_s32_24t(0, state_us, coeffs[1]), 3);
+    samp_out[2] = src_mul_sat_s64_to_s32(conv_s32_24t(0, state_us, coeffs[0]), 3);
 #else
-    samp_out[0] = src_round_sat_q30_s64_to_s32(3 * fir_s32_24t_cpu(0, state_us, coefs_ff3[2], samp_in[0]));
-    samp_out[1] = src_round_sat_q30_s64_to_s32(3 * conv_s32_24t_cpu(0, state_us, coefs_ff3[1]));
-    samp_out[2] = src_round_sat_q30_s64_to_s32(3 * conv_s32_24t_cpu(0, state_us, coefs_ff3[0]));
+    samp_out[0] = src_round_sat_q30_s64_to_s32(3 * fir_s32_24t_cpu(0, state_us, coeffs[2], samp_in[0]));
+    samp_out[1] = src_round_sat_q30_s64_to_s32(3 * conv_s32_24t_cpu(0, state_us, coeffs[1]));
+    samp_out[2] = src_round_sat_q30_s64_to_s32(3 * conv_s32_24t_cpu(0, state_us, coeffs[0]));
 #endif
 }
 
-/**@}*/ // END: addtogroup src_ff3_72t_us
+/**@}*/ // END: addtogroup src_us_3_72t
 
 #if defined(__XS3A__) || defined(__DOXYGEN__)
 
 /**
- * \addtogroup src_ff3_96t_ds src_ff3_96t_ds
+ * \addtogroup src_ds_3_96t src_ds_3_96t
  *
  * The public API for using SRC.
  * @{
@@ -171,23 +174,23 @@ static inline void src_ff3_72t_us(int32_t samp_in[1], int32_t samp_out[3], const
  *
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
- * @param coefs_ff3     Three-phase Q30 FIR coefficients array with [3][32] dimensions,
- *                      e.g. src_ff3_fir_coefs
+ * @param coeffs        Three-phase Q30 FIR coefficients array with [3][32] dimensions,
+ *                      for example ``coeffs_src_ds_3_96t_kaiser``
  * @param state_ds      Three-phase FIR state array with [3][32] dimensions
  */
-static inline void src_ff3_96t_ds(int32_t samp_in[3], int32_t samp_out[1], const int32_t coefs_ff3[3][32], int32_t state_ds[3][32])
+static inline void src_ds_3_96t(int32_t samp_in[3], int32_t samp_out[1], const int32_t coeffs[3][32], int32_t state_ds[3][32])
 {
-    int64_t acc = fir_s32_32t(0, state_ds[0], coefs_ff3[0], samp_in[0]);
-    acc = fir_s32_32t(acc, state_ds[1], coefs_ff3[1], samp_in[1]);
-    acc = fir_s32_32t(acc, state_ds[2], coefs_ff3[2], samp_in[2]);
+    int64_t acc = fir_s32_32t(0, state_ds[0], coeffs[0], samp_in[0]);
+    acc = fir_s32_32t(acc, state_ds[1], coeffs[1], samp_in[1]);
+    acc = fir_s32_32t(acc, state_ds[2], coeffs[2], samp_in[2]);
 
     samp_out[0] = src_sat_s64_to_s32(acc);
 }
 
-/**@}*/ // END: addtogroup src_ff3_96t_ds
+/**@}*/ // END: addtogroup src_ds_3_96t
 
 /**
- * \addtogroup src_ff3_96t_us src_ff3_96t_us
+ * \addtogroup src_us_3_96t src_us_3_96t
  *
  * The public API for using SRC.
  * @{
@@ -198,24 +201,24 @@ static inline void src_ff3_96t_ds(int32_t samp_in[3], int32_t samp_out[1], const
  *
  * @param samp_in       Value to be upsampled
  * @param samp_out      Upsampled output
- * @param coefs_ff3     Three-phase Q30 FIR coefficients array with [3][32] dimensions,
- *                      e.g. src_ff3_fir_coefs (the table shared with src_ff3_96t_ds)
+ * @param coeffs        Three-phase Q30 FIR coefficients array with [3][32] dimensions,
+ *                      for example ``coeffs_src_us_3_96t_kaiser``, the table shared with src_ds_3_96t
  * @param state_us      FIR state array with 32 elements in it
  * @note samp_in and samp_out have to be different memory locations
  */
-static inline void src_ff3_96t_us(int32_t samp_in[1], int32_t samp_out[3], const int32_t coefs_ff3[3][32], int32_t state_us[32])
+static inline void src_us_3_96t(int32_t samp_in[1], int32_t samp_out[3], const int32_t coeffs[3][32], int32_t state_us[32])
 {
     // The table is shared with the downsampler, so the x3 upsampling gain is applied here
-    samp_out[0] = src_mul_sat_s64_to_s32(fir_s32_32t(0, state_us, coefs_ff3[2], samp_in[0]), 3);
-    samp_out[1] = src_mul_sat_s64_to_s32(conv_s32_32t(0, state_us, coefs_ff3[1]), 3);
-    samp_out[2] = src_mul_sat_s64_to_s32(conv_s32_32t(0, state_us, coefs_ff3[0]), 3);
+    samp_out[0] = src_mul_sat_s64_to_s32(fir_s32_32t(0, state_us, coeffs[2], samp_in[0]), 3);
+    samp_out[1] = src_mul_sat_s64_to_s32(conv_s32_32t(0, state_us, coeffs[1]), 3);
+    samp_out[2] = src_mul_sat_s64_to_s32(conv_s32_32t(0, state_us, coeffs[0]), 3);
 }
 
-/**@}*/ // END: addtogroup src_ff3_96t_us
+/**@}*/ // END: addtogroup src_us_3_96t
 
 
 /**
- * \addtogroup src_rat_2_3_96t_ds src_rat_2_3_96t_ds
+ * \addtogroup src_ds_2_3_96t src_ds_2_3_96t
  *
  * The public API for using SRC.
  * @{
@@ -226,23 +229,23 @@ static inline void src_ff3_96t_us(int32_t samp_in[1], int32_t samp_out[3], const
  *
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
- * @param coefs_ds      Two-phase Q30 FIR coefficients array with [2][48] dimensions that
- *                      includes the x2 interpolation gain, e.g. src_rat_fir_ds_coefs
+ * @param coeffs        Two-phase Q30 FIR coefficients array with [2][48] dimensions that
+ *                      includes the x2 interpolation gain, for example ``coeffs_src_ds_2_3_96t_kaiser``
  * @param state_ds      FIR state array with 48 elements in it
  */
-static inline void src_rat_2_3_96t_ds(int32_t samp_in[3], int32_t samp_out[2], const int32_t coefs_ds[2][48], int32_t state_ds[48])
+static inline void src_ds_2_3_96t(int32_t samp_in[3], int32_t samp_out[2], const int32_t coeffs[2][48], int32_t state_ds[48])
 {
-    // coefs_ds carries the x2 interpolation gain
+    // coeffs carries the x2 interpolation gain
     push_s32_48t(state_ds, samp_in[0]);
-    samp_out[0] = src_sat_s64_to_s32(fir_s32_48t(0, state_ds, coefs_ds[0], samp_in[1]));
-    samp_out[1] = src_sat_s64_to_s32(fir_s32_48t(0, state_ds, coefs_ds[1], samp_in[2]));
+    samp_out[0] = src_sat_s64_to_s32(fir_s32_48t(0, state_ds, coeffs[0], samp_in[1]));
+    samp_out[1] = src_sat_s64_to_s32(fir_s32_48t(0, state_ds, coeffs[1], samp_in[2]));
 }
 
-/**@}*/ // END: addtogroup src_rat_2_3_96t_ds
+/**@}*/ // END: addtogroup src_ds_2_3_96t
 
 
 /**
- * \addtogroup src_rat_3_2_96t_us src_rat_3_2_96t_us
+ * \addtogroup src_us_3_2_96t src_us_3_2_96t
  *
  * The public API for using SRC.
  * @{
@@ -253,20 +256,20 @@ static inline void src_rat_2_3_96t_ds(int32_t samp_in[3], int32_t samp_out[2], c
  *
  * @param samp_in       Values to be upsampled
  * @param samp_out      Upsampled output
- * @param coefs_us      Three-phase Q30 FIR coefficients array with [3][32] dimensions that
- *                      includes the x3 upsampling gain, e.g. src_rat_fir_us_coefs
+ * @param coeffs        Three-phase Q30 FIR coefficients array with [3][32] dimensions that
+ *                      includes the x3 upsampling gain, for example ``coeffs_src_us_3_2_96t_kaiser``
  * @param state_us      FIR state array with 32 elements in it
  * @note samp_in and samp_out have to be different memory locations
  */
-static inline void src_rat_3_2_96t_us(int32_t samp_in[2], int32_t samp_out[3], const int32_t coefs_us[3][32], int32_t state_us[32])
+static inline void src_us_3_2_96t(int32_t samp_in[2], int32_t samp_out[3], const int32_t coeffs[3][32], int32_t state_us[32])
 {
-    // coefs_us carries the x3 upsampling gain
-    samp_out[0] = src_sat_s64_to_s32(fir_s32_32t(0, state_us, coefs_us[0], samp_in[0]));
-    samp_out[1] = src_sat_s64_to_s32(conv_s32_32t(0, state_us, coefs_us[2]));
-    samp_out[2] = src_sat_s64_to_s32(fir_s32_32t(0, state_us, coefs_us[1], samp_in[1]));
+    // coeffs carries the x3 upsampling gain
+    samp_out[0] = src_sat_s64_to_s32(fir_s32_32t(0, state_us, coeffs[0], samp_in[0]));
+    samp_out[1] = src_sat_s64_to_s32(conv_s32_32t(0, state_us, coeffs[2]));
+    samp_out[2] = src_sat_s64_to_s32(fir_s32_32t(0, state_us, coeffs[1], samp_in[1]));
 }
 
-/**@}*/ // END: addtogroup src_rat_3_2_96t_us
+/**@}*/ // END: addtogroup src_us_3_2_96t
 
 #endif // __XS3A__
 

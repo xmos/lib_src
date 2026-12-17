@@ -6,13 +6,13 @@
 /*********************************/
 
 // Use python -m lib_src.coefs to regenerate this file
-// python -m lib_src.voice.generate ff3v -o <output_dir>
+// python -m lib_src.voice.generate 3_72t_remez -o <output_dir>
 
-#include "src_ff3v_fir_coefs.h"
+#include "coeffs_src_3_72t_remez.h"
 #include <stdint.h>
 
-/** q30 coefficients to use for the ff3 48 - 16 kHz polyphase FIR filtering */
-const int32_t ALIGNMENT(8) src_ff3v_fir_coefs[SRC_FF3V_FIR_NUM_PHASES][SRC_FF3V_FIR_TAPS_PER_PHASE] = {
+/** q30 coefficients for the 48 <-> 16 kHz src_ds_3_72t and src_us_3_72t */
+const int32_t ALIGNMENT(8) coeffs_src_ds_3_72t_remez[COEFFS_SRC_DS_3_72T_REMEZ_NUM_PHASES][COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE] = {
     {
             30476,    -15148359,      2790137,     -2916248,      2272579,     -1386579,
           -128272,      2675913,     -7084137,     15630651,    -38581749,    332127137,
