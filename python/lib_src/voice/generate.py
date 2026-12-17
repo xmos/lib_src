@@ -5,11 +5,9 @@ Generate the voice SRC coefficient files.
 
 The filter is named ``<factor>_<num_taps>t_<window>``. ``<factor>`` is ``3``
 or the rational factor ``3_2``. Each call writes ``coeffs_src_<filter>.c`` and ``.h``.
-For the factor of 3 the downsampler and upsampler share one table,
-``coeffs_src_ds_3_<num_taps>t_<window>``, and the header defines
-``coeffs_src_us_3_<num_taps>t_<window>`` as an alias. For the rational factor the
-files hold the ``coeffs_src_ds_2_3_<num_taps>t_<window>`` and
-``coeffs_src_us_3_2_<num_taps>t_<window>`` tables.
+For the factor of 3 the files hold the ``coeffs_src_ds_3_<num_taps>t_<window>`` and
+``coeffs_src_us_3_<num_taps>t_<window>`` tables, for the rational factor
+``coeffs_src_ds_2_3_<num_taps>t_<window>`` and ``coeffs_src_us_3_2_<num_taps>t_<window>``.
 
 Examples::
 
@@ -68,35 +66,38 @@ def generate(filter_name, output_dir):
         fs = design.FS_3
         if window == "kaiser":
             taps = design.kaiser_3(num_taps)
-            coeffs = design.coeffs_3_q30(taps)
+            ds, us = design.tables_3_kaiser(num_taps)
         elif num_taps == design.NUM_TAPS_3_REMEZ:
             taps = design.remez_3()
-            # coeffs_3_72t_remez_q30 checks the range of the scalar implementation
-            coeffs = design.coeffs_3_72t_remez_q30(taps)["coeffs"]
+            # tables_3_72t_remez checks the range of the scalar implementation
+            ds, us = design.tables_3_72t_remez()
             years = "2016-2026"
         else:
             raise ValueError(f"{filter_name}: the Remez design has {design.NUM_TAPS_3_REMEZ} taps")
-        design.check_table_3(coeffs)
-        suffix = f"{num_taps}t_{window}"
-        description = (f"q30 coefficients for the 48 <-> 16 kHz src_ds_3_{num_taps}t "
-                       f"and src_us_3_{num_taps}t")
-        tables = [(f"coeffs_src_ds_3_{suffix}", coeffs, description, f"coeffs_src_us_3_{suffix}")]
+        tables = [
+            (f"coeffs_src_ds_3_{num_taps}t_{window}", ds,
+             f"q30 coefficients for the 48 -> 16 kHz src_ds_3_{num_taps}t"),
+            (f"coeffs_src_us_3_{num_taps}t_{window}", us,
+             f"q30 coefficients for the 16 -> 48 kHz src_us_3_{num_taps}t, "
+             "including the x3 upsampling gain"),
+        ]
     elif factor == "3_2" and window == "kaiser":
         fs = design.FS_2_3
         taps = design.kaiser_2_3(num_taps)
         ds, us = design.coeffs_2_3_q30(taps), design.coeffs_3_2_q30(taps)
-        for table in (ds, us):
-            design.check_table_2_3(table)
         tables = [
             (f"coeffs_src_ds_2_3_{num_taps}t_{window}", ds,
              f"q30 coefficients for the 48 -> 32 kHz src_ds_2_3_{num_taps}t, "
-             "including the x2 interpolation gain", None),
+             "including the x2 interpolation gain"),
             (f"coeffs_src_us_3_2_{num_taps}t_{window}", us,
              f"q30 coefficients for the 32 -> 48 kHz src_us_3_2_{num_taps}t, "
-             "including the x3 upsampling gain", None),
+             "including the x3 upsampling gain"),
         ]
     else:
         raise ValueError(f"{filter_name}: no {window} design for factor {factor}")
+
+    for table in (ds, us):
+        design.check_vpu_table(table)
 
     codegen.write_coeffs_files(output_dir, file_name, tables, cmd, years)
     return taps, fs, file_name

@@ -155,9 +155,14 @@ def to_fixed(x, q):
     return headroom.quantise(x, q).astype(np.int32)
 
 
-def coeffs_3_q30(taps):
-    """Q30 polyphase coefficients for the factor of 3 SRC, ``[3][taps_per_phase]``."""
+def coeffs_ds_3_q30(taps):
+    """Q30 table for a factor of 3 downsampler, ``[3][taps_per_phase]``."""
     return to_fixed(polyphase(taps, FACTOR_3, reverse=True), 30)
+
+
+def coeffs_us_3_q30(taps):
+    """Q30 table for a factor of 3 upsampler, with its x3 upsampling gain folded in."""
+    return coeffs_ds_3_q30(np.asarray(taps) * FACTOR_3)
 
 
 def polyphase_q30(taps, num_phases):
@@ -175,45 +180,24 @@ def coeffs_3_2_q30(taps):
     return polyphase_q30(np.asarray(taps) * 3, 3)
 
 
-def check_vpu_table(table, l1_limit):
+def check_vpu_table(table):
     """
-    Assert the static Q rules for a VPU Q30 polyphase table; return its largest branch L1.
+    Assert that no VPU lane can overflow with a Q30 polyphase table; return its largest lane L1.
 
-    The largest branch L1, in units of 2**30, must be below ``l1_limit``, and the L1 of every
-    VPU lane (taps i, i+8, ... of a branch) must be below 1, so that each lane fits in the 32 bits
-    the kernels sum it from.
+    Lanes (taps i, i+8, ... of a branch) accumulate in 40 bits, but the kernels store lanes 0 - 6
+    as 32 bits to add them up, so the sum of a lane's |coefficients| must be below 1.0. Lane 7 stays
+    in 40 bits but is held to the same limit. The total is below 8.0 and 40 bits hold up to 256.0.
     """
-    table = np.asarray(table, dtype=np.int64)
-    l1 = np.abs(table).sum(axis=1).max() / 2**30
-    assert l1 < l1_limit, f"branch L1 {l1:.3f} is not below {l1_limit}"
-    lane_l1 = np.abs(table).reshape(len(table), -1, VPU_LANES).sum(axis=1).max() / 2**30
+    table = np.abs(np.asarray(table, dtype=np.int64))
+    lane_l1 = table.reshape(len(table), -1, VPU_LANES).sum(axis=1).max() / 2**30
     assert lane_l1 < 1, f"lane L1 {lane_l1:.3f} is not below 1"
-    return l1
+    return lane_l1
 
 
-def check_table_3(table):
-    """
-    Static Q check of a factor of 3 VPU table (``check_vpu_table``).
-
-    The downsampler and upsampler share the table and the upsampler applies the x3 in C,
-    so each branch needs L1 < 1.
-    """
-    return check_vpu_table(table, 1)
-
-
-def check_table_2_3(table):
-    """
-    Static Q check of a rational factor ds or us VPU table (``check_vpu_table``).
-
-    The table carries its rate gain; the lane rule of ``check_vpu_table`` bounds each branch
-    to L1 < 8.
-    """
-    return check_vpu_table(table, VPU_LANES)
-
-
-def table_3_kaiser(num_taps=NUM_TAPS_3_KAISER):
-    """Q30 table of the factor of 3 Kaiser design."""
-    return coeffs_3_q30(kaiser_3(num_taps))
+def tables_3_kaiser(num_taps=NUM_TAPS_3_KAISER):
+    """Q30 ds and us tables of the factor of 3 Kaiser design."""
+    taps = kaiser_3(num_taps)
+    return coeffs_ds_3_q30(taps), coeffs_us_3_q30(taps)
 
 
 def tables_2_3_kaiser():
@@ -222,30 +206,17 @@ def tables_2_3_kaiser():
     return coeffs_2_3_q30(taps), coeffs_3_2_q30(taps)
 
 
-def coeffs_3_72t_remez_q30(taps):
+def tables_3_72t_remez():
     """
-    Q30 coefficients, rounded to nearest, shared by the src_ds_3_72t/src_us_3_72t functions.
+    Q30 ds and us tables of the factor of 3 Remez design.
 
-    src_ds_3_72t outputs (sum + 2^29) >> 30 and src_us_3_72t (3 * sum + 2^29) >> 30, both
-    saturated, where sum is the 64-bit accumulator of Q30 products. The x3 upsampling gain is
-    exact, so no output compensation is applied.
-
-    Returns a dict with ``coeffs`` (``[3][24]`` Q30, reversed phase order) and ``flat``
-    (natural order Q30).
+    The scalar src_ds_3_72t and src_us_3_72t output (sum + 2^29) >> 30, saturated, where sum
+    is the 64-bit accumulator of Q30 products. Asserts that it cannot wrap.
     """
-    # The 24 tap kernels fix the table shape and src_us_3_72t the x3 upsampling gain
-    num_phases = FACTOR_3
-    assert len(taps) == NUM_TAPS_3_REMEZ, "src_ds_3_72t/src_us_3_72t need 72 taps"
-    flat = np.round(np.asarray(taps) * 2.0**30).astype(np.int64)
-    assert np.all(np.abs(flat) <= 2**31 - 1), "Q30 taps are outside the int32 range"
-    # The downsampler sums every tap into one output; the upsampler one phase, times 3
-    ds_l1 = int(np.abs(flat).sum())
-    us_l1 = num_phases * max(int(np.abs(flat[p::num_phases]).sum()) for p in range(num_phases))
-    for name, l1 in (("ds", ds_l1), ("us", us_l1)):
-        assert l1 * 2**31 + 2**29 < 2**63, f"Q30 taps could wrap the 64-bit {name} accumulator"
-    return {"coeffs": polyphase(flat, num_phases, reverse=True), "flat": flat}
-
-
-def table_3_72t_remez():
-    """``coeffs_3_72t_remez_q30`` of the library design, the table in coeffs_src_ds_3_72t_remez."""
-    return coeffs_3_72t_remez_q30(remez_3())
+    taps = remez_3()
+    ds, us = coeffs_ds_3_q30(taps), coeffs_us_3_q30(taps)
+    # The downsampler sums every tap into one output, the upsampler one phase
+    for name, branches in (("ds", ds.reshape(1, -1)), ("us", us)):
+        l1 = int(np.abs(branches.astype(np.int64)).sum(axis=1).max())
+        assert headroom.scalar_wrap_free(l1, 30), f"the 64-bit {name} accumulator could wrap"
+    return ds, us

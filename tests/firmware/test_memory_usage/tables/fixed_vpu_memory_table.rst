@@ -9,7 +9,7 @@
      - Library data
      - Total
    * - Fixed-factor VPU polyphase API
-     - 1616
-     - 96
-     - 1160
-     - 2872
+     - 1600
+     - 88
+     - 1544
+     - 3232

@@ -439,8 +439,8 @@
   },
   "fixed_hifi": {
     "xs2a": {
-      "src_ds3_proc": 380.04,
-      "src_os3_frame": 486.04
+      "src_ds3_proc": 379.54,
+      "src_os3_frame": 482.04
     },
     "xs3a": {
       "src_ds3_proc": 381.04,
@@ -449,22 +449,22 @@
   },
   "fixed_voice": {
     "xs3a": {
+      "src_ds_2_3_96t": 154.0,
       "src_ds_3_72t": 132.0,
-      "src_us_3_72t": 121.0,
       "src_ds_3_96t": 147.0,
-      "src_us_3_96t": 132.0,
-      "src_ds_2_3_96t": 153.0,
-      "src_us_3_2_96t": 143.0
+      "src_us_3_2_96t": 142.0,
+      "src_us_3_72t": 114.0,
+      "src_us_3_96t": 125.0
     }
   },
   "fixed_voice_scalar": {
     "xs2a": {
       "src_ds_3_72t": 237.0,
-      "src_us_3_72t": 234.0
+      "src_us_3_72t": 222.0
     },
     "xs3a": {
-      "src_ds_3_72t": 237.0,
-      "src_us_3_72t": 234.0
+      "src_ds_3_72t": 236.0,
+      "src_us_3_72t": 222.0
     }
   },
   "ssrc": {

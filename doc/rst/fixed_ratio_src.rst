@@ -99,7 +99,7 @@ Voice quality fixed factor of 3 SRC
 
 A pair of SRC components supporting upconversion and downconversion by a factor of 3 are provided
 that are suitable for voice applications. They provide voice quality SNR (around 60 dB) and use a
-72 tap Remez FIR filter, ``coeffs_src_ds_3_72t_remez``.
+72 tap Remez FIR filter, in ``coeffs_src_3_72t_remez.h``.
 
 ``src_ds_3_72t`` and ``src_us_3_72t`` run on xcore-200 and XS3. ``SRC_USE_VPU`` selects the
 VPU (the XS3 default) or the scalar implementation, which are not bit-exact with each other. The
@@ -125,12 +125,13 @@ described in :ref:`xs3_memory_measurement`.
 
 ..
   .. doxygenvariable:: coeffs_src_ds_3_72t_remez
+  .. doxygenvariable:: coeffs_src_us_3_72t_remez
 
-The downsampler and upsampler share the Q30 table ``coeffs_src_ds_3_72t_remez``, which
-``coeffs_src_us_3_72t_remez`` names for the upsampler. The downsampler output
-is the accumulator and the upsampler output is 3 times the accumulator, which gives the upsampling
-gain. Each output is saturated to 32 bits. The coefficient table and the delay lines must be
-8 byte aligned.
+The downsampler uses the Q30 table ``coeffs_src_ds_3_72t_remez`` and the upsampler
+``coeffs_src_us_3_72t_remez``, which includes the x3 upsampling gain. A custom upsampler table must
+include it too. Each output is saturated to 32 bits; the scalar implementation first rounds it to
+nearest (ties up). The coefficient tables and the delay lines must be 8 byte aligned, and the delay
+lines must be zeroed before first use.
 
 Voice quality DS3 API
 =====================
@@ -211,7 +212,7 @@ The filter specification is shown in :numref:`src_ff3_vpu_filter` and the MHz us
       - 96
 
 The fixed factor of 3 components produce three samples for each call passing one sample in the case of upsampling and produce a single sample for each call passing three samples in the case of downsampling.
-All input and output samples are signed 32 bit integers. Both use the Q30 table ``coeffs_src_ds_3_96t_kaiser``, which ``coeffs_src_us_3_96t_kaiser`` names for the upsampler.
+All input and output samples are signed 32 bit integers. The downsampler uses the Q30 table ``coeffs_src_ds_3_96t_kaiser`` and the upsampler ``coeffs_src_us_3_96t_kaiser``, which includes the x3 upsampling gain.
 The filter characteristics are shown in :numref:`src_ff3_vpu` and :numref:`src_ff3_vpu_pb`.
 
 .. _src_ff3_vpu:

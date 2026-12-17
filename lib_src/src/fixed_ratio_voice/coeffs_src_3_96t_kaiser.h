@@ -23,8 +23,12 @@
 #define COEFFS_SRC_DS_3_96T_KAISER_NUM_PHASES (3)
 #define COEFFS_SRC_DS_3_96T_KAISER_TAPS_PER_PHASE (32)
 
-/** q30 coefficients for the 48 <-> 16 kHz src_ds_3_96t and src_us_3_96t */
+/** q30 coefficients for the 48 -> 16 kHz src_ds_3_96t */
 extern const int32_t coeffs_src_ds_3_96t_kaiser[COEFFS_SRC_DS_3_96T_KAISER_NUM_PHASES][COEFFS_SRC_DS_3_96T_KAISER_TAPS_PER_PHASE];
 
-#define coeffs_src_us_3_96t_kaiser coeffs_src_ds_3_96t_kaiser
+#define COEFFS_SRC_US_3_96T_KAISER_NUM_PHASES (3)
+#define COEFFS_SRC_US_3_96T_KAISER_TAPS_PER_PHASE (32)
+
+/** q30 coefficients for the 16 -> 48 kHz src_us_3_96t, including the x3 upsampling gain */
+extern const int32_t coeffs_src_us_3_96t_kaiser[COEFFS_SRC_US_3_96T_KAISER_NUM_PHASES][COEFFS_SRC_US_3_96T_KAISER_TAPS_PER_PHASE];
 

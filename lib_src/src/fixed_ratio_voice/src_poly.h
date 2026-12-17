@@ -39,27 +39,6 @@ static inline int32_t src_sat_s64_to_s32(int64_t acc)
     return ah;
 }
 
-/**
- * @brief Multiplies a 64-bit accumulator by a small gain and saturates the result to int32_t
- *
- * @param acc   64-bit accumulator
- * @param gain  Gain to apply, 2 * gain * acc must fit in 64 bits
- * @return      acc * gain saturated to the int32_t range
- */
-static inline int32_t src_mul_sat_s64_to_s32(int64_t acc, int32_t gain)
-{
-    // lsats does not work with a shift of 0, so scale by 2 * gain,
-    // then saturate and extract from bit 1
-    int32_t one = 1;
-    int32_t g = gain << 1;
-    int32_t ah = (int32_t)(acc >> 32) * g;
-    int32_t al = 0;
-    asm("maccu %0, %1, %2, %3" : "=r" (ah), "=r" (al) : "r" ((uint32_t)acc), "r" (g), "0" (ah), "1" (al));
-    asm("lsats %0, %1, %2" : "=r" (ah), "=r" (al) : "r" (one), "0" (ah), "1" (al));
-    asm("lextract %0, %1, %2, %3, 32" : "=r" (ah) : "r" (ah), "r" (al), "r" (one));
-    return ah;
-}
-
 #endif // __XS3A__
 
 /**
@@ -99,7 +78,7 @@ static inline int32_t src_round_sat_q30_s64_to_s32(int64_t acc)
  *
  * @param samp_in       Values to be downsampled
  * @param samp_out      Downsampled output
- * @param coeffs        Three-phase FIR coefficients array with [3][24] dimensions,
+ * @param coeffs        Three-phase Q30 FIR coefficients array with [3][24] dimensions,
  *                      for example ``coeffs_src_ds_3_72t_remez``
  * @param state_ds      Three-phase FIR state array with [3][24] dimensions, zeroed before first use
  * @note coeffs and state_ds have to be double word (8 byte) aligned
@@ -133,28 +112,27 @@ static inline void src_ds_3_72t(int32_t samp_in[3], int32_t samp_out[1], const i
 /**
  * @brief Performs 72 taps polyphase fixed-factor-of-3 upsampling
  *
- * Uses the VPU if SRC_USE_VPU is set, the scalar unit otherwise. The output is
- * multiplied by 3, the upsampling gain, and saturated.
+ * Uses the VPU if SRC_USE_VPU is set, the scalar unit otherwise. The output is saturated.
  *
  * @param samp_in       Value to be upsampled
  * @param samp_out      Upsampled output
- * @param coeffs        Three-phase FIR coefficients array with [3][24] dimensions,
- *                      for example ``coeffs_src_us_3_72t_remez``
+ * @param coeffs        Three-phase Q30 FIR coefficients array with [3][24] dimensions that
+ *                      includes the x3 upsampling gain, for example ``coeffs_src_us_3_72t_remez``
  * @param state_us      FIR state array with 24 elements in it, zeroed before first use
  * @note coeffs and state_us have to be double word (8 byte) aligned
  * @note samp_in and samp_out have to be different memory locations
  */
 static inline void src_us_3_72t(int32_t samp_in[1], int32_t samp_out[3], const int32_t coeffs[3][24], int32_t state_us[24])
 {
-    // The table is shared with the downsampler, so the x3 upsampling gain is applied here
+    // coeffs carries the x3 upsampling gain
 #if SRC_USE_VPU
-    samp_out[0] = src_mul_sat_s64_to_s32(fir_s32_24t(0, state_us, coeffs[2], samp_in[0]), 3);
-    samp_out[1] = src_mul_sat_s64_to_s32(conv_s32_24t(0, state_us, coeffs[1]), 3);
-    samp_out[2] = src_mul_sat_s64_to_s32(conv_s32_24t(0, state_us, coeffs[0]), 3);
+    samp_out[0] = src_sat_s64_to_s32(fir_s32_24t(0, state_us, coeffs[2], samp_in[0]));
+    samp_out[1] = src_sat_s64_to_s32(conv_s32_24t(0, state_us, coeffs[1]));
+    samp_out[2] = src_sat_s64_to_s32(conv_s32_24t(0, state_us, coeffs[0]));
 #else
-    samp_out[0] = src_round_sat_q30_s64_to_s32(3 * fir_s32_24t_cpu(0, state_us, coeffs[2], samp_in[0]));
-    samp_out[1] = src_round_sat_q30_s64_to_s32(3 * conv_s32_24t_cpu(0, state_us, coeffs[1]));
-    samp_out[2] = src_round_sat_q30_s64_to_s32(3 * conv_s32_24t_cpu(0, state_us, coeffs[0]));
+    samp_out[0] = src_round_sat_q30_s64_to_s32(fir_s32_24t_cpu(0, state_us, coeffs[2], samp_in[0]));
+    samp_out[1] = src_round_sat_q30_s64_to_s32(conv_s32_24t_cpu(0, state_us, coeffs[1]));
+    samp_out[2] = src_round_sat_q30_s64_to_s32(conv_s32_24t_cpu(0, state_us, coeffs[0]));
 #endif
 }
 
@@ -201,17 +179,17 @@ static inline void src_ds_3_96t(int32_t samp_in[3], int32_t samp_out[1], const i
  *
  * @param samp_in       Value to be upsampled
  * @param samp_out      Upsampled output
- * @param coeffs        Three-phase Q30 FIR coefficients array with [3][32] dimensions,
- *                      for example ``coeffs_src_us_3_96t_kaiser``, the table shared with src_ds_3_96t
+ * @param coeffs        Three-phase Q30 FIR coefficients array with [3][32] dimensions that
+ *                      includes the x3 upsampling gain, for example ``coeffs_src_us_3_96t_kaiser``
  * @param state_us      FIR state array with 32 elements in it
  * @note samp_in and samp_out have to be different memory locations
  */
 static inline void src_us_3_96t(int32_t samp_in[1], int32_t samp_out[3], const int32_t coeffs[3][32], int32_t state_us[32])
 {
-    // The table is shared with the downsampler, so the x3 upsampling gain is applied here
-    samp_out[0] = src_mul_sat_s64_to_s32(fir_s32_32t(0, state_us, coeffs[2], samp_in[0]), 3);
-    samp_out[1] = src_mul_sat_s64_to_s32(conv_s32_32t(0, state_us, coeffs[1]), 3);
-    samp_out[2] = src_mul_sat_s64_to_s32(conv_s32_32t(0, state_us, coeffs[0]), 3);
+    // coeffs carries the x3 upsampling gain
+    samp_out[0] = src_sat_s64_to_s32(fir_s32_32t(0, state_us, coeffs[2], samp_in[0]));
+    samp_out[1] = src_sat_s64_to_s32(conv_s32_32t(0, state_us, coeffs[1]));
+    samp_out[2] = src_sat_s64_to_s32(conv_s32_32t(0, state_us, coeffs[0]));
 }
 
 /**@}*/ // END: addtogroup src_us_3_96t
