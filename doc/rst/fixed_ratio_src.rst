@@ -131,7 +131,8 @@ The downsampler uses the Q30 table ``coeffs_src_ds_3_72t_remez`` and the upsampl
 ``coeffs_src_us_3_72t_remez``, which includes the x3 upsampling gain. A custom upsampler table must
 include it too. Each output is saturated to 32 bits; the scalar implementation first rounds it to
 nearest (ties up). The coefficient tables and the delay lines must be 8 byte aligned, and the delay
-lines must be zeroed before first use.
+lines must be zeroed before first use. Custom tables for the VPU implementation must also meet the
+limit in :ref:`voice_vpu_custom_tables`.
 
 Voice quality DS3 API
 =====================
@@ -162,6 +163,18 @@ Teams` v5 specification.
     Outputs saturate to [INT32_MIN, INT32_MAX]. Each coefficient-sample product is rounded, so
     outputs can differ from an exactly rounded result by up to half an LSB per tap.
 
+.. _voice_vpu_custom_tables:
+
+Custom coefficient tables
+=========================
+
+The VPU accumulates each phase in 8 lanes, and lane ``i`` sums taps ``i``, ``i+8``, ``i+16`` and so
+on. The absolute values of the coefficients in each lane must sum to less than 1.0 (``1 << 30`` in
+Q30), with the gain of the table included. Otherwise a lane can overflow before the output is
+saturated, and the output wraps.
+
+``python -m lib_src.voice.generate`` checks this limit for the tables it generates. For other
+tables, call ``lib_src.voice.design.check_vpu_table`` with the Q30 table, one row per phase.
 
 VPU resource utilisation
 ========================

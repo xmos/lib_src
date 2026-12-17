@@ -7,6 +7,7 @@ Tests of the fixed ratio voice SRCs on xsim, by build config of fixed_ratio_voic
   3_2_96t_kaiser      src_ds_2_3_96t and src_us_3_2_96t (VPU)
   3_72t_remez_xs2,    src_ds_3_72t and src_us_3_72t, scalar implementation, with the
   3_72t_remez_xs3     library's 72 tap Remez filter
+  3_72t_remez_vpu     the same filter with the VPU implementation, the XS3 default
 
 The app downsamples sig_48k.bin and upsamples to 48 kHz. The upsampler input is the low-rate
 input file when there is one, otherwise the downsampler output. Both outputs must match the
@@ -14,7 +15,7 @@ reference resampler (utils.ref_model).
 
 The limits in the test cases are pairs, for the (low rate, 48 kHz) outputs:
   atol   largest error against the reference, in LSB. The VPU rounds each product to Q31 before
-         summing, so its limits are the errors measured on xsim, rounded up. 3_72t_remez rounds each
+         summing, so its limits are the errors measured on xsim, rounded up. The scalar unit rounds each
          output once, to nearest; its margin covers the float64 reference.
   thdn   THD+N in dB, ~3 dB above measured. Arithmetic precision limits the low-rate output of
          the factor of 3 SRCs, and image rejection the 48 kHz output.
@@ -102,6 +103,8 @@ VOICES = {
                              gain_taps=REMEZ_TAPS),
     "3_72t_remez_xs3": Voice(16000, TAPS_DS_3_REMEZ, TAPS_US_3_REMEZ, level=0.8,
                              gain_taps=REMEZ_TAPS),
+    "3_72t_remez_vpu": Voice(16000, TAPS_DS_3_REMEZ, TAPS_US_3_REMEZ, level=0.8,
+                             gain_taps=REMEZ_TAPS),
 }
 
 
@@ -155,6 +158,8 @@ def assert_gain(out, fs, sig48k, expected_db, msg):
     case("3_72t_remez_xs2", 6997, (0.501, 0.501), (-175, -61), (-194, -194)),
     case("3_72t_remez_xs3", 997, (0.501, 0.501), (-175, -59), (-194, -194)),
     case("3_72t_remez_xs3", 6997, (0.501, 0.501), (-175, -61), (-194, -194)),
+    case("3_72t_remez_vpu", 997, (10.5, 6.2), (-171, -59), (-175, -180)),
+    case("3_72t_remez_vpu", 6997, (9.0, 6.2), (-173, -61), (-175, -180)),
 ])
 def test_voice_sine(name, freq, atol, thdn, noise, tmp_path):
     """A sine down to the low rate and back to 48 kHz meets the THD+N, noise and gain limits."""
@@ -181,6 +186,7 @@ def test_voice_sine(name, freq, atol, thdn, noise, tmp_path):
     case("3_2_96t_kaiser", (1.5, 1.2)),
     case("3_72t_remez_xs2", (0.501, 0.501)),
     case("3_72t_remez_xs3", (0.501, 0.501)),
+    case("3_72t_remez_vpu", (1.2, 1.2)),
 ])
 def test_voice_spec_stimuli(name, atol, tmp_path):
     """fs/4, idle, DC and adversarial inputs match the reference, with ds and us each fed their own.
@@ -208,6 +214,7 @@ def test_voice_spec_stimuli(name, atol, tmp_path):
     case("3_2_96t_kaiser", (3.8, 6.0)),
     case("3_72t_remez_xs2", (0.501, 0.501)),
     case("3_72t_remez_xs3", (0.501, 0.501)),
+    case("3_72t_remez_vpu", (5.7, 3.3)),
 ])
 def test_voice_recovery(name, atol, tmp_path):
     """Once an adversarial burst has left the delay lines, the ds and us outputs on target equal

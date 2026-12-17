@@ -5,17 +5,19 @@ if(NOT BUILD_NATIVE)
 set(XMOS_SANDBOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../../)
 
 # One config per filter and target, see src/fileio_app.c
-set(CONFIGS 3_72t_remez_xs2 3_72t_remez_xs3 3_72t_kaiser 3_96t_kaiser 3_2_96t_kaiser)
+set(CONFIGS 3_72t_remez_xs2 3_72t_remez_xs3 3_72t_remez_vpu 3_72t_kaiser 3_96t_kaiser 3_2_96t_kaiser)
 
 set(target_3_72t_remez_xs2 XCORE-200-EXPLORER)
 set(target_3_72t_remez_xs3 XK-EVK-XU316)
+set(target_3_72t_remez_vpu XK-EVK-XU316)
 set(target_3_72t_kaiser    XK-EVK-XU316)
 set(target_3_96t_kaiser    XK-EVK-XU316)
 set(target_3_2_96t_kaiser  XK-EVK-XU316)
 
-# The 3_72t_remez tests check the scalar output bit-exactly
+# 3_72t_remez_xs2 and _xs3 check the scalar output bit-exactly, 3_72t_remez_vpu the XS3 default
 set(flags_3_72t_remez_xs2  -DTEST_3_72T_REMEZ -DSRC_USE_VPU=0)
 set(flags_3_72t_remez_xs3  -DTEST_3_72T_REMEZ -DSRC_USE_VPU=0)
+set(flags_3_72t_remez_vpu  -DTEST_3_72T_REMEZ)
 set(flags_3_72t_kaiser     -DTEST_3_72T_KAISER)
 set(flags_3_96t_kaiser     -DTEST_3_96T_KAISER)
 set(flags_3_2_96t_kaiser   -DTEST_3_2_96T_KAISER)
