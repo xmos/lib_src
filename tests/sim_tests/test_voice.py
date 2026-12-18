@@ -28,8 +28,8 @@ import numpy as np
 from scipy import signal
 import pytest
 
+from lib_src import design
 from lib_src.headroom import INT32_MAX, INT32_MIN
-from lib_src.voice import design
 from utils import ref_model, stimulus
 from utils.src_test_utils import assert_thdn
 
@@ -84,11 +84,11 @@ class Voice:
 
 
 TAPS_DS_3_96T, TAPS_US_3_96T = (design.prototype(table, reverse=True).astype(np.int64)
-                                for table in design.tables_3(96))
+                                for table in design.tables_3(design.lowpass_3(96)))
 TAPS_DS_3_72T, TAPS_US_3_72T = (design.prototype(table, reverse=True).astype(np.int64)
-                                for table in design.tables_3(72))
+                                for table in design.tables_3(design.lowpass_3(72)))
 TAPS_DS_2_3, TAPS_US_3_2 = (design.prototype(table).astype(np.int64)
-                            for table in design.tables_2_3())
+                            for table in design.tables_2_3(design.lowpass_2_3()))
 VOICE_3_72T = Voice(16000, TAPS_DS_3_72T, TAPS_US_3_72T, level=0.8, gain_taps=design.lowpass_3(72))
 
 # The names are the build configs in fixed_ratio_voice_test/CMakeLists.txt

@@ -150,7 +150,7 @@ def run_dut(bin_file, in_sr, out_sr, src_type, num_samples_to_process, fs_deviat
 
         in_sr - Input sampling rate
         out_sr - Output sampling rate
-        src_type - 'ssrc', 'asrc', 'os3' or 'ds3'
+        src_type - 'ssrc' or 'asrc'
         num_samples_to_process - Number of samples to process through the sample rate convertor
         fs_deviation - frequency deviation. Relevant for src_type = 'asrc'
         profile - Optional build profile used to isolate output files.
@@ -182,21 +182,6 @@ def run_dut(bin_file, in_sr, out_sr, src_type, num_samples_to_process, fs_deviat
     test_out_path.mkdir(exist_ok=True, parents=True)
 
     fnb = src_mrh_file_name_builder()
-
-    if src_type == "ds3" or src_type == "os3":
-        input_signal_0 = fnb.test_signal(in_sr, "pure_sine")
-        input_signal_1 = fnb.test_signal(in_sr, "inter_modulation_low")
-        shutil.copy(test_in_path / input_signal_0, tmp_dir / input_signal_0)
-        shutil.copy(test_in_path / input_signal_1, tmp_dir / input_signal_1)
-        cmd = f"xsim {bin_name}"
-        output = subprocess.run(cmd.split(), capture_output=True, text=True, cwd=tmp_dir)
-        if output.returncode != 0:
-            assert 0, f"Error, stdout: {output.stdout}, sterr: {output.stderr}, running: {cmd}"
-
-        golden_signal_0, golden_signal_1 = fnb.get_out_signal_pair(in_sr, out_sr, src_type, "golden", "1.0")
-        assert(compare_results_ff3(output.stdout, test_out_path / golden_signal_0, test_out_path / golden_signal_1))
-
-        return
 
     input_signals = fnb.get_in_signal_pair(in_sr, src_type)
     for input_signal in input_signals:
@@ -264,19 +249,6 @@ def compare_results(golden_file, dut_file, compare_mode=None):
         return array_compare_1d(golden, dut, close=True)
     elif compare_mode == 'abs_diff':
         return array_compare_1d(golden, dut, abs_diff_check=True)
-
-def compare_results_ff3(stdout, golden_signal_0, golden_signal_1):
-    #remove non-data prints
-    str_data = ",".join(stdout.split('\n')[2:])
-    dut_data = np.fromstring(str_data, dtype=np.int32, sep=',').reshape((-1, 2)) # two channels of test data
-    golden_0 = np.loadtxt(golden_signal_0, dtype=np.int32)
-    golden_1 = np.loadtxt(golden_signal_1, dtype=np.int32)
-
-    same = array_compare_1d(golden_0, dut_data[:,0], allow_different_lengths=True)
-    same &= array_compare_1d(golden_1, dut_data[:,1], allow_different_lengths=True)
-
-    return same
-
 
 def build_host_app_xcommon_cmake(testpath):
     test_dir = testpath

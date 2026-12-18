@@ -1,24 +1,27 @@
 # Copyright 2023-2026 XMOS LIMITED.
 # This Software is subject to the terms of the XMOS Public Licence: Version 1.
 """
-Generate the voice SRC coefficient files.
+Generate the coefficient files of a fixed ratio SRC filter.
 
-The filter is named ``<factor>_<num_taps>t``. ``<factor>`` is ``3`` or the rational
-factor ``3_2``. Each call writes ``coeffs_src_<filter>.c`` and ``.h``.
-For the factor of 3 the files hold the ``coeffs_src_ds_3_<num_taps>t`` and
-``coeffs_src_us_3_<num_taps>t`` tables, for the rational factor
+The filter is named ``<factor>_<num_taps>t``, with a ``_b`` suffix for the second HiFi filter.
+``<factor>`` is ``3`` or the rational factor ``3_2``. Each call writes
+``coeffs_src_<filter>.c`` and ``.h``. For the factor of 3 the files hold the
+``coeffs_src_ds_<filter>`` and ``coeffs_src_us_<filter>`` tables, for the rational factor
 ``coeffs_src_ds_2_3_96t`` and ``coeffs_src_us_3_2_96t``.
 
 Examples::
 
+    # Factor of 3, 144 taps (HiFi)
+    python -m lib_src.generate 3_144t -o <output_dir>
+
     # Factor of 3, 96 taps
-    python -m lib_src.voice.generate 3_96t -o <output_dir>
+    python -m lib_src.generate 3_96t -o <output_dir>
 
     # Factor of 3, 72 taps
-    python -m lib_src.voice.generate 3_72t -o <output_dir>
+    python -m lib_src.generate 3_72t -o <output_dir>
 
     # Rational factor 2/3 and 3/2, 96 taps
-    python -m lib_src.voice.generate 3_2_96t -o <output_dir>
+    python -m lib_src.generate 3_2_96t -o <output_dir>
 """
 import argparse
 from pathlib import Path
@@ -54,7 +57,7 @@ def plot_response(taps, fs, name, output_dir):
 def generate(filter_name, output_dir):
     """Write the coefficient files for ``filter_name``. Returns (taps, fs, file name)."""
     file_name = f"coeffs_src_{filter_name}"
-    cmd = f"python -m lib_src.voice.generate {filter_name} -o <output_dir>"
+    cmd = f"python -m lib_src.generate {filter_name} -o <output_dir>"
     years = "2023-2026"
 
     if filter_name in ("3_96t", "3_72t"):
@@ -63,7 +66,7 @@ def generate(filter_name, output_dir):
         if num_taps == 72:
             years = "2016-2026"
         taps = design.lowpass_3(num_taps)
-        ds, us = design.tables_3(num_taps)
+        ds, us = design.tables_3(taps)
         tables = [
             (f"coeffs_src_ds_{filter_name}", ds,
              f"q30 coefficients for the 48 -> 16 kHz src_ds_{filter_name}"),
@@ -71,10 +74,20 @@ def generate(filter_name, output_dir):
              f"q30 coefficients for the 16 -> 48 kHz src_us_{filter_name}, "
              "including the x3 upsampling gain"),
         ]
+    elif filter_name in design.BANDS_3_HIFI:
+        fs = design.FS_3
+        years = "2026"
+        taps = design.lowpass_3_hifi(filter_name)
+        ds, us = design.tables_3_hifi(taps)
+        tables = [
+            (f"coeffs_src_ds_{filter_name}", ds, "q30 coefficients for src_ds3"),
+            (f"coeffs_src_us_{filter_name}", us,
+             "q30 coefficients for src_os3, including the x3 upsampling gain"),
+        ]
     elif filter_name == "3_2_96t":
         fs = design.FS_2_3
         taps = design.lowpass_2_3()
-        ds, us = design.tables_2_3()
+        ds, us = design.tables_2_3(taps)
         tables = [
             ("coeffs_src_ds_2_3_96t", ds,
              "q30 coefficients for the 48 -> 32 kHz src_ds_2_3_96t, "
@@ -86,31 +99,32 @@ def generate(filter_name, output_dir):
     else:
         raise ValueError(f"{filter_name} is not one of {', '.join(LIBRARY_FILTERS)}")
 
-    for table in (ds, us):
-        design.check_vpu_table(table)
-
     codegen.write_coeffs_files(output_dir, file_name, tables, cmd, years)
     return taps, fs, file_name
 
 
-# The filters lib_src holds in src/fixed_ratio_voice
-LIBRARY_FILTERS = ["3_96t", "3_72t", "3_2_96t"]
+# The filters lib_src holds, and their directory in lib_src/src
+LIBRARY_FILTERS = {
+    "3_144t": "fixed_factor_of_3_hifi",
+    "3_144t_b": "fixed_factor_of_3_hifi",
+    "3_96t": "fixed_ratio_voice",
+    "3_72t": "fixed_ratio_voice",
+    "3_2_96t": "fixed_ratio_voice",
+}
 
-LIBRARY_FILES = [f"fixed_ratio_voice/coeffs_src_{f}{ext}"
-                 for f in LIBRARY_FILTERS for ext in (".c", ".h")]
+LIBRARY_FILES = [f"{directory}/coeffs_src_{f}{ext}"
+                 for f, directory in LIBRARY_FILTERS.items() for ext in (".c", ".h")]
 
 
 def write_library_files(src_dir):
-    """Write the voice coefficient files of lib_src under ``src_dir`` (lib_src/src or a mirror)."""
-    output_dir = Path(src_dir) / "fixed_ratio_voice"
-    output_dir.mkdir(parents=True, exist_ok=True)
-    for filter_name in LIBRARY_FILTERS:
-        generate(filter_name, output_dir)
+    """Write the coefficient files of lib_src under ``src_dir`` (lib_src/src or a mirror)."""
+    for filter_name, directory in LIBRARY_FILTERS.items():
+        generate(filter_name, Path(src_dir) / directory)
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Generate voice SRC coefficient files")
-    parser.add_argument("filter", choices=LIBRARY_FILTERS, help="<factor>_<num_taps>t")
+    parser = argparse.ArgumentParser(description="Generate the coefficient files of a filter")
+    parser.add_argument("filter", choices=LIBRARY_FILTERS, help="<factor>_<num_taps>t[_b]")
     parser.add_argument("--output_dir", "-o", required=True, help="output directory")
     parser.add_argument("--gen_plots", "-gp", action="store_true", help="also save response plots")
 

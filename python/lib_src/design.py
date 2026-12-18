@@ -1,16 +1,17 @@
 # Copyright 2023-2026 XMOS LIMITED.
 # This Software is subject to the terms of the XMOS Public Licence: Version 1.
 """
-Filter design, polyphase decomposition and quantisation for the voice SRCs.
+Filter design, polyphase decomposition and quantisation for the fixed ratio SRCs.
 
 Each prototype filter is designed at the higher (interpolated) sample rate and
-has unity DC gain. The polyphase layouts returned here match the order in which
-the C implementations index their coefficient arrays.
+has unity DC gain. ``tables_3``, ``tables_3_hifi`` and ``tables_2_3`` turn a prototype,
+from here or custom, into the Q30 tables of the C implementations, and assert that the
+tables cannot overflow.
 """
 import numpy as np
 from scipy import optimize, signal
 
-from .. import headroom
+from . import headroom
 
 # Factor of 3, 48 <-> 16 kHz
 FS_3 = 48000
@@ -18,6 +19,10 @@ FACTOR_3 = 3
 # The stopband starts at the image of the passband edge, so that aliases only land above 7 kHz
 F_PASS_3 = 7000
 F_STOP_3 = 9000
+
+# HiFi factor of 3: passband and stopband edges in Hz of each filter. The _b filter has more than
+# 60 dB of attenuation at 8 kHz, the other about 20 dB
+BANDS_3_HIFI = {"3_144t": (6848, 8736), "3_144t_b": (6304, 8208)}
 
 # Rational factor 2/3 and 3/2, 48 <-> 32 kHz, designed at 96 kHz
 FS_2_3 = 96000
@@ -175,6 +180,18 @@ def lowpass_3(num_taps):
     raise ValueError(f"no factor of 3 design with {num_taps} taps")
 
 
+def lowpass_3_hifi(filter_name):
+    """Equiripple 144 tap prototype of a ``BANDS_3_HIFI`` filter, with the spec of its ScopeFIR design."""
+    f_pass, f_stop = BANDS_3_HIFI[filter_name]
+    # Peak to peak
+    ripple = 10 ** (0.015 / 20)
+    max_error = (ripple - 1) / (ripple + 1)
+    max_stop = 10 ** (-130 / 20)
+    # The grid density of the ScopeFIR designs
+    return signal.remez(144, [0, f_pass, f_stop, FS_3 / 2], [1, 0], weight=[1 / max_error, 1 / max_stop],
+                        fs=FS_3, grid_density=16, maxiter=200)
+
+
 def lowpass_2_3():
     """
     16 kHz low-pass prototype for the 48 <-> 32 kHz SRCs, with 96 taps.
@@ -209,34 +226,9 @@ def prototype(phases, reverse=False):
     return phases.T.reshape(-1)
 
 
-def to_fixed(x, q):
-    """Quantise to int32 with ``q`` fractional bits, rounding to nearest (ties to even)."""
-    return headroom.quantise(x, q).astype(np.int32)
-
-
-def coeffs_ds_3_q30(taps):
-    """Q30 table for a factor of 3 downsampler, ``[3][taps_per_phase]``."""
-    return to_fixed(polyphase(taps, FACTOR_3, reverse=True), 30)
-
-
-def coeffs_us_3_q30(taps):
-    """Q30 table for a factor of 3 upsampler, with its x3 upsampling gain folded in."""
-    return coeffs_ds_3_q30(np.asarray(taps) * FACTOR_3)
-
-
-def polyphase_q30(taps, num_phases):
-    """Q30 polyphase coefficients for the rational factor SRC, without the rate gain."""
-    return to_fixed(polyphase(taps, num_phases), 30)
-
-
-def coeffs_2_3_q30(taps):
-    """Q30 table for src_ds_2_3_96t (48 -> 32 kHz), with its x2 interpolation gain folded in."""
-    return polyphase_q30(np.asarray(taps) * 2, 2)
-
-
-def coeffs_3_2_q30(taps):
-    """Q30 table for src_us_3_2_96t (32 -> 48 kHz), with its x3 upsampling gain folded in."""
-    return polyphase_q30(np.asarray(taps) * 3, 3)
+def _q30(taps, num_phases, reverse=False):
+    """Unchecked int32 Q30 polyphase table, rounded to nearest (ties to even)."""
+    return headroom.quantise(polyphase(taps, num_phases, reverse), 30).astype(np.int32)
 
 
 def check_vpu_table(table):
@@ -253,23 +245,66 @@ def check_vpu_table(table):
     return lane_l1
 
 
-def tables_3(num_taps):
+def check_scalar_tables(ds, us):
     """
-    Q30 ds and us tables of the factor of 3 design with 72 or 96 taps.
+    Assert that Q30 factor of 3 tables cannot wrap a scalar SRC; return the largest branch L1.
 
-    The scalar src_ds_3_72t and src_us_3_72t output (sum + 2^29) >> 30, saturated, where sum
-    is the 64-bit accumulator of Q30 products. Asserts that it cannot wrap.
+    The scalar SRCs output (sum + 2^29) >> 30, saturated, where sum is the 64-bit accumulator of
+    Q30 products.
     """
-    taps = lowpass_3(num_taps)
-    ds, us = coeffs_ds_3_q30(taps), coeffs_us_3_q30(taps)
     # The downsampler sums every tap into one output, the upsampler one phase
-    for name, branches in (("ds", ds.reshape(1, -1)), ("us", us)):
-        l1 = int(np.abs(branches.astype(np.int64)).sum(axis=1).max())
-        assert headroom.scalar_wrap_free(l1, 30), f"the 64-bit {name} accumulator could wrap"
+    branches = [ds.ravel(), *us]
+    l1 = max(int(np.abs(b.astype(np.int64)).sum()) for b in branches)
+    assert headroom.scalar_wrap_free(l1, 30), f"branch L1 {l1 / 2**30:.3f} could wrap the accumulator"
+    return l1 / 2**30
+
+
+def tables_3(taps):
+    """
+    Q30 ds and us tables of the voice factor of 3 SRCs for a prototype, ``[3][taps_per_phase]``.
+
+    The us table includes the x3 upsampling gain. Asserts that the tables cannot overflow the VPU
+    or the scalar implementation.
+    """
+    taps = np.asarray(taps)
+    assert taps.ndim == 1 and len(taps) in (72, 96), \
+        f"{taps.shape} taps: the factor of 3 SRCs have 72 or 96"
+    ds = _q30(taps, FACTOR_3, reverse=True)
+    us = _q30(taps * FACTOR_3, FACTOR_3, reverse=True)
+    check_vpu_table(ds)
+    check_vpu_table(us)
+    check_scalar_tables(ds, us)
     return ds, us
 
 
-def tables_2_3():
-    """Q30 ds and us tables of the rational factor design."""
-    taps = lowpass_2_3()
-    return coeffs_2_3_q30(taps), coeffs_3_2_q30(taps)
+def tables_3_hifi(taps):
+    """
+    Q30 tables of src_ds3, ``[1][num_taps]``, and src_os3, ``[3][taps_per_phase]``, for a prototype.
+
+    The tables hold the taps time-reversed, as src_ds3 and src_os3 multiply them with the oldest
+    sample first. The src_os3 table includes the x3 upsampling gain. Asserts that the tables cannot
+    overflow these scalar implementations.
+    """
+    taps = np.asarray(taps)
+    assert taps.ndim == 1 and len(taps) == 144, f"{taps.shape} taps: src_ds3 and src_os3 have 144"
+    reversed_taps = taps[::-1]
+    ds = _q30(reversed_taps, 1)
+    us = _q30(reversed_taps * FACTOR_3, FACTOR_3, reverse=True)
+    check_scalar_tables(ds, us)
+    return ds, us
+
+
+def tables_2_3(taps):
+    """
+    Q30 tables of src_ds_2_3_96t, ``[2][48]``, and src_us_3_2_96t, ``[3][32]``, for a prototype.
+
+    They include the x2 interpolation and x3 upsampling gains. Asserts that the tables cannot
+    overflow the VPU.
+    """
+    taps = np.asarray(taps)
+    assert taps.ndim == 1 and len(taps) == 96, f"{taps.shape} taps: the factor of 3/2 SRCs have 96"
+    ds = _q30(taps * 2, 2)
+    us = _q30(taps * 3, 3)
+    check_vpu_table(ds)
+    check_vpu_table(us)
+    return ds, us

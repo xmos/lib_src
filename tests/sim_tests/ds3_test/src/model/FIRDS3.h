@@ -26,20 +26,12 @@
 	// ---------------
 	// Filter related
 
-	// These two filters have about 20dB attenuation at 8kHz
-	//#define		FIRDS3_N_COEFS							126						// Number of coefficients must be a multiple of 6
-	//#define		FIRDS3_COEFS_FILE						"FilterData/firds3_126.dat"
-
-	//#define		FIRDS3_N_COEFS							144						// Number of coefficients must be a multiple of 6
-	//#define		FIRDS3_COEFS_FILE						"FilterData/firds3_144.dat"
-
-	// These two filters have more than 60dB attenuation at 8kHz
-	//#define		FIRDS3_N_COEFS							126						// Number of coefficients must be a multiple of 6
-	//#define		FIRDS3_COEFS_FILE						"FilterData/firds3_b_126.dat"
-
 	#define		FIRDS3_N_COEFS							144						// Number of coefficients must be a multiple of 6
-	#define		FIRDS3_COEFS_FILE						"FilterData/firds3_b_144.dat"
 
+	// This filter has about 20dB attenuation at 8kHz
+	//#define		FIRDS3_COEFFS							coeffs_src_ds_3_144t
+	// This filter has more than 60dB attenuation at 8kHz
+	#define		FIRDS3_COEFFS							coeffs_src_ds_3_144t_b
 
 
 	// ===========================================================================
@@ -74,7 +66,7 @@
 
 			unsigned int							uiNLoops;		// Number of inner loop iterations
 			unsigned int							uiNCoefs;		// Number of coefficients
-			int*									piCoefs;		// Pointer to coefficients
+			const int*								piCoefs;		// Pointer to coefficients
 		} FIRDS3Ctrl_t;
 
 		

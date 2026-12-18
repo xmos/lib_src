@@ -6,7 +6,7 @@
 /*********************************/
 
 // Use python -m lib_src.coefs to regenerate this file
-// python -m lib_src.voice.generate 3_2_96t -o <output_dir>
+// python -m lib_src.generate 3_2_96t -o <output_dir>
 
 #include "coeffs_src_3_2_96t.h"
 #include <stdint.h>

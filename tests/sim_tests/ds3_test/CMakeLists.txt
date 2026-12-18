@@ -23,11 +23,12 @@ else()
     set(APP_COMPILER_FLAGS      -Os
                                 -D__int64=int64_t
     )
-    file(GLOB APP_SOURCES RELATIVE ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_DIR}/src/model/*.c)
+    file(GLOB APP_SOURCES RELATIVE ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_DIR}/src/model/*.c
+         ${CMAKE_CURRENT_LIST_DIR}/../../../lib_src/src/fixed_factor_of_3_hifi/coeffs_src_*.c)
     set(APP_XC_SRCS "")
     set(APP_C_SRCS      ${APP_SOURCES})
     set(APP_INCLUDES    src/model
-                        ../../../lib_src/src/fixed_factor_of_3_hifi/ds3)
+                        ../../../lib_src/src/fixed_factor_of_3_hifi)
 endif()
 
 XMOS_REGISTER_APP()

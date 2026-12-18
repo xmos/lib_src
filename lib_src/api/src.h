@@ -122,7 +122,7 @@ typedef struct src_ds3_ctrl_t
     unsigned int delay_offset; //!< Delay line offset for second write (for circular buffer simulation)
     unsigned int inner_loops;  //!< Number of inner loop iterations
     unsigned int num_coeffs;   //!< Number of coefficients
-    int*         coeffs;       //!< Pointer to coefficients
+    const int*   coeffs;       //!< Pointer to coefficients
 } src_ds3_ctrl_t;
 
 /** This function initializes the decimate by 3 function for a given instance
@@ -160,7 +160,7 @@ typedef struct src_os3_ctrl_t
     unsigned int delay_offset; //!< Delay line offset for second write (for circular buffer simulation)
     unsigned int inner_loops;  //!< Number of inner loop iterations
     unsigned int num_coeffs;   //!< Number of coefficients
-    int*         coeffs;       //!< Pointer to coefficients
+    const int*   coeffs;       //!< Pointer to coefficients
 } src_os3_ctrl_t;
 
 /** This function initializes the oversample by 3 function for a given instance

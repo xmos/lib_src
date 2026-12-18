@@ -21,6 +21,8 @@
 
 #include "src.h"
 #include "src_ff3_ds3.h"
+#include "coeffs_src_3_144t.h"
+#include "coeffs_src_3_144t_b.h"
 #include "src_ff3_fir_inner_loop_asm.h"
 
 
@@ -36,16 +38,6 @@
 
 
 
-
-// ===========================================================================
-//
-// Variables
-//
-// ===========================================================================
-
-int src_ds3_coeffs[SRC_FF3_DS3_N_COEFS] = {
-    #include SRC_FF3_DS3_COEFS_FILE
-};
 
 // ===========================================================================
 //
@@ -74,7 +66,7 @@ src_ff3_return_code_t src_ds3_init(src_ds3_ctrl_t* src_ds3_ctrl)
     src_ds3_ctrl->delay_offset    = SRC_FF3_DS3_N_COEFS;
     src_ds3_ctrl->inner_loops     = (SRC_FF3_DS3_N_COEFS>>1) / SRC_FF3_N_LOOPS_PER_ASM;        // Right shift to 2 x 32bits read for coefs per inner loop
     src_ds3_ctrl->num_coeffs      = SRC_FF3_DS3_N_COEFS;
-    src_ds3_ctrl->coeffs          = src_ds3_coeffs;
+    src_ds3_ctrl->coeffs          = (const int *)SRC_FF3_DS3_COEFFS;
 
     // Sync the FIRDS3
     if (src_ds3_sync(src_ds3_ctrl) != SRC_FF3_NO_ERROR) {
@@ -100,7 +92,7 @@ src_ff3_return_code_t src_ds3_sync(src_ds3_ctrl_t* src_ds3_ctrl)
 src_ff3_return_code_t src_ds3_proc(src_ds3_ctrl_t* src_ds3_ctrl)
 {
     int*            data;
-    int*            coeffs;
+    const int*      coeffs;
     int             data0;
     __int64_t       accumulator;
 
