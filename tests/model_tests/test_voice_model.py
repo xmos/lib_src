@@ -5,6 +5,7 @@ Tests for the voice SRC filter designs (lib_src.voice.design). These run on the 
 """
 import numpy as np
 import pytest
+from scipy import signal
 
 from lib_src.voice import design
 
@@ -65,6 +66,14 @@ def test_design_dc_gain(name, num_phases, atol):
 def test_lowpass_rejects_impossible_limits():
     with pytest.raises(AssertionError, match="not met"):
         design.lowpass(96, design.FS_3, design.F_PASS_3, design.F_STOP_3, 0.02, -100, [])
+
+
+def test_lowpass_point_limit_bounds_both_signs():
+    """A point's maximum bounds the magnitude. The 96 tap response is negative at 9.1 kHz."""
+    taps = design.lowpass(96, design.FS_3, design.F_PASS_3, design.F_STOP_3, 0.02, -85,
+                          [(9100, None, -120)])
+    response = signal.freqz(taps, worN=[9100], fs=design.FS_3)[1][0]
+    assert 20 * np.log10(np.abs(response)) < -119.99
 
 
 @pytest.mark.parametrize("num_phases", [2, 3])

@@ -132,8 +132,9 @@ def lowpass(num_taps, fs, f_pass, f_stop, ripple_db, stop_db, points):
             g.append(basis([freq]))
             h.append([from_db(min_db)])
         if max_db is not None:
-            g.append(-basis([freq]))
-            h.append([-from_db(max_db)])
+            # The response can be negative, so bound both signs
+            g += [-basis([freq]), basis([freq])]
+            h += [[-from_db(max_db)], [-from_db(max_db)]]
     g, h = np.vstack(g), np.concatenate(h)
 
     # Least distance programming with nnls: Lawson and Hanson, Solving Least Squares Problems, ch. 23
