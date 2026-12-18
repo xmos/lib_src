@@ -61,7 +61,7 @@ Filters
 -------
 The OS3 application uses a 3 phases 144 tap polyphase filter (hence each phase is 48 samples).
 
-The OS3 application comes with two filters which can be selected in FIROS3.h using the FIROS3_COEFS_FILE #define:
+The OS3 application comes with two filters which can be selected in FIROS3.h using the FIROS3_COEFFS #define:
 
 - Both filters have an out-of-band attenuation of 130dB and an in-band ripple of 0.015dB.
 - The first filter has a transition band from 6.85kHz to 8.74kHz

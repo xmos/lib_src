@@ -11,46 +11,52 @@
 #include "src.h"
 
 #define NUM_CHANNELS  2
-#define NUM_OUTPUT_SAMPLES  256
 
-#define NUM_IN_SAMPLES 800
-// 0db 1KHz 48KHz sinewave - pure tone test
-int32_t s1k_0db_48[NUM_IN_SAMPLES];
-// -6db 5/6KHz 48KHz sinewaves - intermodulation test
-int32_t im5k6k_m6dB_48[NUM_IN_SAMPLES];
+// Largest number of input samples per channel
+#define MAX_IN_SAMPLES 8000
+int32_t in_data[NUM_CHANNELS][MAX_IN_SAMPLES];
+int32_t out_data[NUM_CHANNELS][MAX_IN_SAMPLES / 3];
 
-void read_dat_file(char *fname, int32_t data[], size_t n)
+// Reads up to n int32 samples and returns the number read
+int read_bin_file(char *fname, int32_t data[], size_t n)
 {
-    FILE * movable InFileDat;
-    if ((InFileDat = fopen((char *)fname, "rt")) == NULL)
+    FILE * movable f;
+    if ((f = fopen((char *)fname, "rb")) == NULL)
     {
         printf("Error while opening input file, %s", fname);
         exit(1);
     }
-    for(int i = 0; i < n; i++)
+    int count = fread(&data[0], sizeof(int32_t), n, f);
+    fclose(move(f));
+    return count;
+}
+
+void write_bin_file(char *fname, int32_t data[], size_t n)
+{
+    FILE * movable f;
+    if ((f = fopen((char *)fname, "wb")) == NULL)
     {
-        if(fscanf(InFileDat, "%i\n", &data[i]) == EOF)
-        {
-            printf("Error while reading input file, %s at line %d", fname, i);
-            exit(1);
-        }
-        // printf("read: %d\n", data[i]);
+        printf("Error while opening output file, %s", fname);
+        exit(1);
     }
-    fclose(move(InFileDat));
+    fwrite(&data[0], sizeof(int32_t), n, f);
+    fclose(move(f));
 }
 
 
 int main(void)
 {
-    read_dat_file("../../../src_input/s1k_0dB_48.dat", s1k_0db_48, NUM_IN_SAMPLES);
-    read_dat_file("../../../src_input/im5k6k_m6dB_48.dat", im5k6k_m6dB_48, NUM_IN_SAMPLES);
+    // Channel n reads in<n>.bin and writes out<n>.bin in the working directory
+    int n0 = read_bin_file("in0.bin", in_data[0], MAX_IN_SAMPLES);
+    int n1 = read_bin_file("in1.bin", in_data[1], MAX_IN_SAMPLES);
+    int num_output_samples = (n0 < n1 ? n0 : n1) / 3;
 
 
     unsafe {
         src_ff3_return_code_t return_code = SRC_FF3_NO_ERROR;
 
         // Input data for both channels
-        const int32_t * unsafe input_data[NUM_CHANNELS] = {s1k_0db_48, im5k6k_m6dB_48};
+        const int32_t * unsafe input_data[NUM_CHANNELS] = {in_data[0], in_data[1]};
 
         // Output samples
         int32_t output_data[NUM_CHANNELS];
@@ -85,7 +91,7 @@ int main(void)
 
         }
 
-        for (int s=0; s<NUM_OUTPUT_SAMPLES; s++) {
+        for (int s=0; s<num_output_samples; s++) {
             for (int i=0; i<NUM_CHANNELS; i++) {
                 // Set input and output data pointers for the DS3
                 src_ds3_ctrl[i].in_data            = (int *)input_data[i];
@@ -96,11 +102,12 @@ int main(void)
                     printf("Error on ds3 process\n");
                     return_code = SRC_FF3_ERROR;
                 }
-                //for(int j=0; j<3; j++) printf("in = %d\n", *(input_data[i] + j));
                 input_data[i] += 3; // Move input pointer on by 3
-                printf("%d\n", output_data[i]);
+                out_data[i][s] = output_data[i];
             }
         }
+        write_bin_file("out0.bin", out_data[0], num_output_samples);
+        write_bin_file("out1.bin", out_data[1], num_output_samples);
         return (int)return_code;
     }
 }

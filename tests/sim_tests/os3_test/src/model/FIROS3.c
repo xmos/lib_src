@@ -28,6 +28,8 @@
 #include "IntArithmetic.h"
 // FIROS3 includes
 #include "FIROS3.h"
+#include "coeffs_src_3_144t.h"
+#include "coeffs_src_3_144t_b.h"
 
 // ===========================================================================
 //
@@ -41,16 +43,6 @@
 
 
 
-
-// ===========================================================================
-//
-// Variables
-//
-// ===========================================================================
-
-int					iFirOS3Coefs[FIROS3_N_COEFS]	 = {
-	#include FIROS3_COEFS_FILE	
-};
 
 // ===========================================================================
 //
@@ -87,7 +79,7 @@ FIROS3ReturnCodes_t				FIROS3_init(FIROS3Ctrl_t* psFIROS3Ctrl)
 	psFIROS3Ctrl->uiDelayO			= (FIROS3_N_COEFS/FIROS3_N_PHASES);
 	psFIROS3Ctrl->uiNLoops			= (FIROS3_N_COEFS/FIROS3_N_PHASES)>>1;						// Due to 2 x 32bits read for coefs per inner loop and x3 over-sampler, so only 1/3rd of coefs length needed
 	psFIROS3Ctrl->uiNCoefs			= FIROS3_N_COEFS;
-	psFIROS3Ctrl->piCoefs			= iFirOS3Coefs;
+	psFIROS3Ctrl->piCoefs			= (const int *)FIROS3_COEFFS;
 
 	// Sync the FIROS3
 	if(FIROS3_sync(psFIROS3Ctrl) != FIROS3_NO_ERROR)
@@ -155,7 +147,7 @@ FIROS3ReturnCodes_t				FIROS3_input(FIROS3Ctrl_t* psFIROS3Ctrl)
 FIROS3ReturnCodes_t				FIROS3_proc(FIROS3Ctrl_t* psFIROS3Ctrl)
 {
 	int*			piData;
-	int*			piCoefs;
+	const int*		piCoefs;
 	int				iData;
 	int				iCoef0, iCoef1;
 	__int64			i64Acc;
@@ -164,7 +156,8 @@ FIROS3ReturnCodes_t				FIROS3_proc(FIROS3Ctrl_t* psFIROS3Ctrl)
 	// Clear accumulator and set data/coefs access pointers
 	piData					= psFIROS3Ctrl->piDelayI;
 	piCoefs					= psFIROS3Ctrl->piCoefs + psFIROS3Ctrl->iPhase;
-	i64Acc					= 0;
+	// Half an output LSB, so the Q30 output rounds to nearest
+	i64Acc					= (__int64)1 << 29;
 	for(ui = 0; ui < psFIROS3Ctrl->uiNLoops; ui++)
 	{
 		// Single data read (as maybe not aligned on even word boundary)
@@ -181,9 +174,9 @@ FIROS3ReturnCodes_t				FIROS3_proc(FIROS3Ctrl_t* psFIROS3Ctrl)
 	}
 	
 	// Saturate MACCs result
-	LSAT30(&i64Acc);
+	LSAT29(&i64Acc);
 	// Extract 32bits result
-	EXT30(&iData, i64Acc);
+	EXT29(&iData, i64Acc);
 
 	// Write output
 	psFIROS3Ctrl->iOut		= iData;	
