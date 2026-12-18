@@ -2,12 +2,11 @@
 # This Software is subject to the terms of the XMOS Public Licence: Version 1.
 """
 Tests of the fixed ratio voice SRCs on xsim, by build config of fixed_ratio_voice_test:
-  3_96t_kaiser        src_ds_3_96t and src_us_3_96t (VPU)
-  3_72t_kaiser        src_ds_3_72t and src_us_3_72t, VPU implementation
-  3_2_96t_kaiser      src_ds_2_3_96t and src_us_3_2_96t (VPU)
-  3_72t_remez_xs2,    src_ds_3_72t and src_us_3_72t, scalar implementation, with the
-  3_72t_remez_xs3     library's 72 tap Remez filter
-  3_72t_remez_vpu     the same filter with the VPU implementation, the XS3 default
+  3_96t               src_ds_3_96t and src_us_3_96t (VPU)
+  3_72t               src_ds_3_72t and src_us_3_72t, VPU implementation
+  3_2_96t             src_ds_2_3_96t and src_us_3_2_96t (VPU)
+  3_72t_scalar_xs2,   src_ds_3_72t and src_us_3_72t, scalar implementation
+  3_72t_scalar_xs3
 
 The app downsamples sig_48k.bin and upsamples to 48 kHz. The upsampler input is the low-rate
 input file when there is one, otherwise the downsampler output. Both outputs must match the
@@ -15,8 +14,8 @@ reference resampler (utils.ref_model).
 
 The limits in the test cases are pairs, for the (low rate, 48 kHz) outputs:
   atol   largest error against the reference, in LSB. The VPU rounds each product to Q31 before
-         summing, so its limits are the errors measured on xsim, rounded up. The scalar unit rounds each
-         output once, to nearest; its margin covers the float64 reference.
+         summing, so its limits are the errors measured on xsim, rounded up. The scalar unit rounds
+         each output once, to nearest; its margin covers the float64 reference.
   thdn   THD+N in dB, ~3 dB above measured. Arithmetic precision limits the low-rate output of
          the factor of 3 SRCs, and image rejection the 48 kHz output.
   noise  power of the error against the reference, in dBFS: measured, rounded up to a whole dB.
@@ -85,31 +84,25 @@ class Voice:
 
 
 TAPS_DS_3_96T, TAPS_US_3_96T = (design.prototype(table, reverse=True).astype(np.int64)
-                                for table in design.tables_3_kaiser(96))
+                                for table in design.tables_3(96))
 TAPS_DS_3_72T, TAPS_US_3_72T = (design.prototype(table, reverse=True).astype(np.int64)
-                                for table in design.tables_3_kaiser(72))
+                                for table in design.tables_3(72))
 TAPS_DS_2_3, TAPS_US_3_2 = (design.prototype(table).astype(np.int64)
-                            for table in design.tables_2_3_kaiser())
-TAPS_DS_3_REMEZ, TAPS_US_3_REMEZ = (design.prototype(table, reverse=True).astype(np.int64)
-                                    for table in design.tables_3_72t_remez())
-REMEZ_TAPS = design.remez_3()
+                            for table in design.tables_2_3())
+VOICE_3_72T = Voice(16000, TAPS_DS_3_72T, TAPS_US_3_72T, level=0.8, gain_taps=design.lowpass_3(72))
 
 # The names are the build configs in fixed_ratio_voice_test/CMakeLists.txt
 VOICES = {
-    "3_96t_kaiser": Voice(16000, TAPS_DS_3_96T, TAPS_US_3_96T, level=0.8),
-    "3_72t_kaiser": Voice(16000, TAPS_DS_3_72T, TAPS_US_3_72T, level=0.8),
-    "3_2_96t_kaiser": Voice(32000, TAPS_DS_2_3, TAPS_US_3_2, level=0.9),
-    "3_72t_remez_xs2": Voice(16000, TAPS_DS_3_REMEZ, TAPS_US_3_REMEZ, level=0.8,
-                             gain_taps=REMEZ_TAPS),
-    "3_72t_remez_xs3": Voice(16000, TAPS_DS_3_REMEZ, TAPS_US_3_REMEZ, level=0.8,
-                             gain_taps=REMEZ_TAPS),
-    "3_72t_remez_vpu": Voice(16000, TAPS_DS_3_REMEZ, TAPS_US_3_REMEZ, level=0.8,
-                             gain_taps=REMEZ_TAPS),
+    "3_96t": Voice(16000, TAPS_DS_3_96T, TAPS_US_3_96T, level=0.8),
+    "3_72t": VOICE_3_72T,
+    "3_2_96t": Voice(32000, TAPS_DS_2_3, TAPS_US_3_2, level=0.9),
+    "3_72t_scalar_xs2": VOICE_3_72T,
+    "3_72t_scalar_xs3": VOICE_3_72T,
 }
 
 
 def case(*args):
-    """A test case whose ID leaves out the limits, for example ``3_2_96t_kaiser-13997``."""
+    """A test case whose ID leaves out the limits, for example ``3_2_96t-13997``."""
     return pytest.param(*args, id="-".join(str(arg) for arg in args if not isinstance(arg, tuple)))
 
 
@@ -147,19 +140,17 @@ def assert_gain(out, fs, sig48k, expected_db, msg):
 
 
 @pytest.mark.parametrize("name, freq, atol, thdn, noise", [
-    case("3_96t_kaiser", 997, (11.9, 7.4), (-160, -79), (-174, -179)),
-    case("3_96t_kaiser", 6997, (11.5, 7.0), (-160, -66), (-174, -179)),
-    case("3_72t_kaiser", 997, (9.6, 5.5), (-160, -61), (-175, -180)),
-    case("3_72t_kaiser", 6997, (10.9, 5.5), (-160, -43), (-175, -180)),
-    case("3_2_96t_kaiser", 997, (8.2, 6.3), (-131, -112), (-177, -179)),
-    case("3_2_96t_kaiser", 6997, (7.1, 6.4), (-141, -91), (-177, -179)),
-    case("3_2_96t_kaiser", 13997, (7.8, 6.7), (-125, -60), (-177, -179)),
-    case("3_72t_remez_xs2", 997, (0.501, 0.501), (-175, -59), (-194, -194)),
-    case("3_72t_remez_xs2", 6997, (0.501, 0.501), (-175, -61), (-194, -194)),
-    case("3_72t_remez_xs3", 997, (0.501, 0.501), (-175, -59), (-194, -194)),
-    case("3_72t_remez_xs3", 6997, (0.501, 0.501), (-175, -61), (-194, -194)),
-    case("3_72t_remez_vpu", 997, (10.5, 6.2), (-171, -59), (-175, -180)),
-    case("3_72t_remez_vpu", 6997, (9.0, 6.2), (-173, -61), (-175, -180)),
+    case("3_96t", 997, (11.9, 6.6), (-160, -93), (-174, -179)),
+    case("3_96t", 6997, (10.2, 6.3), (-160, -85), (-174, -179)),
+    case("3_72t", 997, (11.4, 5.6), (-160, -80), (-175, -180)),
+    case("3_72t", 6997, (10.5, 5.6), (-160, -68), (-175, -180)),
+    case("3_2_96t", 997, (7.9, 6.4), (-120, -93), (-177, -179)),
+    case("3_2_96t", 6997, (8.5, 6.8), (-104, -106), (-177, -179)),
+    case("3_2_96t", 13997, (7.7, 6.9), (-97, -83), (-177, -179)),
+    case("3_72t_scalar_xs2", 997, (0.501, 0.501), (-175, -80), (-194, -194)),
+    case("3_72t_scalar_xs2", 6997, (0.501, 0.501), (-175, -68), (-194, -194)),
+    case("3_72t_scalar_xs3", 997, (0.501, 0.501), (-175, -80), (-194, -194)),
+    case("3_72t_scalar_xs3", 6997, (0.501, 0.501), (-175, -68), (-194, -194)),
 ])
 def test_voice_sine(name, freq, atol, thdn, noise, tmp_path):
     """A sine down to the low rate and back to 48 kHz meets the THD+N, noise and gain limits."""
@@ -181,12 +172,11 @@ def test_voice_sine(name, freq, atol, thdn, noise, tmp_path):
 
 
 @pytest.mark.parametrize("name, atol", [
-    case("3_96t_kaiser", (1.2, 1.2)),
-    case("3_72t_kaiser", (1.2, 1.2)),
-    case("3_2_96t_kaiser", (1.5, 1.2)),
-    case("3_72t_remez_xs2", (0.501, 0.501)),
-    case("3_72t_remez_xs3", (0.501, 0.501)),
-    case("3_72t_remez_vpu", (1.2, 1.2)),
+    case("3_96t", (1.2, 1.2)),
+    case("3_72t", (1.2, 1.2)),
+    case("3_2_96t", (1.5, 1.2)),
+    case("3_72t_scalar_xs2", (0.501, 0.501)),
+    case("3_72t_scalar_xs3", (0.501, 0.501)),
 ])
 def test_voice_spec_stimuli(name, atol, tmp_path):
     """fs/4, idle, DC and adversarial inputs match the reference, with ds and us each fed their own.
@@ -209,12 +199,11 @@ def test_voice_spec_stimuli(name, atol, tmp_path):
 
 
 @pytest.mark.parametrize("name, atol", [
-    case("3_96t_kaiser", (5.2, 3.8)),
-    case("3_72t_kaiser", (3.6, 3.0)),
-    case("3_2_96t_kaiser", (3.8, 6.0)),
-    case("3_72t_remez_xs2", (0.501, 0.501)),
-    case("3_72t_remez_xs3", (0.501, 0.501)),
-    case("3_72t_remez_vpu", (5.7, 3.3)),
+    case("3_96t", (6.4, 2.1)),
+    case("3_72t", (4.3, 3.7)),
+    case("3_2_96t", (5.0, 2.9)),
+    case("3_72t_scalar_xs2", (0.501, 0.501)),
+    case("3_72t_scalar_xs3", (0.501, 0.501)),
 ])
 def test_voice_recovery(name, atol, tmp_path):
     """Once an adversarial burst has left the delay lines, the ds and us outputs on target equal

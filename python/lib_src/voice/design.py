@@ -8,22 +8,27 @@ has unity DC gain. The polyphase layouts returned here match the order in which
 the C implementations index their coefficient arrays.
 """
 import numpy as np
-from scipy import signal
+from scipy import optimize, signal
 
 from .. import headroom
 
 # Factor of 3, 48 <-> 16 kHz
 FS_3 = 48000
 FACTOR_3 = 3
-NUM_TAPS_3_KAISER = 96
-NUM_TAPS_3_REMEZ = 72
+# The stopband starts at the image of the passband edge, so that aliases only land above 7 kHz
+F_PASS_3 = 7000
+F_STOP_3 = 9000
 
 # Rational factor 2/3 and 3/2, 48 <-> 32 kHz, designed at 96 kHz
 FS_2_3 = 96000
-NUM_TAPS_2_3_KAISER = 96
+F_PASS_2_3 = 14000
+F_STOP_2_3 = 18000
 
 # The XS3 VPU kernels accumulate tap t of a branch in lane t % VPU_LANES
 VPU_LANES = 8
+
+# Designs aim this far inside their limits, to stay within them after quantisation
+DESIGN_MARGIN = 0.995
 
 # (frequency Hz, min dB or None, max dB) points the designed responses must meet
 RESPONSE_BOUNDS_3 = [
@@ -81,49 +86,103 @@ def check_response(taps, fs, bounds):
                 f"{mag_db[idx]:.3f} dB at {freqs[idx]:.0f} Hz is below {min_db} dB"
 
 
-# firwin2 Kaiser parameters (transition start Hz, transition end Hz, beta) per
-# number of taps. The 72 tap design starts its transition earlier and uses a low
-# beta to reach -10 dB at 8 kHz, keeping ~-45 dB from 9 kHz (where the aliases
-# and images that land inside the 0-7 kHz voice band start) and ~-62 dB from
-# 12 kHz.
-KAISER_PARAMS_3 = {
-    96: (7600, 8400, 4.0),
-    72: (7150, 8400, 1.2),
-}
+def band_limits(taps, fs, f_pass, f_stop):
+    """Largest passband error and stopband level of ``taps`` in dB, as a (ripple, stop) pair."""
+    passband = signal.freqz(taps, worN=np.linspace(0, f_pass, 8192), fs=fs)[1]
+    stopband = signal.freqz(taps, worN=np.linspace(f_stop, fs / 2, 8192), fs=fs)[1]
+    ripple_db = np.abs(20 * np.log10(np.abs(passband))).max()
+    return ripple_db, 20 * np.log10(np.abs(stopband).max())
 
 
-def response_bounds_3(num_taps):
-    """Response bounds the ``num_taps`` long factor of 3 Kaiser design must meet."""
-    return RESPONSE_BOUNDS_3_72T if num_taps == 72 else RESPONSE_BOUNDS_3
-
-
-def kaiser_3(num_taps=NUM_TAPS_3_KAISER, check=True):
+def lowpass(num_taps, fs, f_pass, f_stop, ripple_db, stop_db, points):
     """
-    8 kHz low-pass prototype for the 48 <-> 16 kHz SRC (Kaiser window).
+    Linear phase low-pass with a weighted least squares response within peak limits.
 
-    Lengths without an entry in ``KAISER_PARAMS_3`` use the 96 tap parameters.
+    It minimises the stopband energy plus 1e-3 times the mean square passband error.
+    ``num_taps`` is even. The passband stays within +-``ripple_db``, which is a number or a
+    function of frequency, and the stopband below ``stop_db``. ``points`` is a list of
+    (frequency Hz, min dB or None, max dB or None).
     """
-    f_lo, f_hi, beta = KAISER_PARAMS_3.get(num_taps, KAISER_PARAMS_3[96])
-    taps = signal.firwin2(num_taps, [0, f_lo, f_hi, 0.5 * FS_3], [1, 1, 0, 0],
-                          window=("kaiser", beta), fs=FS_3)
-    if check:
-        check_response(taps, FS_3, response_bounds_3(num_taps))
+    def basis(freqs):
+        # Maps the second half of the taps to the zero phase response
+        delays = np.arange(num_taps // 2) + 0.5
+        return 2 * np.cos(2 * np.pi * np.outer(freqs, delays) / fs)
+
+    def from_db(x):
+        return 10 ** (np.asarray(x) / 20)
+
+    pass_freqs = np.linspace(0, f_pass, 6 * num_taps)
+    stop_freqs = np.linspace(f_stop, fs / 2, 10 * num_taps)
+    passband, stopband = basis(pass_freqs), basis(stop_freqs)
+    ripple = ripple_db(pass_freqs) if callable(ripple_db) else np.full(len(pass_freqs), ripple_db)
+    min_gain, max_gain = from_db(-ripple * DESIGN_MARGIN), from_db(ripple * DESIGN_MARGIN)
+    max_stop = np.full(len(stop_freqs), from_db(stop_db) * DESIGN_MARGIN)
+
+    # Minimise |a @ x - b|. The passband weight conditions the problem and lowers the average
+    # ripple, for about 1 dB more stopband energy.
+    weight = np.sqrt(1e-3 / len(pass_freqs))
+    a = np.vstack([weight * passband, stopband / np.sqrt(len(stop_freqs))])
+    b = np.concatenate([np.full(len(pass_freqs), weight), np.zeros(len(stop_freqs))])
+
+    # Subject to g @ x >= h
+    g = [passband, -passband, stopband, -stopband]
+    h = [min_gain, -max_gain, -max_stop, -max_stop]
+    for freq, min_db, max_db in points:
+        if min_db is not None:
+            g.append(basis([freq]))
+            h.append([from_db(min_db)])
+        if max_db is not None:
+            # The response can be negative, so bound both signs
+            g += [-basis([freq]), basis([freq])]
+            h += [[-from_db(max_db)], [-from_db(max_db)]]
+    g, h = np.vstack(g), np.concatenate(h)
+
+    # Least distance programming with nnls: Lawson and Hanson, Solving Least Squares Problems, ch. 23
+    q, r = np.linalg.qr(a)
+    centre = q.T @ b
+    g = np.linalg.solve(r.T, g.T).T
+    h = h - g @ centre
+    scale = np.linalg.norm(np.column_stack([g, h]), axis=1)
+    lhs = np.vstack([g.T, h]) / scale
+    rhs = np.zeros(len(lhs))
+    rhs[-1] = 1
+    u, _ = optimize.nnls(lhs, rhs, maxiter=50 * len(h))
+    residual = lhs @ u - rhs
+    half = np.linalg.solve(r, centre - residual[:-1] / residual[-1])
+    taps = np.concatenate([half[::-1], half])
+
+    # nnls gives no useful solution when the limits cannot all be met
+    gain = passband @ half
+    assert np.all((gain >= from_db(-ripple)) & (gain <= from_db(ripple))), "ripple limit not met"
+    assert np.all(np.abs(stopband @ half) <= max_stop / DESIGN_MARGIN), "stopband limit not met"
     return taps
 
 
-def remez_3(num_taps=NUM_TAPS_3_REMEZ):
-    """8 kHz low-pass prototype for the 48 <-> 16 kHz src_ds_3_72t/src_us_3_72t SRC (Remez)."""
-    return signal.remez(num_taps, [0, 7300, 8700, 0.5 * FS_3], [1, 0], weight=[.008, 1],
-                        fs=FS_3)
+def ripple_3_72t(freqs):
+    """Passband limit in dB of the 72 tap design, which relaxes above 6.3 kHz."""
+    return np.interp(freqs, [6330, F_PASS_3], [0.048, 0.19])
 
 
-def kaiser_2_3(num_taps=NUM_TAPS_2_3_KAISER, check=True):
-    """16 kHz low-pass prototype for the 48 <-> 32 kHz SRC (Kaiser, beta 3.2)."""
-    taps = signal.firwin2(num_taps, [0, 15000, 17000, 0.5 * FS_2_3], [1, 1, 0, 0],
-                          window=("kaiser", 3.2), fs=FS_2_3)
-    if check:
-        check_response(taps, FS_2_3, RESPONSE_BOUNDS_2_3)
-    return taps
+def lowpass_3(num_taps):
+    """8 kHz low-pass prototype for the 48 <-> 16 kHz SRCs, with 72 or 96 taps."""
+    if num_taps == 96:
+        return lowpass(96, FS_3, F_PASS_3, F_STOP_3, ripple_db=0.02, stop_db=-85,
+                       points=[(7500, -1.95, None)])
+    if num_taps == 72:
+        # check_response checks the 8 kHz bound at 8016 Hz
+        return lowpass(72, FS_3, F_PASS_3, F_STOP_3, ripple_db=ripple_3_72t, stop_db=-69,
+                       points=[(7500, -2.95, None), (8016, None, -10.05)])
+    raise ValueError(f"no factor of 3 design with {num_taps} taps")
+
+
+def lowpass_2_3():
+    """
+    16 kHz low-pass prototype for the 48 <-> 32 kHz SRCs, with 96 taps.
+
+    Its band edges are the same fractions of its sample rate as those of the 96 tap factor of 3
+    design, so the taps are the same.
+    """
+    return lowpass_3(96)
 
 
 def polyphase(taps, num_phases, reverse=False):
@@ -194,29 +253,23 @@ def check_vpu_table(table):
     return lane_l1
 
 
-def tables_3_kaiser(num_taps=NUM_TAPS_3_KAISER):
-    """Q30 ds and us tables of the factor of 3 Kaiser design."""
-    taps = kaiser_3(num_taps)
-    return coeffs_ds_3_q30(taps), coeffs_us_3_q30(taps)
-
-
-def tables_2_3_kaiser():
-    """Q30 ds and us tables of the library rational factor design."""
-    taps = kaiser_2_3()
-    return coeffs_2_3_q30(taps), coeffs_3_2_q30(taps)
-
-
-def tables_3_72t_remez():
+def tables_3(num_taps):
     """
-    Q30 ds and us tables of the factor of 3 Remez design.
+    Q30 ds and us tables of the factor of 3 design with 72 or 96 taps.
 
     The scalar src_ds_3_72t and src_us_3_72t output (sum + 2^29) >> 30, saturated, where sum
     is the 64-bit accumulator of Q30 products. Asserts that it cannot wrap.
     """
-    taps = remez_3()
+    taps = lowpass_3(num_taps)
     ds, us = coeffs_ds_3_q30(taps), coeffs_us_3_q30(taps)
     # The downsampler sums every tap into one output, the upsampler one phase
     for name, branches in (("ds", ds.reshape(1, -1)), ("us", us)):
         l1 = int(np.abs(branches.astype(np.int64)).sum(axis=1).max())
         assert headroom.scalar_wrap_free(l1, 30), f"the 64-bit {name} accumulator could wrap"
     return ds, us
+
+
+def tables_2_3():
+    """Q30 ds and us tables of the rational factor design."""
+    taps = lowpass_2_3()
+    return coeffs_2_3_q30(taps), coeffs_3_2_q30(taps)

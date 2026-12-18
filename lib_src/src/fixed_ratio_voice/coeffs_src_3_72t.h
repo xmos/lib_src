@@ -6,7 +6,7 @@
 /*********************************/
 
 // Use python -m lib_src.coefs to regenerate this file
-// python -m lib_src.voice.generate 3_72t_remez -o <output_dir>
+// python -m lib_src.voice.generate 3_72t -o <output_dir>
 
 #pragma once
 
@@ -20,15 +20,15 @@
 #  endif
 #endif
 
-#define COEFFS_SRC_DS_3_72T_REMEZ_NUM_PHASES (3)
-#define COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE (24)
+#define COEFFS_SRC_DS_3_72T_NUM_PHASES (3)
+#define COEFFS_SRC_DS_3_72T_TAPS_PER_PHASE (24)
 
 /** q30 coefficients for the 48 -> 16 kHz src_ds_3_72t */
-extern const int32_t coeffs_src_ds_3_72t_remez[COEFFS_SRC_DS_3_72T_REMEZ_NUM_PHASES][COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE];
+extern const int32_t coeffs_src_ds_3_72t[COEFFS_SRC_DS_3_72T_NUM_PHASES][COEFFS_SRC_DS_3_72T_TAPS_PER_PHASE];
 
-#define COEFFS_SRC_US_3_72T_REMEZ_NUM_PHASES (3)
-#define COEFFS_SRC_US_3_72T_REMEZ_TAPS_PER_PHASE (24)
+#define COEFFS_SRC_US_3_72T_NUM_PHASES (3)
+#define COEFFS_SRC_US_3_72T_TAPS_PER_PHASE (24)
 
 /** q30 coefficients for the 16 -> 48 kHz src_us_3_72t, including the x3 upsampling gain */
-extern const int32_t coeffs_src_us_3_72t_remez[COEFFS_SRC_US_3_72T_REMEZ_NUM_PHASES][COEFFS_SRC_US_3_72T_REMEZ_TAPS_PER_PHASE];
+extern const int32_t coeffs_src_us_3_72t[COEFFS_SRC_US_3_72T_NUM_PHASES][COEFFS_SRC_US_3_72T_TAPS_PER_PHASE];
 

@@ -62,7 +62,7 @@ static struct {
 } app;
 #elif MEMORY_USAGE_API == 5
 static struct {
-    int32_t voice[COEFFS_SRC_DS_3_72T_REMEZ_NUM_PHASES][COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE];
+    int32_t voice[COEFFS_SRC_DS_3_72T_NUM_PHASES][COEFFS_SRC_DS_3_72T_TAPS_PER_PHASE];
 } app;
 #elif MEMORY_USAGE_API == 6
 static struct {
@@ -141,10 +141,10 @@ int main(void)
     src_os3_input(ctrl);
     return (int)src_os3_proc(ctrl);
 #elif MEMORY_USAGE_API == 5
-    int32_t (*data)[COEFFS_SRC_DS_3_72T_REMEZ_TAPS_PER_PHASE] = app.voice;
+    int32_t (*data)[COEFFS_SRC_DS_3_72T_TAPS_PER_PHASE] = app.voice;
     int32_t in3[3] = {0}, out3[3];
-    src_ds_3_72t(in3, out3, coeffs_src_ds_3_72t_remez, data);
-    src_us_3_72t(out3, in3, coeffs_src_us_3_72t_remez, data[0]);
+    src_ds_3_72t(in3, out3, coeffs_src_ds_3_72t, data);
+    src_us_3_72t(out3, in3, coeffs_src_us_3_72t, data[0]);
     return in3[0] + in3[1] + in3[2];
 #elif MEMORY_USAGE_API == 6
     int32_t *in3 = app.in3, *out3 = app.out3;
@@ -153,15 +153,15 @@ int main(void)
     push_s32_48t(state48, in3[0]);
     src_ds_3_72t(in3, out3, coefs24, state24);
     src_us_3_72t(in3, out3, coefs24, state24[0]);
-    src_ds_3_96t(in3, out3, coeffs_src_ds_3_96t_kaiser, state32);
-    src_us_3_96t(in3, out3, coeffs_src_us_3_96t_kaiser, state32[0]);
-    src_ds_2_3_96t(in3, out3, coeffs_src_ds_2_3_96t_kaiser, state48);
-    src_us_3_2_96t(in3, out3, coeffs_src_us_3_2_96t_kaiser, state32[0]);
+    src_ds_3_96t(in3, out3, coeffs_src_ds_3_96t, state32);
+    src_us_3_96t(in3, out3, coeffs_src_us_3_96t, state32[0]);
+    src_ds_2_3_96t(in3, out3, coeffs_src_ds_2_3_96t, state48);
+    src_us_3_2_96t(in3, out3, coeffs_src_us_3_2_96t, state32[0]);
     int64_t acc = conv_s32_24t(0, state24[0], coefs24[0]);
     acc = fir_s32_24t(acc, state24[0], coefs24[0], in3[0]);
-    acc = conv_s32_32t(acc, state32[0], coeffs_src_ds_3_96t_kaiser[0]);
-    acc = fir_s32_32t(acc, state32[0], coeffs_src_ds_3_96t_kaiser[0], in3[0]);
-    acc = fir_s32_48t(acc, state48, coeffs_src_ds_2_3_96t_kaiser[0], in3[0]);
+    acc = conv_s32_32t(acc, state32[0], coeffs_src_ds_3_96t[0]);
+    acc = fir_s32_32t(acc, state32[0], coeffs_src_ds_3_96t[0], in3[0]);
+    acc = fir_s32_48t(acc, state48, coeffs_src_ds_2_3_96t[0], in3[0]);
     return (int)acc;
 #elif MEMORY_USAGE_API == 7
     int32_t *samples = app.samples;
