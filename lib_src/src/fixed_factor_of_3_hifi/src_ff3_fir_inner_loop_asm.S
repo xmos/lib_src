@@ -42,8 +42,9 @@ src_ff3_fir_inner_loop_asm:
 	//Constant for adding onto stuff. Gets updated later
 	ldc step, 0x60
 
-	//Initilise MACC regsiters to zero
-	{ldc Acc0_h, 0; ldc Acc0_l, 0}
+	//Accumulator starts at 2^29, half an output LSB, so the output rounds to nearest
+	{ldc Acc0_h, 0; ldc Acc0_l, 32}
+	shl Acc0_l, Acc0_l, 24
 
 
 	bf counter, done
@@ -117,8 +118,8 @@ main_loop:
 
 done:
 	//pop return value pointer from stack so we can use it to write back
-	//Write back the two return values
-	{ldw iDataRet_p, sp[6]; 	ldc counter, 31}						//Reuse counter (r3)
+	//Write back the two return values. Q30 coefficients: saturate and extract bits [61:30]
+	{ldw iDataRet_p, sp[6]; 	ldc counter, 30}						//Reuse counter (r3)
 
 	lsats Acc0_h, Acc0_l, r3			//Saturate first
 	lextract iData0, Acc0_h, Acc0_l, counter, 32	//Extract
@@ -182,8 +183,9 @@ src_ff3_fir_inner_loop_asm_odd:
 	//push return value pointers onto stack. Frees up r2
 	stw iDataRet_p, sp[6]
 
-	//Initilise MACC regsiters to zero
-	{ldc Acc0_h, 0; ldc Acc0_l, 0}
+	//Accumulator starts at 2^29, half an output LSB, so the output rounds to nearest
+	{ldc Acc0_h, 0; ldc Acc0_l, 32}
+	shl Acc0_l, Acc0_l, 24
 
 	ldc step, 0x60
 	bf counter, done
@@ -265,9 +267,9 @@ main_loop_odd:
 
 done_odd:
 	//pop return value pointer from stack so we can use it to write back
-	{ldw iDataRet_p, sp[6]; ldc counter, 31}						//Reuse counter (r3)
+	{ldw iDataRet_p, sp[6]; ldc counter, 30}						//Reuse counter (r3)
 
-	//Write back the return value
+	//Write back the return value. Q30 coefficients: saturate and extract bits [61:30]
 	lsats Acc0_h, Acc0_l, r3			//Saturate first
 	lextract iData0, Acc0_h, Acc0_l, counter, 32	//Extract
 	stw iData0, iDataRet_p[0]

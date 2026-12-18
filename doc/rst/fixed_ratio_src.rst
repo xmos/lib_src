@@ -13,18 +13,21 @@ In each case, the processing is carried out each time a single output sample is 
 
 Both sample rate converters are based on a 144 tap FIR filter with two sets of coefficients available, depending on application requirements:
 
- * ``firos3_b_144.dat`` / ``firds3_b_144.dat`` - These filters have 20 dB of attenuation at the Nyquist frequency and a higher cutoff frequency
- * ``firos3_144.dat`` / ``firds3_144.dat`` - These filters have 60 dB of attenuation at the Nyquist frequency but trade this off with a lower cutoff frequency
+ * ``coeffs_src_us_3_144t_b`` / ``coeffs_src_ds_3_144t_b`` - These filters have more than 60 dB of attenuation at the Nyquist frequency of the lower sample rate but trade this off with a lower cutoff frequency
+ * ``coeffs_src_us_3_144t`` / ``coeffs_src_ds_3_144t`` - These filters have about 20 dB of attenuation at the Nyquist frequency of the lower sample rate and a higher cutoff frequency
 
-The default setting is to use the coefficients that provide 60 dB of attenuation at the Nyquist frequency.
+By default the downsampler uses ``coeffs_src_ds_3_144t_b`` and the upsampler uses ``coeffs_src_us_3_144t``.
+
+The tables are Q30 (Q2.30). ``python -m lib_src.coefs`` generates them, with the filter specs of the
+ScopeFIR ``.sfp`` files. Outputs are rounded to nearest and saturated.
 
 The filter coefficients may be selected by adjusting the line::
 
-  #define   FIROS3_COEFS_FILE
+  #define SRC_FF3_OS3_COEFFS
 
 and::
 
-  #define   FIRDS3_COEFS_FILE
+  #define SRC_FF3_DS3_COEFFS
 
 in the files ``src_ff3_os3.h`` (API for oversampling) and ``src_ff3_ds3.h`` (API for downsampling) respectively.
 
@@ -181,8 +184,17 @@ on. The absolute values of the coefficients in each lane must sum to less than 1
 Q30), with the gain of the table included. Otherwise a lane can overflow before the output is
 saturated, and the output wraps.
 
-``python -m lib_src.voice.generate`` checks this limit for the tables it generates. For other
-tables, call ``lib_src.voice.design.check_vpu_table`` with the Q30 table, one row per phase.
+Make custom tables with ``tables_3`` or ``tables_2_3`` of the ``lib_src.design`` Python module. They
+take the taps of a prototype filter with unity DC gain, add the gain, and raise an error if a table is
+over this limit::
+
+  from lib_src import design
+
+  coeffs_ds, coeffs_us = design.tables_3(taps)
+
+``tables_3_hifi`` does the same for ``src_ds3`` and ``src_os3``, with the limit of their 64-bit
+accumulator. For tables made in another way, call ``check_vpu_table`` with the Q30 table, one row per
+phase.
 
 VPU resource utilisation
 ========================

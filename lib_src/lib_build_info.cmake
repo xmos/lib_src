@@ -29,9 +29,8 @@ if(DEFINED APP_HW_TARGET_VX OR APP_HW_TARGET STREQUAL "XK-EVK-XU416")
     file(GLOB_RECURSE LIB_C_SRCS CONFIGURE_DEPENDS
          RELATIVE "${CMAKE_CURRENT_LIST_DIR}"
          "${CMAKE_CURRENT_LIST_DIR}/src/*.c")
+    list(FILTER LIB_C_SRCS EXCLUDE REGEX "^src/fixed_factor_of_3_hifi/")
     list(REMOVE_ITEM LIB_C_SRCS
-         "src/fixed_factor_of_3_hifi/ds3/src_ff3_ds3.c"
-         "src/fixed_factor_of_3_hifi/os3/src_ff3_os3.c"
          "src/fixed_ratio_voice/coeffs_src_3_72t.c")
 endif()
 

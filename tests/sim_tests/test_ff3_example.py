@@ -8,6 +8,9 @@ import wave
 
 import numpy as np
 import pytest
+from scipy import signal
+
+from lib_src import design
 
 
 SAMPLE_RATE = 16000
@@ -21,10 +24,18 @@ FULL_SCALE = (1 << 31) - 1
 OUTPUT_SETTLED_FRAME = 96
 OUTPUT_PHASE_OFFSET = 1  # Samples at SAMPLE_RATE (62.5 us each); tone phase only, as a 16-sample period hides the real delay of 47 samples (47 mod 16 = 15, i.e. -1)
 INPUT_TOLERANCE = 1 # One bit due to float vs int32_t
-OUTPUT_TOLERANCE = 8  # Observed max error is 7.2 LSB for the 1Q31 value after gain compensation after passing through up and down sampling filters.
-GAIN_COMPENSATION_PER_CHANNEL = [0.99870157, 1.00046819, 1.00049196, 0.99882861]  # To account for frequency response curve of filter.
+OUTPUT_TOLERANCE = 1  # Max error 0.67 LSB measured: the rounding of the input and of each SRC's output
 APP_DIR = Path(__file__).resolve().parents[2] / "examples" / "app_ff3"
 EXAMPLE_EXECUTABLE = APP_DIR / "bin" / "app_ff3.xe"
+
+
+def round_trip_gain(freq):
+    """Gain at ``freq`` of src_os3 then src_ds3, from the default tables the library uses."""
+    ds = design.prototype(design.tables_3_hifi(design.lowpass_3_hifi("3_144t_b"))[0], reverse=True)
+    us = design.prototype(design.tables_3_hifi(design.lowpass_3_hifi("3_144t"))[1], reverse=True)
+    response = (signal.freqz(us / 2**30 / 3, worN=[freq], fs=3 * SAMPLE_RATE)[1]
+                * signal.freqz(ds / 2**30, worN=[freq], fs=3 * SAMPLE_RATE)[1])
+    return np.abs(response[0])
 
 
 @pytest.mark.main
@@ -51,11 +62,11 @@ def test_ff3_example(tmp_path):
             # The settled round trip shifts the 16-sample base period by one.
             phase_offset = 0 if name == "input" else OUTPUT_PHASE_OFFSET
             tolerance = INPUT_TOLERANCE if name == "input" else OUTPUT_TOLERANCE
-            gain = 1.0 if name == "input" else GAIN_COMPENSATION_PER_CHANNEL[channel]
+            freq = TONE_SPACING_HZ * (channel + 1)
+            gain = 1.0 if name == "input" else round_trip_gain(freq)
             frames = np.arange(start, FRAMES)
             expected = gain * AMPLITUDE * FULL_SCALE * np.sin(
-                2 * np.pi * TONE_SPACING_HZ * (channel + 1)
-                * (frames + phase_offset) / SAMPLE_RATE
+                2 * np.pi * freq * (frames + phase_offset) / SAMPLE_RATE
             )
             actual = data[start:, channel]
             assert np.isclose(actual, expected, rtol=0, atol=tolerance).all(), (

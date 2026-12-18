@@ -28,6 +28,8 @@
 #include "IntArithmetic.h"
 // FIRDS3 includes
 #include "FIRDS3.h"
+#include "coeffs_src_3_144t.h"
+#include "coeffs_src_3_144t_b.h"
 
 // ===========================================================================
 //
@@ -41,16 +43,6 @@
 
 
 
-
-// ===========================================================================
-//
-// Variables
-//
-// ===========================================================================
-
-int					iFirDS3Coefs[FIRDS3_N_COEFS]	 = {
-	#include FIRDS3_COEFS_FILE	
-};
 
 // ===========================================================================
 //
@@ -86,7 +78,7 @@ FIRDS3ReturnCodes_t				FIRDS3_init(FIRDS3Ctrl_t* psFIRDS3Ctrl)
 	psFIRDS3Ctrl->uiDelayO			= FIRDS3_N_COEFS;
 	psFIRDS3Ctrl->uiNLoops			= FIRDS3_N_COEFS>>1;									// Due to 2 x 32bits read for coefs per inner loop
 	psFIRDS3Ctrl->uiNCoefs			= FIRDS3_N_COEFS;
-	psFIRDS3Ctrl->piCoefs			= iFirDS3Coefs;
+	psFIRDS3Ctrl->piCoefs			= (const int *)FIRDS3_COEFFS;
 
 	// Sync the FIRDS3
 	if(FIRDS3_sync(psFIRDS3Ctrl) != FIRDS3_NO_ERROR)
@@ -128,7 +120,7 @@ FIRDS3ReturnCodes_t				FIRDS3_sync(FIRDS3Ctrl_t* psFIRDS3Ctrl)
 FIRDS3ReturnCodes_t				FIRDS3_proc(FIRDS3Ctrl_t* psFIRDS3Ctrl)
 {
 	int*			piData;
-	int*			piCoefs;
+	const int*		piCoefs;
 	int				iData0, iData1;
 	int				iCoef0, iCoef1;
 	__int64			i64Acc;
@@ -157,7 +149,8 @@ FIRDS3ReturnCodes_t				FIRDS3_proc(FIRDS3Ctrl_t* psFIRDS3Ctrl)
 	// Clear accumulator and set access pointers
 	piData					= psFIRDS3Ctrl->piDelayI;
 	piCoefs					= psFIRDS3Ctrl->piCoefs;
-	i64Acc					= 0;
+	// Half an output LSB, so the Q30 output rounds to nearest
+	i64Acc					= (__int64)1 << 29;
 	for(ui = 0; ui < psFIRDS3Ctrl->uiNLoops; ui++)
 	{
 		// Single data read (as maybe not aligned on even word boundary)
@@ -174,9 +167,9 @@ FIRDS3ReturnCodes_t				FIRDS3_proc(FIRDS3Ctrl_t* psFIRDS3Ctrl)
 	}
 	
 	// Saturate MACCs result
-	LSAT30(&i64Acc);
+	LSAT29(&i64Acc);
 	// Extract 32bits result
-	EXT30(&iData0, i64Acc);
+	EXT29(&iData0, i64Acc);
 
 	// Write output
 	*psFIRDS3Ctrl->piOut		= iData0;	

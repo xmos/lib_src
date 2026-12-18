@@ -91,6 +91,23 @@ void	EXT30(int *pr, __int64 lx)
 }
 
 // ==================================================================== //
+// Function:		LSAT29 / EXT29										//
+// Description:		Saturate 64i to 2^61-1, -2^61, extract [61-30]		//
+// ==================================================================== //
+void	LSAT29(__int64 *plx)
+{
+	if(*plx > MAX_VAL64_29)
+		*plx = MAX_VAL64_29;
+	if(*plx < MIN_VAL64_29)
+		*plx = MIN_VAL64_29;
+}
+
+void	EXT29(int *pr, __int64 lx)
+{
+	*pr		= (int)(lx>>30);
+}
+
+// ==================================================================== //
 // Function:		LATS27												//
 // Description:		Saturate 64i to 2^60-1, -2^60						//
 // (Result from 4.28 x 1.31 multiplication								//
