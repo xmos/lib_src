@@ -29,11 +29,7 @@ UNRELEASED
     ``python -m lib_src.coefs`` (``python -m lib_src.voice.generate`` for one
     filter). This replaces src_ff3_fir_gen.py, src_rat_fir_gen.py and
     src_ff3v_fir_generator.py
-  * CHANGED: The voice SRCs have new filters with the same number of taps. The
-    attenuation, from 9 kHz for the factor of 3 and 18 kHz for the factor of 3/2,
-    goes from 67 dB (3, 96 taps), 59 dB (3/2) and 64 dB (3, 72 taps) to 85 dB,
-    85 dB and 69 dB. The passband ripple of the 72 tap filter goes from 0.7 dB
-    to 0.19 dB. The outputs are not bit-exact with earlier versions
+  * CHANGED: Updated voice SRC filters with new coefficients.
   * REMOVED: Unused src_ff3_fir_coefs_debug and src_ff3v_fir_coefs_debug
     coefficient arrays
   * CHANGED: The 72 tap voice coefficients are Q30, with no output compensation

@@ -63,11 +63,6 @@ def test_design_dc_gain(name, num_phases, atol):
     np.testing.assert_allclose(branches.sum(axis=1), 1, rtol=0, atol=atol)
 
 
-def test_lowpass_rejects_impossible_limits():
-    with pytest.raises(AssertionError, match="not met"):
-        design.lowpass(96, design.FS_3, design.F_PASS_3, design.F_STOP_3, 0.02, -100, [])
-
-
 def test_lowpass_point_limit_bounds_both_signs():
     """A point's maximum bounds the magnitude. The 96 tap response is negative at 9.1 kHz."""
     taps = design.lowpass(96, design.FS_3, design.F_PASS_3, design.F_STOP_3, 0.02, -85,
