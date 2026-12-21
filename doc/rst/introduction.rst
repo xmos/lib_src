@@ -142,3 +142,30 @@ Applications should then include the ``src.h`` header file.
     Inputting non-sinusoidal 0 dB FS signals into filters with saturation support (including ASRC and SSRC)
     can potentially cause clipping in the filter banks due to the `Gibbs phenomenon <https://en.wikipedia.org/wiki/Gibbs_phenomenon>`_.
     It is recommended to keep the input signal below -1 dB FS (about 10% headroom) to avoid potential clipping.
+
+.. _src_configuration:
+
+Library configuration
+=====================
+
+``lib_src`` build-time settings have defaults in ``src_conf_default.h``. An application can
+override them either with compiler flags in its ``CMakeLists.txt``, for example:
+
+.. code-block:: cmake
+
+    set(APP_COMPILER_FLAGS -DSRC_USE_VPU=0)
+
+or, following the XMOS library convention, by providing an optional ``src_conf.h`` file in one of
+the application's include directories (``APP_INCLUDES``, ``src`` by default). The build system
+detects this header and ``lib_src`` includes it, so the settings apply to the library and the
+application alike:
+
+.. code-block:: c
+
+    #pragma once
+
+    #define SRC_USE_VPU 0
+
+The available settings are:
+
+.. doxygendefine:: SRC_USE_VPU

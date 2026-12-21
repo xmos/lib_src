@@ -103,8 +103,9 @@ For 48 kHz and 16 kHz, its ripple is at most 0.19 dB up to 7 kHz and 0.05 dB up 
 gain is -2.95 dB at 7.5 kHz and -10.4 dB at 8 kHz, and its attenuation is at least 69 dB from 9 kHz.
 
 ``src_ds_3_72t`` and ``src_us_3_72t`` run on xcore-200 and XS3. ``SRC_USE_VPU`` selects the
-VPU (the XS3 default) or the scalar implementation, which are not bit-exact with each other. The
-low level kernels in ``src_low_level.h`` do not depend on ``SRC_USE_VPU``.
+VPU (the XS3 default) or the scalar implementation, which are not bit-exact with each other; set it
+as described in :ref:`src_configuration`. The low level kernels in ``src_low_level.h`` do not
+depend on ``SRC_USE_VPU``.
 
 .. warning::
     These SRC components have been deprecated. For new designs targeting VPU-equipped XS3 devices,

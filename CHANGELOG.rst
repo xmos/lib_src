@@ -4,6 +4,7 @@ lib_src change log
 UNRELEASED
 ----------
 
+  * ADDED: ``SRC_USE_VPU`` may be set in an optional application ``src_conf.h``
   * ADDED: ``python -m lib_src.coefs`` generates and checks the coefficient tables
   * CHANGED: SSRC and voice SRC tests compare with a scipy reference resampler
   * FIXED: VPU voice SRC outputs saturate, and their coefficients are rounded

@@ -18,7 +18,7 @@
 #include "src_mrhf_fir_inner_loop_asm.h"
 #include "src_mrhf_fir_os_inner_loop_asm.h"
 #include "src_mrhf_spline_coeff_gen_inner_loop_asm.h"
-#include "use_vpu.h"
+#include "src_conf_default.h"
 
 int fs_code(int frequency) {
     if(frequency == 44100) {

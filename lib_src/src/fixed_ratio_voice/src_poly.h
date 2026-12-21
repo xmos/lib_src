@@ -3,14 +3,14 @@
 
 #pragma once
 
-// Fixed ratio voice SRC. SRC_USE_VPU (use_vpu.h) selects the src_ds_3_72t/src_us_3_72t
+// Fixed ratio voice SRC. SRC_USE_VPU (src_conf_default.h) selects the src_ds_3_72t/src_us_3_72t
 // implementation, the other functions are VPU only and are declared on XS3.
 
 #include <stdint.h>
 
 #if defined(__XS2A__) || defined(__XS3A__) || defined(__DOXYGEN__)
 
-#include "use_vpu.h"
+#include "src_conf_default.h"
 #include "src_low_level.h"
 #include "coeffs_src_3_72t.h"
 #include "coeffs_src_3_96t.h"

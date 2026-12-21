@@ -163,7 +163,8 @@ VPU optimised and scalar implementations
 ----------------------------------------
 
 On xcore.ai (XS3 architecture) and xcore-400 (VX4 architecture) the SSRC and ASRC use VPU optimised
-inner loops by default. This provides a significant speedup over the scalar implementation, greatly
+inner loops by default; ``SRC_USE_VPU`` selects the scalar implementation instead (see
+:ref:`src_configuration`). This provides a significant speedup over the scalar implementation, greatly
 reducing the MIPS required (see :ref:`ssrc_resource_utilisation` and :ref:`asrc_resource_utilisation`
 for the measured scalar and VPU figures), while having no meaningful effect on audio quality.
 
@@ -178,8 +179,8 @@ few least-significant bits of a 32-bit sample. In practice:
    (including 44.1 kHz to 48 kHz, 48 kHz to 192 kHz and 192 kHz to 44.1 kHz conversions), the SNR
    of a 1 kHz tone converted by the VPU and scalar builds is identical to within 0.1 dB.
  * The output is not bit-exact with the scalar output or the reference models. If bit-exact
-   behaviour against the reference model is required, or the VPU is not available, the VPU code can
-   be disabled as described below.
+   behaviour against the reference model is required, or the VPU is not available, set
+   ``SRC_USE_VPU`` to 0.
 
 The :ref:`performance-plots` include reference-model results and ASRC DUT results. The
 reference-model results exclude VPU rounding; the ASRC DUT results are produced by the default,
@@ -201,19 +202,6 @@ measurements of VPU against scalar output
 44.1 kHz to 48 kHz, 48 kHz to 192 kHz and 192 kHz to 44.1 kHz) give a maximum sample difference of
 10 for the SSRC and 30 for the ASRC, with an RMS difference of -170 dB and -162 dB relative to the
 signal respectively.
-
-Disabling the VPU
-~~~~~~~~~~~~~~~~~
-
-To use the scalar implementation, define ``SRC_USE_VPU=0`` when building the library and
-application, at the cost of a significantly higher MIPS requirement (see the resource usage tables
-referenced above). For example, in an application's ``CMakeLists.txt``:
-
-.. code-block:: cmake
-
-    set(APP_COMPILER_FLAGS -DSRC_USE_VPU=0)
-
-or add ``-DSRC_USE_VPU=0`` to the compiler flags of an ``xcommon`` application.
 
 .. _ssrc_resource_utilisation:
 
@@ -489,11 +477,6 @@ All source files for the SSRC and ASRC are located within the ``multirate_hifi``
  * src_mrhf_adfir_inner_loop_asm.S / src_mrhf_adfir_inner_loop_asm.h
 
     Inner loop for the adaptive FIR function using the previously computed spline interpolated coefficients. It is optimized for double-word load and store, 32 bit * 32 bit -> 64 bit MACC and saturation instructions. Both (long word) even and odd sample input versions are provided. This legacy xcore-ISA assembler implementation is not built for RISC-V xcore devices, which use a separate VPU implementation on paths that dispatch to the VPU.
-
-
- * use_vpu.h
-
-  Selects whether the Vector Processing Unit (VPU) optimised implementations of the inner loops, and the VPU-specific coefficient memory layouts, are used. ``SRC_USE_VPU`` defaults to 1 on VPU-equipped xcore architectures (XS3 and VX4) and 0 otherwise, and may be overridden by the application.
 
 
  * src_mrhf_inner_loops_asm_xs3.S

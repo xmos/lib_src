@@ -11,7 +11,7 @@
 #ifndef _SRC_MRHF_FILTER_DEFS_H_
 #define _SRC_MRHF_FILTER_DEFS_H_
 
-#include "use_vpu.h"
+#include "src_conf_default.h"
 
     // ===========================================================================
     //
