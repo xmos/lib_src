@@ -106,6 +106,16 @@ int64_t conv_s32_32t(int64_t acc, const int32_t * samples, const int32_t * coef)
 int64_t fir_s32_32t(int64_t acc, int32_t * state, const int32_t * coef, int32_t new_samp);
 
 /**
+ * @brief Performs VPU-optimised ring buffer shift for s32 type integers
+ *
+ * @param state     State that keeps previous samples
+ * @param new_samp  New sample to put in the state
+ * @note state has to have 24 int32_t values in it
+ * @note state has to be word aligned
+ */
+void push_s32_24t(int32_t * state, int32_t new_samp);
+
+/**
  * @brief Perforns VPU-optimised ring buffer shift for s32 type integers
  * 
  * @param state     State that keep previous samples

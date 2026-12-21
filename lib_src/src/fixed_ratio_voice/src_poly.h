@@ -15,6 +15,7 @@
 #include "coeffs_src_3_72t.h"
 #include "coeffs_src_3_96t.h"
 #include "coeffs_src_3_2_96t.h"
+#include "coeffs_src_2_3_48t.h"
 
 #if defined(__XS3A__)
 
@@ -220,6 +221,33 @@ static inline void src_us_3_2_96t(int32_t samp_in[2], int32_t samp_out[3], const
 }
 
 /**@}*/ // END: addtogroup src_3_2_96t
+
+
+/**
+ * \addtogroup src_3_2_48t src_3_2_48t
+ *
+ * 48 tap fixed factor of 3/2 voice SRC.
+ * @{
+ */
+
+/**
+ * @brief Performs VPU-optimised 48 taps polyphase rational factor 2/3 downsampling
+ *
+ * @param samp_in       Values to be downsampled
+ * @param samp_out      Downsampled output
+ * @param coeffs        Two-phase Q30 FIR coefficients array with [2][24] dimensions that
+ *                      includes the x2 interpolation gain, for example ``coeffs_src_ds_2_3_48t``
+ * @param state_ds      FIR state array with 24 elements in it
+ */
+static inline void src_ds_2_3_48t(int32_t samp_in[3], int32_t samp_out[2], const int32_t coeffs[2][24], int32_t state_ds[24])
+{
+    // coeffs carries the x2 interpolation gain
+    push_s32_24t(state_ds, samp_in[0]);
+    samp_out[0] = src_sat_s64_to_s32(fir_s32_24t(0, state_ds, coeffs[0], samp_in[1]));
+    samp_out[1] = src_sat_s64_to_s32(fir_s32_24t(0, state_ds, coeffs[1], samp_in[2]));
+}
+
+/**@}*/ // END: addtogroup src_3_2_48t
 
 #endif // __XS3A__
 

@@ -5,13 +5,14 @@ if(NOT BUILD_NATIVE)
 set(XMOS_SANDBOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../../)
 
 # One config per filter and target, see src/fileio_app.c
-set(CONFIGS 3_72t_scalar_xs2 3_72t_scalar_xs3 3_72t 3_96t 3_2_96t)
+set(CONFIGS 3_72t_scalar_xs2 3_72t_scalar_xs3 3_72t 3_96t 3_2_96t 2_3_48t)
 
 set(target_3_72t_scalar_xs2 XCORE-200-EXPLORER)
 set(target_3_72t_scalar_xs3 XK-EVK-XU316)
 set(target_3_72t            XK-EVK-XU316)
 set(target_3_96t            XK-EVK-XU316)
 set(target_3_2_96t          XK-EVK-XU316)
+set(target_2_3_48t          XK-EVK-XU316)
 
 # The scalar tests check the output bit-exactly
 set(flags_3_72t_scalar_xs2  -DTEST_3_72T -DSRC_USE_VPU=0)
@@ -19,6 +20,7 @@ set(flags_3_72t_scalar_xs3  -DTEST_3_72T -DSRC_USE_VPU=0)
 set(flags_3_72t             -DTEST_3_72T)
 set(flags_3_96t             -DTEST_3_96T)
 set(flags_3_2_96t           -DTEST_3_2_96T)
+set(flags_2_3_48t           -DTEST_2_3_48T)
 
 include(${CMAKE_CURRENT_LIST_DIR}/../../../examples/deps.cmake)
 

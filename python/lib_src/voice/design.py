@@ -24,6 +24,11 @@ FS_2_3 = 96000
 F_PASS_2_3 = 14000
 F_STOP_2_3 = 18000
 
+# The 48 tap 2/3 downsampler, at 96 kHz. 48 taps cannot reach the 14 and 18 kHz edges of the
+# 96 tap design, so the stopband starts at the image of a 12 kHz passband edge.
+F_PASS_2_3_48T = 12000
+F_STOP_2_3_48T = 20000
+
 # The XS3 VPU kernels accumulate tap t of a branch in lane t % VPU_LANES
 VPU_LANES = 8
 
@@ -185,6 +190,12 @@ def lowpass_2_3():
     return lowpass_3(96)
 
 
+def lowpass_2_3_48t():
+    """16 kHz low-pass prototype for src_ds_2_3_48t (48 -> 32 kHz), with 48 taps."""
+    return lowpass(48, FS_2_3, F_PASS_2_3_48T, F_STOP_2_3_48T, ripple_db=0.02, stop_db=-80,
+                   points=[])
+
+
 def polyphase(taps, num_phases, reverse=False):
     """
     Split ``taps`` into ``num_phases`` sub-filters, ``phases[p][t] = taps[t * num_phases + p]``.
@@ -230,7 +241,7 @@ def polyphase_q30(taps, num_phases):
 
 
 def coeffs_2_3_q30(taps):
-    """Q30 table for src_ds_2_3_96t (48 -> 32 kHz), with its x2 interpolation gain folded in."""
+    """Q30 table for a 48 -> 32 kHz downsampler, with its x2 interpolation gain folded in."""
     return polyphase_q30(np.asarray(taps) * 2, 2)
 
 
@@ -273,3 +284,8 @@ def tables_2_3():
     """Q30 ds and us tables of the rational factor design."""
     taps = lowpass_2_3()
     return coeffs_2_3_q30(taps), coeffs_3_2_q30(taps)
+
+
+def table_2_3_48t():
+    """Q30 ds table of the 48 tap rational factor design."""
+    return coeffs_2_3_q30(lowpass_2_3_48t())
