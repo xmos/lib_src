@@ -27,7 +27,7 @@
 #include <xs1.h>
 // SSRC includes
 #include "src.h"
-#include "use_vpu.h"
+#include "src_conf_default.h"
 
 // ===========================================================================
 //

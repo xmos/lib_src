@@ -6,7 +6,7 @@
 // VPU (VX4/xcore-400) implementations of the lib_src multirate HiFi     //
 // inner loops.  These implement the same contracts as the XS3A VPU      //
 // versions (the *_vpu functions selected by SRC_USE_VPU, see            //
-// use_vpu.h):                                                           //
+// src_conf_default.h):                                                  //
 //  - VEC_INT_32 mode: 8 x 32-bit lanes, each product is shifted down    //
 //    by 30 bits and accumulated into a 40-bit accumulator (vD:vR)       //
 //  - VLMACCR computes an 8-term inner product of vC and memory and      //

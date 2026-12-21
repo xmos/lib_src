@@ -22,7 +22,7 @@
 #include <time.h>
 #include <math.h>
 
-#include "use_vpu.h"
+#include "src_conf_default.h"
 
 // Integer arithmetic include
 #include "src_mrhf_int_arithmetic.h"

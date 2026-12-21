@@ -28,7 +28,7 @@
 
 // FIR includes
 #include "src_mrhf_fir.h"
-#include "use_vpu.h"
+#include "src_conf_default.h"
 
 // ===========================================================================
 //

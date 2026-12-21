@@ -10,7 +10,7 @@
 // SSRC includes
 #include "src.h"
 #include "basix/architecture.h"
-#include "use_vpu.h"
+#include "src_conf_default.h"
 
 static void ssrc_error(int code)
 {

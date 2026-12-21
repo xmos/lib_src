@@ -10,7 +10,7 @@
 // ASRC includes
 #include "src.h"
 #include "basix/architecture.h"
-#include "use_vpu.h"
+#include "src_conf_default.h"
 
 extern ASRCFsRatioConfigs_t     sFsRatioConfigs[ASRC_N_FS][ASRC_N_FS];
 
