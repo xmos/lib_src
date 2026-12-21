@@ -93,71 +93,53 @@ HiFi quality OS3 API
 
 .. include:: ff3_example.rst
 
-***********************************
-Voice quality fixed factor of 3 SRC
-***********************************
+******************************
+Voice quality fixed ratio SRC
+******************************
 
-A pair of SRC components supporting upconversion and downconversion by a factor of 3 are provided
-that are suitable for voice applications. They use a 72 tap FIR filter, in ``coeffs_src_3_72t.h``.
-For 48 kHz and 16 kHz, its ripple is at most 0.19 dB up to 7 kHz and 0.05 dB up to 6.3 kHz, its
-gain is -2.95 dB at 7.5 kHz and -10.4 dB at 8 kHz, and its attenuation is at least 69 dB from 9 kHz.
+The voice quality SRC components convert by a fixed factor of 3, between 48 kHz and 16 kHz, or of
+3/2, between 48 kHz and 32 kHz or between 24 kHz and 16 kHz. They are declared in ``src_poly.h``:
 
-``src_ds_3_72t`` and ``src_us_3_72t`` run on xcore-200 and XS3. ``SRC_USE_VPU`` selects the
-VPU (the XS3 default) or the scalar implementation, which are not bit-exact with each other; set it
-as described in :ref:`src_configuration`. The low level kernels in ``src_low_level.h`` do not
-depend on ``SRC_USE_VPU``.
+.. list-table:: Voice quality fixed ratio SRC functions
+    :header-rows: 1
+
+    * - Function
+      - Conversion
+      - Taps
+      - Architectures
+    * - ``src_ds_3_72t``
+      - 48 kHz to 16 kHz
+      - 72
+      - xcore-200 and XS3
+    * - ``src_us_3_72t``
+      - 16 kHz to 48 kHz
+      - 72
+      - xcore-200 and XS3
+    * - ``src_ds_3_96t``
+      - 48 kHz to 16 kHz
+      - 96
+      - XS3
+    * - ``src_us_3_96t``
+      - 16 kHz to 48 kHz
+      - 96
+      - XS3
+    * - ``src_ds_2_3_96t``
+      - 48 kHz to 32 kHz
+      - 96
+      - XS3
+    * - ``src_us_3_2_96t``
+      - 32 kHz to 48 kHz
+      - 96
+      - XS3
+
+The 96 tap functions always use the VPU. ``SRC_USE_VPU`` selects the VPU (the XS3 default) or the
+scalar implementation of the 72 tap functions, which are not bit-exact with each other; set it as
+described in :ref:`src_configuration`. The low level kernels in ``src_low_level.h`` do not depend on
+``SRC_USE_VPU``.
 
 .. warning::
-    These SRC components have been deprecated. For new designs targeting VPU-equipped XS3 devices,
-    use the XS3-optimised components, which provide better voice quality and use approximately half
-    the MIPS. See `ff3_voice_vpu_hdr`_.
-
-Voice resource utilisation
-==========================
-
-The MHz and thread cycles use the method described in :ref:`fixed_ratio_mips_measurement`, for
-the scalar implementation. The VPU implementation is in :numref:`fig_fixed_vpu_mhz`.
-
-.. include:: ../../tests/sim_tests/mips_tables/fixed_voice_mips_table.rst
-
-The following XS3 memory measurements use the configuration and method
-described in :ref:`xs3_memory_measurement`.
-
-.. include:: ../../tests/firmware/test_memory_usage/tables/fixed_voice_memory_table.rst
-
-..
-  .. doxygenvariable:: coeffs_src_ds_3_72t
-  .. doxygenvariable:: coeffs_src_us_3_72t
-
-The downsampler uses the Q30 table ``coeffs_src_ds_3_72t`` and the upsampler
-``coeffs_src_us_3_72t``, which includes the x3 upsampling gain. A custom upsampler table must
-include it too. Each output is saturated to 32 bits; the scalar implementation first rounds it to
-nearest (ties up). The coefficient tables and the delay lines must be 8 byte aligned, and the delay
-lines must be zeroed before first use. Custom tables for the VPU implementation must also meet the
-limit in :ref:`voice_vpu_custom_tables`.
-
-Voice quality DS3 API
-=====================
-
-.. doxygengroup:: src_ds_3_72t
-   :content-only:
-
-Voice quality US3 API
-=====================
-
-.. doxygengroup:: src_us_3_72t
-   :content-only:
-
-*************************************************************
-Voice quality fixed factor of 3 and 3/2 SRC optimised for XS3
-*************************************************************
-
-A set of SRC components are provided which are optimised for the Vector Processing Unit (VPU) and
-are suitable for voice applications. They are only available on XS3, where they always use the VPU.
-
-The fixed factor of 3 SRC components are designed for conversion between 48 kHz to 16 kHz and the
-fixed factor of 3/2 are designed for conversion between 48 kHz and 32 kHz, and also suit conversion
-between 24 kHz and 16 kHz.
+    The 72 tap functions have been deprecated. For new designs targeting VPU-equipped XS3 devices,
+    use the 96 tap functions, which provide better voice quality. See `ff3_voice_vpu_hdr`_.
 
 The filters have linear phase. They minimise the stopband energy plus a small weight on the passband
 error, within limits on the passband ripple and the stopband level. The weight lowers the average
@@ -165,12 +147,17 @@ ripple, for about 1 dB more stopband energy. The stopband starts at the image of
 about the lower Nyquist frequency, so signals between the two edges alias above the passband.
 In the tables below, the passband and stopband edges are fractions of the lower sample rate.
 
-They have been designed for voice applications and, in particular, conformance to the `Microsoft
-Teams` v5 specification.
+The 96 tap filters have been designed for voice applications and, in particular, conformance to the
+`Microsoft Teams` v5 specification.
+
+All input and output samples are signed 32 bit integers and the coefficient tables are Q30. Each
+upsampler table includes the upsampling gain, and a custom upsampler table must include it too.
+The delay lines must be zeroed before first use.
 
 .. note::
-    Outputs saturate to [INT32_MIN, INT32_MAX]. Each coefficient-sample product is rounded, so
-    outputs can differ from an exactly rounded result by up to half an LSB per tap.
+    Outputs saturate to [INT32_MIN, INT32_MAX]. With the VPU, each coefficient-sample product is
+    rounded, so outputs can differ from an exactly rounded result by up to half an LSB per tap.
+    The scalar implementation rounds the output to nearest (ties up).
 
 .. _voice_vpu_custom_tables:
 
@@ -180,35 +167,56 @@ Custom coefficient tables
 The VPU accumulates each phase in 8 lanes, and lane ``i`` sums taps ``i``, ``i+8``, ``i+16`` and so
 on. The absolute values of the coefficients in each lane must sum to less than 1.0 (``1 << 30`` in
 Q30), with the gain of the table included. Otherwise a lane can overflow before the output is
-saturated, and the output wraps.
+saturated, and the output wraps. This applies to all tables used with the VPU, including the 72 tap
+tables when ``SRC_USE_VPU`` is set.
 
 ``python -m lib_src.voice.generate`` checks this limit for the tables it generates. For other
 tables, call ``lib_src.voice.design.check_vpu_table`` with the Q30 table, one row per phase.
 
-VPU resource utilisation
-========================
+Voice resource utilisation
+==========================
 
 Each function is called 16000 times per second for one channel. The MHz and thread cycles use the
-method described in :ref:`fixed_ratio_mips_measurement`.
+method described in :ref:`fixed_ratio_mips_measurement`. :numref:`fig_fixed_voice_mhz` shows the
+scalar implementation of the 72 tap functions and :numref:`fig_fixed_vpu_mhz` the VPU
+implementations.
 
-.. include:: ../../tests/sim_tests/mips_tables/fixed_vpu_mips_table.rst
+.. include:: ../../tests/sim_tests/mips_tables/fixed_voice_mips_table.rst
 
 The following XS3 memory measurements use the configuration and method
-described in :ref:`xs3_memory_measurement`. The profile covers the fixed factor
-of 3 and 3/2 VPU APIs together.
+described in :ref:`xs3_memory_measurement`. The VPU profile covers all six
+functions together.
 
-.. include:: ../../tests/firmware/test_memory_usage/tables/fixed_vpu_memory_table.rst
+.. include:: ../../tests/firmware/test_memory_usage/tables/fixed_voice_memory_table.rst
+
+Fixed factor of 3, 72 taps
+==========================
+
+The 72 tap filter is in ``coeffs_src_3_72t.h``. For 48 kHz and 16 kHz, its ripple is at most
+0.19 dB up to 7 kHz and 0.05 dB up to 6.3 kHz, its gain is -2.95 dB at 7.5 kHz and -10.4 dB at
+8 kHz, and its attenuation is at least 69 dB from 9 kHz.
+
+..
+  .. doxygenvariable:: coeffs_src_ds_3_72t
+  .. doxygenvariable:: coeffs_src_us_3_72t
+
+The downsampler uses the table ``coeffs_src_ds_3_72t`` and the upsampler ``coeffs_src_us_3_72t``.
+The coefficient tables and the delay lines must be 8 byte aligned.
+
+.. doxygengroup:: src_ds_3_72t
+   :content-only:
+
+.. doxygengroup:: src_us_3_72t
+   :content-only:
 
 .. _ff3_voice_vpu_hdr:
 
-Fixed factor of 3 VPU implementation
-====================================
+Fixed factor of 3, 96 taps
+==========================
 
-The filters use about half of the cycles of the previous fixed factor of 3 functions but at
-the same time offer a much improved filter response thanks to an increased filter length of 96 taps
-(compared with 72 taps). The gain is -1.9 dB at 7.5 kHz and -9.7 dB at 8 kHz.
-The filter specification is shown in :numref:`src_ff3_vpu_filter` and the MHz usage in
-:numref:`fig_fixed_vpu_mhz`.
+The 96 tap filters use fewer cycles than the 72 tap scalar implementation and offer a much improved
+filter response. The gain is -1.9 dB at 7.5 kHz and -9.7 dB at 8 kHz. The filter specification is
+shown in :numref:`src_ff3_vpu_filter`.
 
 .. _src_ff3_vpu_filter:
 .. list-table:: Fixed Factor of 3 Voice VPU SRC characteristics
@@ -233,9 +241,11 @@ The filter specification is shown in :numref:`src_ff3_vpu_filter` and the MHz us
       - 85 dB min
       - 96
 
-The fixed factor of 3 components produce three samples for each call passing one sample in the case of upsampling and produce a single sample for each call passing three samples in the case of downsampling.
-All input and output samples are signed 32 bit integers. The downsampler uses the Q30 table ``coeffs_src_ds_3_96t`` and the upsampler ``coeffs_src_us_3_96t``, which includes the x3 upsampling gain.
-The filter characteristics are shown in :numref:`src_ff3_vpu` and :numref:`src_ff3_vpu_pb`.
+The fixed factor of 3 components produce three samples for each call passing one sample in the case
+of upsampling and produce a single sample for each call passing three samples in the case of
+downsampling. The downsampler uses the table ``coeffs_src_ds_3_96t`` and the upsampler
+``coeffs_src_us_3_96t``. The filter characteristics are shown in :numref:`src_ff3_vpu` and
+:numref:`src_ff3_vpu_pb`.
 
 .. _src_ff3_vpu:
 .. figure:: images/src_ff3_vpu.png
@@ -249,22 +259,19 @@ The filter characteristics are shown in :numref:`src_ff3_vpu` and :numref:`src_f
 
   Fixed Factor of 3 Voice VPU SRC passband ripple
 
-Voice quality DS3 VPU API
-=========================
-
 .. doxygengroup:: src_ds_3_96t
    :content-only:
-
-Voice quality US3 VPU API
-=========================
 
 .. doxygengroup:: src_us_3_96t
    :content-only:
 
-Fixed factor of 3/2 VPU implementation
-======================================
+Fixed factor of 3/2, 96 taps
+============================
 
-The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase architecture to achieve the non-integer rate ratio. Downsampling takes two phases while upsampling takes three. The filter is the 96 tap filter of the fixed factor of 3 SRCs, run at 96 kHz, or 48 kHz for conversion between 24 kHz and 16 kHz. The filter specification is shown in :numref:`src_ff3_2_vpu_filter` and the MHz usage in :numref:`fig_fixed_vpu_mhz`.
+The fixed factor of 3/2 VPU sample rate converters use a rational factor polyphase architecture to
+achieve the non-integer rate ratio. Downsampling takes two phases while upsampling takes three. The
+filter is the 96 tap filter of the fixed factor of 3 SRCs, run at 96 kHz, or 48 kHz for conversion
+between 24 kHz and 16 kHz. The filter specification is shown in :numref:`src_ff3_2_vpu_filter`.
 
 .. _src_ff3_2_vpu_filter:
 .. list-table:: Fixed Factor of 3/2 Voice VPU SRC characteristics
@@ -289,9 +296,11 @@ The fixed factor of 3/2 VPU sample rate converts use a rational factor polyphase
       - 85 dB min
       - 96
 
-The fixed factor of 3/2 components produce three samples for each call passing two samples in the case of upsampling and produce two samples for each call passing three samples in the case of downsampling.
-All input and output samples are signed 32 bit integers. The downsampler uses the Q30 table ``coeffs_src_ds_2_3_96t`` and the upsampler ``coeffs_src_us_3_2_96t``.
-The filter characteristics are shown in :numref:`src_ff3_2_vpu` and :numref:`src_ff3_2_vpu_pb`.
+The fixed factor of 3/2 components produce three samples for each call passing two samples in the
+case of upsampling and produce two samples for each call passing three samples in the case of
+downsampling. The downsampler uses the table ``coeffs_src_ds_2_3_96t``, which includes the x2
+interpolation gain, and the upsampler ``coeffs_src_us_3_2_96t``. The filter characteristics are
+shown in :numref:`src_ff3_2_vpu` and :numref:`src_ff3_2_vpu_pb`.
 
 .. _src_ff3_2_vpu:
 .. figure:: images/src_rat_vpu.png
@@ -305,14 +314,8 @@ The filter characteristics are shown in :numref:`src_ff3_2_vpu` and :numref:`src
 
   Fixed Factor of 3/2 Voice VPU SRC passband ripple
 
-Voice quality DS3/2 API
-=======================
-
 .. doxygengroup:: src_ds_2_3_96t
    :content-only:
-
-Voice quality US3/2 API
-=======================
 
 .. doxygengroup:: src_us_3_2_96t
    :content-only:

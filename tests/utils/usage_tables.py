@@ -84,8 +84,8 @@ MEMORY_PROFILES = (
     ("ssrc_vpu", "HiFi SSRC (VPU)"),
     ("fixed_ds3", "Fixed-factor-of-3 downsampler"),
     ("fixed_os3", "Fixed-factor-of-3 upsampler"),
-    ("fixed_voice", "Fixed-factor voice API (scalar)"),
-    ("fixed_vpu_poly", "Fixed-factor VPU polyphase API"),
+    ("fixed_voice", "Voice SRC, 72 tap functions (scalar)"),
+    ("fixed_vpu_poly", "Voice SRC, all functions (VPU)"),
     ("async_fifo", "Asynchronous FIFO and timestamp interpolation"),
     ("asrc_task", "ASRC task API (includes ASRC)"),
 )
@@ -93,8 +93,7 @@ MEMORY_TABLES = {
     "ssrc_memory_table.rst": ("ssrc_scalar", "ssrc_vpu"),
     "asrc_memory_table.rst": ("asrc_scalar", "asrc_vpu"),
     "fixed_hifi_memory_table.rst": ("fixed_ds3", "fixed_os3"),
-    "fixed_voice_memory_table.rst": ("fixed_voice",),
-    "fixed_vpu_memory_table.rst": ("fixed_vpu_poly",),
+    "fixed_voice_memory_table.rst": ("fixed_voice", "fixed_vpu_poly"),
     "async_fifo_memory_table.rst": ("async_fifo",),
     "asrc_task_memory_table.rst": ("asrc_task",),
 }
@@ -326,8 +325,8 @@ MIPS_TABLES = {
     "asrc_mips_table.rst": lambda reference: render_mrhf("asrc", reference),
     "ssrc_mips_table.rst": lambda reference: render_mrhf("ssrc", reference),
     "fixed_hifi_mips_table.rst": render_fixed_hifi,
-    "fixed_voice_mips_table.rst": render_fixed_voice,
-    "fixed_vpu_mips_table.rst": render_fixed_vpu,
+    "fixed_voice_mips_table.rst": lambda reference: "\n\n".join(
+        (render_fixed_voice(reference), render_fixed_vpu(reference))),
 }
 
 

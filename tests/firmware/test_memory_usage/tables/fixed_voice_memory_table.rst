@@ -8,8 +8,13 @@
      - Stack
      - Library data
      - Total
-   * - Fixed-factor voice API (scalar)
+   * - Voice SRC, 72 tap functions (scalar)
      - 720
      - 64
      - 584
      - 1368
+   * - Voice SRC, all functions (VPU)
+     - 1600
+     - 88
+     - 1544
+     - 3232
