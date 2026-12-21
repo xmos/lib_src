@@ -4,7 +4,7 @@
 // Voice SRC round trip: sig_48k.bin -> sig_c_16k.bin (sig_c_32k.bin for 2/3)
 // -> sig_c_48k.bin. With sig_16k.bin (sig_32k.bin) present the upsampler takes it as input
 // instead of the downsampler output. One of TEST_3_72T, TEST_3_96T, TEST_3_2_96T or
-// TEST_2_3_48T selects the filter. TEST_2_3_48T upsamples with src_us_3_2_96t.
+// TEST_3_2_48T selects the filter. TEST_3_2_48T upsamples with src_us_3_2_96t.
 
 #include <stdio.h>
 #include <stdint.h>
@@ -12,7 +12,7 @@
 
 #include "src_poly.h"
 
-#if defined(TEST_3_2_96T) || defined(TEST_2_3_48T)
+#if defined(TEST_3_2_96T) || defined(TEST_3_2_48T)
 
 #define MID_PER_FRAME   2 // 32 kHz samples per three 48 kHz samples
 #define MID_FILE        "sig_c_32k.bin"
@@ -38,7 +38,7 @@ static int32_t ALIGNMENT(8) state_ds[COEFFS_SRC_DS_2_3_48T_TAPS_PER_PHASE];
 #define DOWNSAMPLE(in, out) src_ds_3_96t(in, out, coeffs_src_ds_3_96t, state_ds)
 #define UPSAMPLE(in, out)   src_us_3_96t(in, out, coeffs_src_us_3_96t, state_us)
 #else
-#error Define one of TEST_3_72T, TEST_3_96T, TEST_3_2_96T or TEST_2_3_48T
+#error Define one of TEST_3_72T, TEST_3_96T, TEST_3_2_96T or TEST_3_2_48T
 #endif
 
 #define MID_PER_FRAME   1 // 16 kHz samples per three 48 kHz samples
@@ -48,7 +48,7 @@ static int32_t ALIGNMENT(8) state_ds[COEFFS_SRC_DS_2_3_48T_TAPS_PER_PHASE];
 static int32_t ALIGNMENT(8) state_ds[3][TAPS_PER_PHASE];
 static int32_t ALIGNMENT(8) state_us[TAPS_PER_PHASE];
 
-#endif // TEST_3_2_96T || TEST_2_3_48T
+#endif // TEST_3_2_96T || TEST_3_2_48T
 
 #define IN_PER_FRAME    3 // 48 kHz samples per frame
 #define BLOCK_FRAMES    160 // 10 ms

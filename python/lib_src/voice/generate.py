@@ -4,11 +4,11 @@
 Generate the voice SRC coefficient files.
 
 The filter is named ``<factor>_<num_taps>t``. ``<factor>`` is ``3`` or the rational
-factor ``3_2`` or ``2_3``. Each call writes ``coeffs_src_<filter>.c`` and ``.h``.
+factor ``3_2``. Each call writes ``coeffs_src_<filter>.c`` and ``.h``.
 For the factor of 3 the files hold the ``coeffs_src_ds_3_<num_taps>t`` and
 ``coeffs_src_us_3_<num_taps>t`` tables, for the rational factor
-``coeffs_src_ds_2_3_96t`` and ``coeffs_src_us_3_2_96t``, and for ``2_3_48t``
-the downsampler table ``coeffs_src_ds_2_3_48t``.
+``coeffs_src_ds_2_3_96t`` and ``coeffs_src_us_3_2_96t``, and for ``3_2_48t``
+the downsampler table ``coeffs_src_ds_2_3_48t`` only.
 
 Examples::
 
@@ -22,7 +22,7 @@ Examples::
     python -m lib_src.voice.generate 3_2_96t -o <output_dir>
 
     # Rational factor 2/3 downsampler, 48 taps
-    python -m lib_src.voice.generate 2_3_48t -o <output_dir>
+    python -m lib_src.voice.generate 3_2_48t -o <output_dir>
 """
 import argparse
 from pathlib import Path
@@ -87,7 +87,7 @@ def generate(filter_name, output_dir):
              "q30 coefficients for the 32 -> 48 kHz src_us_3_2_96t, "
              "including the x3 upsampling gain"),
         ]
-    elif filter_name == "2_3_48t":
+    elif filter_name == "3_2_48t":
         fs = design.FS_2_3
         taps = design.lowpass_2_3_48t()
         tables = [
@@ -106,7 +106,7 @@ def generate(filter_name, output_dir):
 
 
 # The filters lib_src holds in src/fixed_ratio_voice
-LIBRARY_FILTERS = ["3_96t", "3_72t", "3_2_96t", "2_3_48t"]
+LIBRARY_FILTERS = ["3_96t", "3_72t", "3_2_96t", "3_2_48t"]
 
 LIBRARY_FILES = [f"fixed_ratio_voice/coeffs_src_{f}{ext}"
                  for f in LIBRARY_FILTERS for ext in (".c", ".h")]

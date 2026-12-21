@@ -6,9 +6,9 @@
 /*********************************/
 
 // Use python -m lib_src.coefs to regenerate this file
-// python -m lib_src.voice.generate 2_3_48t -o <output_dir>
+// python -m lib_src.voice.generate 3_2_48t -o <output_dir>
 
-#include "coeffs_src_2_3_48t.h"
+#include "coeffs_src_3_2_48t.h"
 #include <stdint.h>
 
 /** q30 coefficients for the 48 -> 32 kHz src_ds_2_3_48t, including the x2 interpolation gain */

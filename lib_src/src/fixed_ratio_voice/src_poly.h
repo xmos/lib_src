@@ -15,7 +15,7 @@
 #include "coeffs_src_3_72t.h"
 #include "coeffs_src_3_96t.h"
 #include "coeffs_src_3_2_96t.h"
-#include "coeffs_src_2_3_48t.h"
+#include "coeffs_src_3_2_48t.h"
 
 #if defined(__XS3A__)
 
