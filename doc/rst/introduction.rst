@@ -22,13 +22,10 @@ lib_src components
     * Synchronous factor of 3 downsample function (``src_ds3``)
     * Synchronous factor of 3 oversample function (``src_os3``)
 
-  * Voice quality fixed factor sample rate conversion:
+  * Voice quality fixed ratio sample rate conversion:
 
     * Synchronous factor of 3 downsample function (``src_ds_3_72t``)
     * Synchronous factor of 3 oversample function (``src_us_3_72t``)
-
-  * Voice quality fixed factor sample rate conversion optimised for XS3:
-
     * Synchronous factor of 3 downsample function (``src_ds_3_96t``)
     * Synchronous factor of 3 oversample function (``src_us_3_96t``)
     * Synchronous factor of 3/2 downsample function (``src_ds_2_3_96t``)
