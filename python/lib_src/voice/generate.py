@@ -7,8 +7,7 @@ The filter is named ``<factor>_<num_taps>t``. ``<factor>`` is ``3`` or the ratio
 factor ``3_2``. Each call writes ``coeffs_src_<filter>.c`` and ``.h``.
 For the factor of 3 the files hold the ``coeffs_src_ds_3_<num_taps>t`` and
 ``coeffs_src_us_3_<num_taps>t`` tables, for the rational factor
-``coeffs_src_ds_2_3_96t`` and ``coeffs_src_us_3_2_96t``, and for ``3_2_48t``
-the downsampler table ``coeffs_src_ds_2_3_48t`` only.
+``coeffs_src_ds_2_3_<num_taps>t`` and ``coeffs_src_us_3_2_<num_taps>t``.
 
 Examples::
 
@@ -21,7 +20,7 @@ Examples::
     # Rational factor 2/3 and 3/2, 96 taps
     python -m lib_src.voice.generate 3_2_96t -o <output_dir>
 
-    # Rational factor 2/3 downsampler, 48 taps
+    # Rational factor 2/3 and 3/2, 48 taps
     python -m lib_src.voice.generate 3_2_48t -o <output_dir>
 """
 import argparse
@@ -90,10 +89,14 @@ def generate(filter_name, output_dir):
     elif filter_name == "3_2_48t":
         fs = design.FS_2_3
         taps = design.lowpass_2_3_48t()
+        ds, us = design.tables_2_3_48t()
         tables = [
-            ("coeffs_src_ds_2_3_48t", design.table_2_3_48t(),
+            ("coeffs_src_ds_2_3_48t", ds,
              "q30 coefficients for the 48 -> 32 kHz src_ds_2_3_48t, "
              "including the x2 interpolation gain"),
+            ("coeffs_src_us_3_2_48t", us,
+             "q30 coefficients for the 32 -> 48 kHz src_us_3_2_48t, "
+             "including the x3 upsampling gain"),
         ]
     else:
         raise ValueError(f"{filter_name} is not one of {', '.join(LIBRARY_FILTERS)}")

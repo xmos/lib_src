@@ -247,6 +247,24 @@ static inline void src_ds_2_3_48t(int32_t samp_in[3], int32_t samp_out[2], const
     samp_out[1] = src_sat_s64_to_s32(fir_s32_24t(0, state_ds, coeffs[1], samp_in[2]));
 }
 
+/**
+ * @brief Performs VPU-optimised 48 taps polyphase rational factor 3/2 upsampling
+ *
+ * @param samp_in       Values to be upsampled
+ * @param samp_out      Upsampled output
+ * @param coeffs        Three-phase Q30 FIR coefficients array with [3][16] dimensions that
+ *                      includes the x3 upsampling gain, for example ``coeffs_src_us_3_2_48t``
+ * @param state_us      FIR state array with 16 elements in it
+ * @note samp_in and samp_out have to be different memory locations
+ */
+static inline void src_us_3_2_48t(int32_t samp_in[2], int32_t samp_out[3], const int32_t coeffs[3][16], int32_t state_us[16])
+{
+    // coeffs carries the x3 upsampling gain
+    samp_out[0] = src_sat_s64_to_s32(fir_s32_16t(0, state_us, coeffs[0], samp_in[0]));
+    samp_out[1] = src_sat_s64_to_s32(conv_s32_16t(0, state_us, coeffs[2]));
+    samp_out[2] = src_sat_s64_to_s32(fir_s32_16t(0, state_us, coeffs[1], samp_in[1]));
+}
+
 /**@}*/ // END: addtogroup src_3_2_48t
 
 #endif // __XS3A__

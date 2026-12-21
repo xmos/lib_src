@@ -26,3 +26,9 @@
 /** q30 coefficients for the 48 -> 32 kHz src_ds_2_3_48t, including the x2 interpolation gain */
 extern const int32_t coeffs_src_ds_2_3_48t[COEFFS_SRC_DS_2_3_48T_NUM_PHASES][COEFFS_SRC_DS_2_3_48T_TAPS_PER_PHASE];
 
+#define COEFFS_SRC_US_3_2_48T_NUM_PHASES (3)
+#define COEFFS_SRC_US_3_2_48T_TAPS_PER_PHASE (16)
+
+/** q30 coefficients for the 32 -> 48 kHz src_us_3_2_48t, including the x3 upsampling gain */
+extern const int32_t coeffs_src_us_3_2_48t[COEFFS_SRC_US_3_2_48T_NUM_PHASES][COEFFS_SRC_US_3_2_48T_TAPS_PER_PHASE];
+

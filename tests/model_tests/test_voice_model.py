@@ -20,11 +20,11 @@ def make_taps(name):
 
 
 def make_tables(name):
-    """Q30 ds and us tables for the SRCs that use a library filter, 3_2_48t has a ds table only."""
+    """Q30 ds and us tables for the SRCs that use a library filter."""
     if name == "3_2_96t":
         return design.tables_2_3()
     if name == "3_2_48t":
-        return (design.table_2_3_48t(),)
+        return design.tables_2_3_48t()
     return design.tables_3({"3_96t": 96, "3_72t": 72}[name])
 
 
@@ -46,7 +46,7 @@ BANDS_2_3_48T = (design.FS_2_3, design.F_PASS_2_3_48T, design.F_STOP_2_3_48T)
     ("3_96t", (1, 3), True, BANDS_3, 0.02, -85),
     ("3_72t", (1, 3), True, BANDS_3, 0.19, -69),
     ("3_2_96t", (2, 3), False, BANDS_2_3, 0.02, -85),
-    ("3_2_48t", (2,), False, BANDS_2_3_48T, 0.02, -80),
+    ("3_2_48t", (2, 3), False, BANDS_2_3_48T, 0.02, -80),
 ])
 def test_table_ripple_and_attenuation(name, gains, reverse, bands, ripple_db, stop_db):
     """The quantised ds and us tables meet the specification in the documentation."""
@@ -63,6 +63,7 @@ def test_table_ripple_and_attenuation(name, gains, reverse, bands, ripple_db, st
     ("3_2_96t", 2, 1e-3),
     ("3_2_96t", 3, 1e-3),
     ("3_2_48t", 2, 2e-3),
+    ("3_2_48t", 3, 2e-3),
 ])
 def test_design_dc_gain(name, num_phases, atol):
     """Every polyphase branch of an interpolator by ``num_phases`` has unity DC gain."""

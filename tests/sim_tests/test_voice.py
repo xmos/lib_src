@@ -5,7 +5,7 @@ Tests of the fixed ratio voice SRCs on xsim, by build config of fixed_ratio_voic
   3_96t               src_ds_3_96t and src_us_3_96t (VPU)
   3_72t               src_ds_3_72t and src_us_3_72t, VPU implementation
   3_2_96t             src_ds_2_3_96t and src_us_3_2_96t (VPU)
-  3_2_48t             src_ds_2_3_48t and src_us_3_2_96t (VPU)
+  3_2_48t             src_ds_2_3_48t and src_us_3_2_48t (VPU)
   3_72t_scalar_xs2,   src_ds_3_72t and src_us_3_72t, scalar implementation
   3_72t_scalar_xs3
 
@@ -90,7 +90,8 @@ TAPS_DS_3_72T, TAPS_US_3_72T = (design.prototype(table, reverse=True).astype(np.
                                 for table in design.tables_3(72))
 TAPS_DS_2_3, TAPS_US_3_2 = (design.prototype(table).astype(np.int64)
                             for table in design.tables_2_3())
-TAPS_DS_2_3_48T = design.prototype(design.table_2_3_48t()).astype(np.int64)
+TAPS_DS_2_3_48T, TAPS_US_3_2_48T = (design.prototype(table).astype(np.int64)
+                                    for table in design.tables_2_3_48t())
 VOICE_3_72T = Voice(16000, TAPS_DS_3_72T, TAPS_US_3_72T, level=0.8, gain_taps=design.lowpass_3(72))
 
 # The names are the build configs in fixed_ratio_voice_test/CMakeLists.txt
@@ -98,7 +99,7 @@ VOICES = {
     "3_96t": Voice(16000, TAPS_DS_3_96T, TAPS_US_3_96T, level=0.8),
     "3_72t": VOICE_3_72T,
     "3_2_96t": Voice(32000, TAPS_DS_2_3, TAPS_US_3_2, level=0.9),
-    "3_2_48t": Voice(32000, TAPS_DS_2_3_48T, TAPS_US_3_2, level=0.9),
+    "3_2_48t": Voice(32000, TAPS_DS_2_3_48T, TAPS_US_3_2_48T, level=0.9),
     "3_72t_scalar_xs2": VOICE_3_72T,
     "3_72t_scalar_xs3": VOICE_3_72T,
 }
@@ -150,9 +151,9 @@ def assert_gain(out, fs, sig48k, expected_db, msg):
     case("3_2_96t", 997, (7.9, 6.4), (-120, -93), (-177, -179)),
     case("3_2_96t", 6997, (8.5, 6.8), (-104, -106), (-177, -179)),
     case("3_2_96t", 13997, (7.7, 6.9), (-97, -83), (-177, -179)),
-    case("3_2_48t", 997, (5.9, 6.0), (-89, -93), (-180, -179)),
-    case("3_2_48t", 6997, (5.6, 6.8), (-90, -88), (-180, -179)),
-    case("3_2_48t", 11997, (5.4, 7.4), (-92, -81), (-180, -179)),
+    case("3_2_48t", 997, (5.9, 4.4), (-89, -83), (-180, -182)),
+    case("3_2_48t", 6997, (5.6, 4.6), (-90, -83), (-180, -182)),
+    case("3_2_48t", 11997, (5.4, 4.7), (-92, -77), (-180, -182)),
     case("3_72t_scalar_xs2", 997, (0.501, 0.501), (-175, -80), (-194, -194)),
     case("3_72t_scalar_xs2", 6997, (0.501, 0.501), (-175, -68), (-194, -194)),
     case("3_72t_scalar_xs3", 997, (0.501, 0.501), (-175, -80), (-194, -194)),
@@ -209,7 +210,7 @@ def test_voice_spec_stimuli(name, atol, tmp_path):
     case("3_96t", (6.4, 2.1)),
     case("3_72t", (4.3, 3.7)),
     case("3_2_96t", (5.0, 2.9)),
-    case("3_2_48t", (4.4, 2.9)),
+    case("3_2_48t", (4.4, 2.5)),
     case("3_72t_scalar_xs2", (0.501, 0.501)),
     case("3_72t_scalar_xs3", (0.501, 0.501)),
 ])

@@ -53,7 +53,7 @@ def check_voice():
     for name, tables in (("3_96t", design.tables_3(96)),
                          ("3_72t", design.tables_3(72)),
                          ("3_2_96t", design.tables_2_3()),
-                         ("3_2_48t", (design.table_2_3_48t(),))):
+                         ("3_2_48t", design.tables_2_3_48t())):
         for direction, table in zip(("ds", "us"), tables):
             try:
                 l1 = design.check_vpu_table(table)

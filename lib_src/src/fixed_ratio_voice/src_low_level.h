@@ -50,6 +50,38 @@ int64_t fir_s32_24t_cpu(int64_t acc, int32_t * state, const int32_t * coef, int3
  * @param acc       64-bit accumulator to add the result to
  * @param samples   Samples array
  * @param coef      FIR coefficients array
+ * @note Both samples and coef has to have 16 values int32_t in them
+ * @note Both samples and coef have to be word aligned
+ * @note Lanes 0 - 6 (products i and i + 8 for i < 7) must not exceed the int32_t range
+ * @return          acc + result
+ */
+int64_t conv_s32_16t(int64_t acc, const int32_t * samples, const int32_t * coef);
+
+/**
+ * @brief Performs VPU-optimised FIR filtering for s32 type integers, accumulating into 64 bits
+ *
+ * Shifts new_samp into the state, then behaves as conv_s32_16t(). The result is added to acc.
+ *
+ * @param acc       64-bit accumulator to add the result to
+ * @param state     State that keep previous samples
+ * @param coef      FIR coefficients array
+ * @param new_samp  New sample to put in the state
+ * @note Both state and coef has to have 16 values int32_t in them
+ * @note Both state and coef have to be word aligned
+ * @note Lanes 0 - 6 (products i and i + 8 for i < 7) must not exceed the int32_t range
+ * @return          acc + result
+ */
+int64_t fir_s32_16t(int64_t acc, int32_t * state, const int32_t * coef, int32_t new_samp);
+
+/**
+ * @brief Performs VPU-optimised convolution for s32 type integers, accumulating into 64 bits
+ *
+ * The products are accumulated in 8 40-bit VPU lanes, and the 8 lanes are summed
+ * exactly and added to acc.
+ *
+ * @param acc       64-bit accumulator to add the result to
+ * @param samples   Samples array
+ * @param coef      FIR coefficients array
  * @note Both samples and coef has to have 24 values int32_t in them
  * @note Both samples and coef have to be word aligned
  * @note Lanes 0 - 6 (products i, i + 8, ... for i < 7) must not exceed the int32_t range

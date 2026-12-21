@@ -5,9 +5,10 @@ UNRELEASED
 ----------
 
   * ADDED: ``SRC_USE_VPU`` may be set in an optional application ``src_conf.h``
-  * ADDED: src_ds_2_3_48t, a 48 tap VPU 48 -> 32 kHz downsampler, with
-    push_s32_24t and the coeffs_src_ds_2_3_48t table: +-0.02 dB up to 6 kHz and
-    80 dB from 10 kHz (at a 48 kHz filter rate)
+  * ADDED: src_ds_2_3_48t and src_us_3_2_48t, 48 tap VPU 48 <-> 32 kHz SRCs,
+    with push_s32_24t, fir_s32_16t, conv_s32_16t and the coeffs_src_ds_2_3_48t
+    and coeffs_src_us_3_2_48t tables: +-0.02 dB up to 6 kHz and 80 dB from
+    10 kHz (at a 48 kHz filter rate)
   * ADDED: ``python -m lib_src.coefs`` generates and checks the coefficient tables
   * CHANGED: SSRC and voice SRC tests compare with a scipy reference resampler
   * FIXED: VPU voice SRC outputs saturate, and their coefficients are rounded
