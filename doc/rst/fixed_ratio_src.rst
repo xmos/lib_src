@@ -183,8 +183,8 @@ implementation.
 .. include:: ../../tests/sim_tests/mips_tables/fixed_voice_mips_table.rst
 
 The following XS3 memory measurements use the configuration and method
-described in :ref:`xs3_memory_measurement`. The VPU profile covers all six
-functions together.
+described in :ref:`xs3_memory_measurement`. Each profile covers a downsampler
+and upsampler pair.
 
 .. include:: ../../tests/firmware/test_memory_usage/tables/fixed_voice_memory_table.rst
 
