@@ -81,8 +81,10 @@ MEMORY_PROFILES = (
     ("ssrc_vpu", "HiFi SSRC (VPU)"),
     ("fixed_ds3", "Fixed-factor-of-3 downsampler"),
     ("fixed_os3", "Fixed-factor-of-3 upsampler"),
-    ("fixed_voice", "Voice SRC, 72 tap functions (scalar)"),
-    ("fixed_vpu_poly", "Voice SRC, all functions (VPU)"),
+    ("fixed_3_72t_scalar", "Voice SRC, factor of 3, 72 taps (scalar)"),
+    ("fixed_3_72t_vpu", "Voice SRC, factor of 3, 72 taps (VPU)"),
+    ("fixed_3_96t", "Voice SRC, factor of 3, 96 taps (VPU)"),
+    ("fixed_3_2_96t", "Voice SRC, factor of 3/2, 96 taps (VPU)"),
     ("async_fifo", "Asynchronous FIFO and timestamp interpolation"),
     ("asrc_task", "ASRC task API (includes ASRC)"),
 )
@@ -90,7 +92,8 @@ MEMORY_TABLES = {
     "ssrc_memory_table.rst": ("ssrc_scalar", "ssrc_vpu"),
     "asrc_memory_table.rst": ("asrc_scalar", "asrc_vpu"),
     "fixed_hifi_memory_table.rst": ("fixed_ds3", "fixed_os3"),
-    "fixed_voice_memory_table.rst": ("fixed_voice", "fixed_vpu_poly"),
+    "fixed_voice_memory_table.rst": (
+        "fixed_3_72t_scalar", "fixed_3_72t_vpu", "fixed_3_96t", "fixed_3_2_96t"),
     "async_fifo_memory_table.rst": ("async_fifo",),
     "asrc_task_memory_table.rst": ("asrc_task",),
 }

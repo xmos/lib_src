@@ -8,13 +8,23 @@
      - Stack
      - Library data
      - Total
-   * - Voice SRC, 72 tap functions (scalar)
+   * - Voice SRC, factor of 3, 72 taps (scalar)
      - 720
      - 64
      - 584
      - 1368
-   * - Voice SRC, all functions (VPU)
-     - 1600
-     - 88
-     - 1544
-     - 3232
+   * - Voice SRC, factor of 3, 72 taps (VPU)
+     - 496
+     - 80
+     - 584
+     - 1160
+   * - Voice SRC, factor of 3, 96 taps (VPU)
+     - 512
+     - 80
+     - 776
+     - 1368
+   * - Voice SRC, factor of 3/2, 96 taps (VPU)
+     - 816
+     - 80
+     - 776
+     - 1672

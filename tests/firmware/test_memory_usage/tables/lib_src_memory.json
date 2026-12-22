@@ -39,6 +39,26 @@
     "data": 616,
     "stack": 644
   },
+  "baseline_fixed_3_2_96t": {
+    "code": 508,
+    "data": 412,
+    "stack": 644
+  },
+  "baseline_fixed_3_72t_scalar": {
+    "code": 508,
+    "data": 380,
+    "stack": 644
+  },
+  "baseline_fixed_3_72t_vpu": {
+    "code": 508,
+    "data": 380,
+    "stack": 644
+  },
+  "baseline_fixed_3_96t": {
+    "code": 508,
+    "data": 476,
+    "stack": 644
+  },
   "baseline_fixed_ds3": {
     "code": 508,
     "data": 1300,
@@ -47,16 +67,6 @@
   "baseline_fixed_os3": {
     "code": 508,
     "data": 520,
-    "stack": 644
-  },
-  "baseline_fixed_voice": {
-    "code": 508,
-    "data": 380,
-    "stack": 644
-  },
-  "baseline_fixed_vpu_poly": {
-    "code": 508,
-    "data": 1268,
     "stack": 644
   },
   "baseline_ssrc_scalar": {
@@ -69,6 +79,26 @@
     "data": 4432,
     "stack": 644
   },
+  "fixed_3_2_96t": {
+    "code": 1324,
+    "data": 1188,
+    "stack": 724
+  },
+  "fixed_3_72t_scalar": {
+    "code": 1228,
+    "data": 964,
+    "stack": 708
+  },
+  "fixed_3_72t_vpu": {
+    "code": 1004,
+    "data": 964,
+    "stack": 724
+  },
+  "fixed_3_96t": {
+    "code": 1020,
+    "data": 1252,
+    "stack": 724
+  },
   "fixed_ds3": {
     "code": 1428,
     "data": 1876,
@@ -78,16 +108,6 @@
     "code": 1416,
     "data": 1100,
     "stack": 708
-  },
-  "fixed_voice": {
-    "code": 1228,
-    "data": 964,
-    "stack": 708
-  },
-  "fixed_vpu_poly": {
-    "code": 2108,
-    "data": 2812,
-    "stack": 732
   },
   "ssrc_scalar": {
     "code": 5264,

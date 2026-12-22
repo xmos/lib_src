@@ -66,10 +66,12 @@ static struct {
 } app;
 #elif MEMORY_USAGE_API == 6
 static struct {
-    int32_t in3[3], out3[3];
-    int32_t coefs24[3][24], state24[3][24];
-    int32_t state32[3][32];
-    int32_t state48[48];
+    int32_t state[COEFFS_SRC_DS_3_96T_NUM_PHASES][COEFFS_SRC_DS_3_96T_TAPS_PER_PHASE];
+} app;
+#elif MEMORY_USAGE_API == 8
+static struct {
+    int32_t state_ds[COEFFS_SRC_DS_2_3_96T_TAPS_PER_PHASE];
+    int32_t state_us[COEFFS_SRC_US_3_2_96T_TAPS_PER_PHASE];
 } app;
 #elif MEMORY_USAGE_API == 7
 static struct {
@@ -147,22 +149,16 @@ int main(void)
     src_us_3_72t(out3, in3, coeffs_src_us_3_72t, data[0]);
     return in3[0] + in3[1] + in3[2];
 #elif MEMORY_USAGE_API == 6
-    int32_t *in3 = app.in3, *out3 = app.out3;
-    int32_t (*coefs24)[24] = app.coefs24, (*state24)[24] = app.state24;
-    int32_t (*state32)[32] = app.state32, *state48 = app.state48;
-    push_s32_48t(state48, in3[0]);
-    src_ds_3_72t(in3, out3, coefs24, state24);
-    src_us_3_72t(in3, out3, coefs24, state24[0]);
-    src_ds_3_96t(in3, out3, coeffs_src_ds_3_96t, state32);
-    src_us_3_96t(in3, out3, coeffs_src_us_3_96t, state32[0]);
-    src_ds_2_3_96t(in3, out3, coeffs_src_ds_2_3_96t, state48);
-    src_us_3_2_96t(in3, out3, coeffs_src_us_3_2_96t, state32[0]);
-    int64_t acc = conv_s32_24t(0, state24[0], coefs24[0]);
-    acc = fir_s32_24t(acc, state24[0], coefs24[0], in3[0]);
-    acc = conv_s32_32t(acc, state32[0], coeffs_src_ds_3_96t[0]);
-    acc = fir_s32_32t(acc, state32[0], coeffs_src_ds_3_96t[0], in3[0]);
-    acc = fir_s32_48t(acc, state48, coeffs_src_ds_2_3_96t[0], in3[0]);
-    return (int)acc;
+    int32_t (*data)[COEFFS_SRC_DS_3_96T_TAPS_PER_PHASE] = app.state;
+    int32_t in3[3] = {0}, out3[3];
+    src_ds_3_96t(in3, out3, coeffs_src_ds_3_96t, data);
+    src_us_3_96t(out3, in3, coeffs_src_us_3_96t, data[0]);
+    return in3[0] + in3[1] + in3[2];
+#elif MEMORY_USAGE_API == 8
+    int32_t in3[3] = {0}, out3[3];
+    src_ds_2_3_96t(in3, out3, coeffs_src_ds_2_3_96t, app.state_ds);
+    src_us_3_2_96t(out3, in3, coeffs_src_us_3_2_96t, app.state_us);
+    return in3[0] + in3[1] + in3[2];
 #elif MEMORY_USAGE_API == 7
     int32_t *samples = app.samples;
     asynchronous_fifo_t *fifo = (asynchronous_fifo_t *)app.storage;
