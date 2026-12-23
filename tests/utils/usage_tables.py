@@ -55,17 +55,14 @@ SCALAR_VOICE = (
     ("src_ds_3_72t", 1),
     ("src_us_3_72t", 1),
 )
-SCALAR_VOICE_CONVERSIONS = (
-    ("48 kHz to 16 kHz (``src_ds_3_72t``)", ("src_ds_3_72t",)),
-    ("16 kHz to 48 kHz (``src_us_3_72t``)", ("src_us_3_72t",)),
-)
+# (function, output to input rate ratio, taps)
 VPU_VOICE = (
-    ("src_ds_3_72t", "48 kHz to 16 kHz"),
-    ("src_us_3_72t", "16 kHz to 48 kHz"),
-    ("src_ds_3_96t", "48 kHz to 16 kHz"),
-    ("src_us_3_96t", "16 kHz to 48 kHz"),
-    ("src_ds_2_3_96t", "48 kHz to 32 kHz"),
-    ("src_us_3_2_96t", "32 kHz to 48 kHz"),
+    ("src_ds_3_72t", "1/3", 72),
+    ("src_us_3_72t", "3", 72),
+    ("src_ds_3_96t", "1/3", 96),
+    ("src_us_3_96t", "3", 96),
+    ("src_ds_2_3_96t", "2/3", 96),
+    ("src_us_3_2_96t", "3/2", 96),
 )
 # The (suite, call) results each fixed ratio MIPS run must produce
 FIXED_RATIO_CALLS = {
@@ -73,7 +70,7 @@ FIXED_RATIO_CALLS = {
     | {(SCALAR_VOICE_SUITE, name) for name, _ in SCALAR_VOICE},
 }
 FIXED_RATIO_CALLS["xs3a"] = FIXED_RATIO_CALLS["xs2a"] | {
-    ("fixed_voice", name) for name, _ in VPU_VOICE
+    ("fixed_voice", name) for name, _, _ in VPU_VOICE
 }
 
 MEMORY_FIELDS = ("stack", "code", "data")
@@ -203,72 +200,37 @@ def scalar_voice_cycles(reference, architecture, name):
 
 
 def render_fixed_voice(reference):
-    calls = dict(SCALAR_VOICE)
     lines = [
         ".. _fig_fixed_voice_mhz:",
         "",
-        ".. list-table:: Voice SRC usage per channel (MHz): "
-        "Scalar (xcore-200 and XS3)",
+        ".. list-table:: Voice SRC usage per channel",
         "   :header-rows: 1",
         "   :width: 100%",
-        "   :widths: 46 27 27",
-        "",
-        "   * - Conversion",
-        "     - xcore-200",
-        "     - XS3",
-    ]
-    for conversion, names in SCALAR_VOICE_CONVERSIONS:
-        lines.append(f"   * - {conversion}")
-        for architecture in ("xs2a", "xs3a"):
-            cycles = sum(
-                calls[name] * scalar_voice_cycles(reference, architecture, name)
-                for name in names
-            )
-            lines.append(f"     - {frame_mhz(cycles)}")
-    lines.extend((
-        "",
-        ".. list-table:: Voice SRC thread cycles per call: "
-        "Scalar (xcore-200 and XS3)",
-        "   :header-rows: 1",
-        "   :width: 100%",
-        "   :widths: 46 18 18 18",
+        "   :widths: 26 10 10 22 16 16",
         "",
         "   * - Function",
-        "     - Calls per 16 kHz sample",
-        "     - xcore-200",
-        "     - XS3",
-    ))
-    for name, count in SCALAR_VOICE:
-        lines.extend((f"   * - ``{name}``", f"     - {count}"))
-        lines.extend(
-            f"     - {whole_cycles(scalar_voice_cycles(reference, arch, name))}"
-            for arch in ("xs2a", "xs3a")
-        )
-    return "\n".join(lines)
-
-
-def render_fixed_vpu(reference):
-    lines = [
-        ".. _fig_fixed_vpu_mhz:",
-        "",
-        ".. list-table:: Voice SRC usage per channel (MHz): XS3 VPU",
-        "   :header-rows: 1",
-        "   :width: 100%",
-        "   :widths: 34 30 18 18",
-        "",
-        "   * - Function",
-        "     - Conversion",
+        "     - Ratio",
+        "     - Taps",
+        "     - Implementation",
         "     - Thread cycles per call",
         "     - MHz",
     ]
-    for name, conversion in VPU_VOICE:
-        cycles = voice_cycles(reference, "xs3a", name)
-        lines.extend((
-            f"   * - ``{name}``",
-            f"     - {conversion}",
-            f"     - {whole_cycles(cycles)}",
-            f"     - {frame_mhz(cycles)}",
-        ))
+    scalar = dict(SCALAR_VOICE)
+    for name, ratio, taps in VPU_VOICE:
+        rows = []
+        if name in scalar:
+            rows = [(f"{arch} scalar", scalar_voice_cycles(reference, key, name))
+                    for key, arch in (("xs2a", "xcore-200"), ("xs3a", "XS3"))]
+        rows.append(("XS3 VPU", voice_cycles(reference, "xs3a", name)))
+        for implementation, cycles in rows:
+            lines.extend((
+                f"   * - ``{name}``",
+                f"     - {ratio}",
+                f"     - {taps}",
+                f"     - {implementation}",
+                f"     - {whole_cycles(cycles)}",
+                f"     - {frame_mhz(cycles)}",
+            ))
     return "\n".join(lines)
 
 
@@ -325,8 +287,7 @@ MIPS_TABLES = {
     "asrc_mips_table.rst": lambda reference: render_mrhf("asrc", reference),
     "ssrc_mips_table.rst": lambda reference: render_mrhf("ssrc", reference),
     "fixed_hifi_mips_table.rst": render_fixed_hifi,
-    "fixed_voice_mips_table.rst": lambda reference: "\n\n".join(
-        (render_fixed_voice(reference), render_fixed_vpu(reference))),
+    "fixed_voice_mips_table.rst": render_fixed_voice,
 }
 
 
