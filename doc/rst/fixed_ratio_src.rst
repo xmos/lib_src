@@ -104,42 +104,45 @@ The voice quality SRC components convert by a fixed factor of 3, between 48 kHz 
     :header-rows: 1
 
     * - Function
-      - Conversion
+      - Ratio
       - Taps
+      - Conversion
       - Architectures
     * - ``src_ds_3_72t``
-      - 48 kHz to 16 kHz
+      - 1/3
       - 72
+      - 48 kHz to 16 kHz
       - xcore-200 and XS3
     * - ``src_us_3_72t``
-      - 16 kHz to 48 kHz
+      - 3
       - 72
+      - 16 kHz to 48 kHz
       - xcore-200 and XS3
     * - ``src_ds_3_96t``
-      - 48 kHz to 16 kHz
+      - 1/3
       - 96
+      - 48 kHz to 16 kHz
       - XS3
     * - ``src_us_3_96t``
-      - 16 kHz to 48 kHz
+      - 3
       - 96
+      - 16 kHz to 48 kHz
       - XS3
     * - ``src_ds_2_3_96t``
-      - 48 kHz to 32 kHz
+      - 2/3
       - 96
+      - 48 kHz to 32 kHz
       - XS3
     * - ``src_us_3_2_96t``
-      - 32 kHz to 48 kHz
+      - 3/2
       - 96
+      - 32 kHz to 48 kHz
       - XS3
 
 The 96 tap functions always use the VPU. ``SRC_USE_VPU`` selects the VPU (the XS3 default) or the
 scalar implementation of the 72 tap functions, which are not bit-exact with each other; set it as
 described in :ref:`src_configuration`. The low level kernels in ``src_low_level.h`` do not depend on
 ``SRC_USE_VPU``.
-
-.. warning::
-    The 72 tap functions have been deprecated. For new designs targeting VPU-equipped XS3 devices,
-    use the 96 tap functions, which provide better voice quality. See `ff3_voice_vpu_hdr`_.
 
 The filters have linear phase. They minimise the stopband energy plus a small weight on the passband
 error, within limits on the passband ripple and the stopband level. The weight lowers the average
@@ -193,31 +196,63 @@ Fixed factor of 3, 72 taps
 
 The 72 tap filter is in ``coeffs_src_3_72t.h``. For 48 kHz and 16 kHz, its ripple is at most
 0.19 dB up to 7 kHz and 0.05 dB up to 6.3 kHz, its gain is -2.95 dB at 7.5 kHz and -10.4 dB at
-8 kHz, and its attenuation is at least 69 dB from 9 kHz.
+8 kHz, and its attenuation is at least 69 dB from 9 kHz. The filter specification is shown in
+:numref:`src_3_72t_filter`.
+
+.. _src_3_72t_filter:
+.. list-table:: Fixed Factor of 3 Voice 72 tap SRC characteristics
+    :header-rows: 1
+
+    * - Filter
+      - Passband
+      - Stopband
+      - Ripple
+      - Attenuation
+      - Taps
+    * - src_ds_3_72t
+      - 0.4375
+      - 0.5625
+      - ±0.19 dB
+      - 69 dB min
+      - 72
+    * - src_us_3_72t
+      - 0.4375
+      - 0.5625
+      - ±0.19 dB
+      - 69 dB min
+      - 72
 
 ..
   .. doxygenvariable:: coeffs_src_ds_3_72t
   .. doxygenvariable:: coeffs_src_us_3_72t
 
 The downsampler uses the table ``coeffs_src_ds_3_72t`` and the upsampler ``coeffs_src_us_3_72t``.
-The coefficient tables and the delay lines must be 8 byte aligned.
+The coefficient tables and the delay lines must be 8 byte aligned. The filter characteristics are
+shown in :numref:`src_3_72t` and :numref:`src_3_72t_pb`.
 
-.. doxygengroup:: src_ds_3_72t
+.. _src_3_72t:
+.. figure:: images/src_3_72t.png
+   :width: 80%
+
+   Fixed Factor of 3 Voice 72 tap SRC filter response
+
+.. _src_3_72t_pb:
+.. figure:: images/src_3_72t_pb.png
+  :width: 80%
+
+  Fixed Factor of 3 Voice 72 tap SRC passband ripple
+
+.. doxygengroup:: src_3_72t
    :content-only:
-
-.. doxygengroup:: src_us_3_72t
-   :content-only:
-
-.. _ff3_voice_vpu_hdr:
 
 Fixed factor of 3, 96 taps
 ==========================
 
 The 96 tap filters use fewer cycles than the 72 tap scalar implementation and offer a much improved
 filter response. The gain is -1.9 dB at 7.5 kHz and -9.7 dB at 8 kHz. The filter specification is
-shown in :numref:`src_ff3_vpu_filter`.
+shown in :numref:`src_3_96t_filter`.
 
-.. _src_ff3_vpu_filter:
+.. _src_3_96t_filter:
 .. list-table:: Fixed Factor of 3 Voice VPU SRC characteristics
     :header-rows: 1
 
@@ -243,25 +278,22 @@ shown in :numref:`src_ff3_vpu_filter`.
 The fixed factor of 3 components produce three samples for each call passing one sample in the case
 of upsampling and produce a single sample for each call passing three samples in the case of
 downsampling. The downsampler uses the table ``coeffs_src_ds_3_96t`` and the upsampler
-``coeffs_src_us_3_96t``. The filter characteristics are shown in :numref:`src_ff3_vpu` and
-:numref:`src_ff3_vpu_pb`.
+``coeffs_src_us_3_96t``. The filter characteristics are shown in :numref:`src_3_96t` and
+:numref:`src_3_96t_pb`.
 
-.. _src_ff3_vpu:
-.. figure:: images/src_ff3_vpu.png
+.. _src_3_96t:
+.. figure:: images/src_3_96t.png
    :width: 80%
 
    Fixed Factor of 3 Voice VPU SRC filter response
 
-.. _src_ff3_vpu_pb:
-.. figure:: images/src_ff3_vpu_pb.png
+.. _src_3_96t_pb:
+.. figure:: images/src_3_96t_pb.png
   :width: 80%
 
   Fixed Factor of 3 Voice VPU SRC passband ripple
 
-.. doxygengroup:: src_ds_3_96t
-   :content-only:
-
-.. doxygengroup:: src_us_3_96t
+.. doxygengroup:: src_3_96t
    :content-only:
 
 Fixed factor of 3/2, 96 taps
@@ -270,9 +302,9 @@ Fixed factor of 3/2, 96 taps
 The fixed factor of 3/2 VPU sample rate converters use a rational factor polyphase architecture to
 achieve the non-integer rate ratio. Downsampling takes two phases while upsampling takes three. The
 filter is the 96 tap filter of the fixed factor of 3 SRCs, run at 96 kHz, or 48 kHz for conversion
-between 24 kHz and 16 kHz. The filter specification is shown in :numref:`src_ff3_2_vpu_filter`.
+between 24 kHz and 16 kHz. The filter specification is shown in :numref:`src_3_2_96t_filter`.
 
-.. _src_ff3_2_vpu_filter:
+.. _src_3_2_96t_filter:
 .. list-table:: Fixed Factor of 3/2 Voice VPU SRC characteristics
     :header-rows: 1
 
@@ -299,24 +331,21 @@ The fixed factor of 3/2 components produce three samples for each call passing t
 case of upsampling and produce two samples for each call passing three samples in the case of
 downsampling. The downsampler uses the table ``coeffs_src_ds_2_3_96t``, which includes the x2
 interpolation gain, and the upsampler ``coeffs_src_us_3_2_96t``. The filter characteristics are
-shown in :numref:`src_ff3_2_vpu` and :numref:`src_ff3_2_vpu_pb`.
+shown in :numref:`src_3_2_96t` and :numref:`src_3_2_96t_pb`.
 
-.. _src_ff3_2_vpu:
-.. figure:: images/src_rat_vpu.png
+.. _src_3_2_96t:
+.. figure:: images/src_3_2_96t.png
    :width: 80%
 
    Fixed Factor of 3/2 Voice VPU SRC filter response
 
-.. _src_ff3_2_vpu_pb:
-.. figure:: images/src_rat_vpu_pb.png
+.. _src_3_2_96t_pb:
+.. figure:: images/src_3_2_96t_pb.png
   :width: 80%
 
   Fixed Factor of 3/2 Voice VPU SRC passband ripple
 
-.. doxygengroup:: src_ds_2_3_96t
-   :content-only:
-
-.. doxygengroup:: src_us_3_2_96t
+.. doxygengroup:: src_3_2_96t
    :content-only:
 
 .. _fixed_ratio_mips_measurement:

@@ -65,9 +65,9 @@ static inline int32_t src_round_sat_q30_s64_to_s32(int64_t acc)
 // capters 10.1 - 10.7, 10.10 - 10.11
 
 /**
- * \addtogroup src_ds_3_72t src_ds_3_72t
+ * \addtogroup src_3_72t src_3_72t
  *
- * The public API for using SRC.
+ * 72 tap fixed factor of 3 voice SRC.
  * @{
  */
 
@@ -100,15 +100,6 @@ static inline void src_ds_3_72t(int32_t samp_in[3], int32_t samp_out[1], const i
 #endif
 }
 
-/**@}*/ // END: addtogroup src_ds_3_72t
-
-/**
- * \addtogroup src_us_3_72t src_us_3_72t
- *
- * The public API for using SRC.
- * @{
- */
-
 /**
  * @brief Performs 72 taps polyphase fixed-factor-of-3 upsampling
  *
@@ -136,14 +127,14 @@ static inline void src_us_3_72t(int32_t samp_in[1], int32_t samp_out[3], const i
 #endif
 }
 
-/**@}*/ // END: addtogroup src_us_3_72t
+/**@}*/ // END: addtogroup src_3_72t
 
 #if defined(__XS3A__) || defined(__DOXYGEN__)
 
 /**
- * \addtogroup src_ds_3_96t src_ds_3_96t
+ * \addtogroup src_3_96t src_3_96t
  *
- * The public API for using SRC.
+ * 96 tap fixed factor of 3 voice SRC.
  * @{
  */
 
@@ -165,15 +156,6 @@ static inline void src_ds_3_96t(int32_t samp_in[3], int32_t samp_out[1], const i
     samp_out[0] = src_sat_s64_to_s32(acc);
 }
 
-/**@}*/ // END: addtogroup src_ds_3_96t
-
-/**
- * \addtogroup src_us_3_96t src_us_3_96t
- *
- * The public API for using SRC.
- * @{
- */
-
 /**
  * @brief Performs VPU-optimised 96 taps polyphase fixed-factor-of-3 upsampling
  *
@@ -192,13 +174,13 @@ static inline void src_us_3_96t(int32_t samp_in[1], int32_t samp_out[3], const i
     samp_out[2] = src_sat_s64_to_s32(conv_s32_32t(0, state_us, coeffs[0]));
 }
 
-/**@}*/ // END: addtogroup src_us_3_96t
+/**@}*/ // END: addtogroup src_3_96t
 
 
 /**
- * \addtogroup src_ds_2_3_96t src_ds_2_3_96t
+ * \addtogroup src_3_2_96t src_3_2_96t
  *
- * The public API for using SRC.
+ * 96 tap fixed factor of 3/2 voice SRC.
  * @{
  */
 
@@ -219,16 +201,6 @@ static inline void src_ds_2_3_96t(int32_t samp_in[3], int32_t samp_out[2], const
     samp_out[1] = src_sat_s64_to_s32(fir_s32_48t(0, state_ds, coeffs[1], samp_in[2]));
 }
 
-/**@}*/ // END: addtogroup src_ds_2_3_96t
-
-
-/**
- * \addtogroup src_us_3_2_96t src_us_3_2_96t
- *
- * The public API for using SRC.
- * @{
- */
-
 /**
  * @brief Performs VPU-optimised 96 taps polyphase rational factor 3/2 upsampling
  *
@@ -247,7 +219,7 @@ static inline void src_us_3_2_96t(int32_t samp_in[2], int32_t samp_out[3], const
     samp_out[2] = src_sat_s64_to_s32(fir_s32_32t(0, state_us, coeffs[1], samp_in[1]));
 }
 
-/**@}*/ // END: addtogroup src_us_3_2_96t
+/**@}*/ // END: addtogroup src_3_2_96t
 
 #endif // __XS3A__
 
