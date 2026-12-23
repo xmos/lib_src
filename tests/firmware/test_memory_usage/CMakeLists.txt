@@ -40,6 +40,7 @@ memory_profile(fixed_3_72t_scalar 5 0)
 memory_profile(fixed_3_72t_vpu 5 1)
 memory_profile(fixed_3_96t 6 1)
 memory_profile(fixed_3_2_96t 8 1)
+memory_profile(fixed_3_2_48t 10 1)
 memory_profile(async_fifo 7 0)
 memory_profile(asrc_task 9 1)
 

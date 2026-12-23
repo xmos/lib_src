@@ -36,6 +36,8 @@ static int32_t ALIGNMENT(8) state_ds_3_96t[COEFFS_SRC_DS_3_96T_NUM_PHASES][COEFF
 static int32_t ALIGNMENT(8) state_us_3_96t[COEFFS_SRC_DS_3_96T_TAPS_PER_PHASE];
 static int32_t ALIGNMENT(8) state_ds_2_3_96t[COEFFS_SRC_DS_2_3_96T_TAPS_PER_PHASE];
 static int32_t ALIGNMENT(8) state_us_3_2_96t[COEFFS_SRC_US_3_2_96T_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_ds_2_3_48t[COEFFS_SRC_DS_2_3_48T_TAPS_PER_PHASE];
+static int32_t ALIGNMENT(8) state_us_3_2_48t[COEFFS_SRC_US_3_2_48T_TAPS_PER_PHASE];
 #endif
 
 static NOINLINE void call_empty(void)
@@ -94,6 +96,16 @@ static NOINLINE void call_src_us_3_2_96t(void)
 {
     src_us_3_2_96t(vpu_in, vpu_out, coeffs_src_us_3_2_96t, state_us_3_2_96t);
 }
+
+static NOINLINE void call_src_ds_2_3_48t(void)
+{
+    src_ds_2_3_48t(vpu_in, vpu_out, coeffs_src_ds_2_3_48t, state_ds_2_3_48t);
+}
+
+static NOINLINE void call_src_us_3_2_48t(void)
+{
+    src_us_3_2_48t(vpu_in, vpu_out, coeffs_src_us_3_2_48t, state_us_3_2_48t);
+}
 #endif
 
 #define TIME_CALLS(timer, fn) ({                    \
@@ -135,6 +147,8 @@ int main(void)
     REPORT(timer, empty, "fixed_voice", src_us_3_96t);
     REPORT(timer, empty, "fixed_voice", src_ds_2_3_96t);
     REPORT(timer, empty, "fixed_voice", src_us_3_2_96t);
+    REPORT(timer, empty, "fixed_voice", src_ds_2_3_48t);
+    REPORT(timer, empty, "fixed_voice", src_us_3_2_48t);
 #endif
 
     hwtimer_free(timer);

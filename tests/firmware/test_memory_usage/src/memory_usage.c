@@ -73,6 +73,11 @@ static struct {
     int32_t state_ds[COEFFS_SRC_DS_2_3_96T_TAPS_PER_PHASE];
     int32_t state_us[COEFFS_SRC_US_3_2_96T_TAPS_PER_PHASE];
 } app;
+#elif MEMORY_USAGE_API == 10
+static struct {
+    int32_t state_ds[COEFFS_SRC_DS_2_3_48T_TAPS_PER_PHASE];
+    int32_t state_us[COEFFS_SRC_US_3_2_48T_TAPS_PER_PHASE];
+} app;
 #elif MEMORY_USAGE_API == 7
 static struct {
     int64_t storage[ASYNCHRONOUS_FIFO_INT64_ELEMENTS(16, 2)];
@@ -158,6 +163,11 @@ int main(void)
     int32_t in3[3] = {0}, out3[3];
     src_ds_2_3_96t(in3, out3, coeffs_src_ds_2_3_96t, app.state_ds);
     src_us_3_2_96t(out3, in3, coeffs_src_us_3_2_96t, app.state_us);
+    return in3[0] + in3[1] + in3[2];
+#elif MEMORY_USAGE_API == 10
+    int32_t in3[3] = {0}, out3[3];
+    src_ds_2_3_48t(in3, out3, coeffs_src_ds_2_3_48t, app.state_ds);
+    src_us_3_2_48t(out3, in3, coeffs_src_us_3_2_48t, app.state_us);
     return in3[0] + in3[1] + in3[2];
 #elif MEMORY_USAGE_API == 7
     int32_t *samples = app.samples;

@@ -39,6 +39,11 @@
     "data": 616,
     "stack": 644
   },
+  "baseline_fixed_3_2_48t": {
+    "code": 508,
+    "data": 252,
+    "stack": 644
+  },
   "baseline_fixed_3_2_96t": {
     "code": 508,
     "data": 412,
@@ -78,6 +83,11 @@
     "code": 508,
     "data": 4432,
     "stack": 644
+  },
+  "fixed_3_2_48t": {
+    "code": 1196,
+    "data": 644,
+    "stack": 724
   },
   "fixed_3_2_96t": {
     "code": 1324,

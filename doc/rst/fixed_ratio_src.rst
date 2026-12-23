@@ -138,8 +138,18 @@ The voice quality SRC components convert by a fixed factor of 3, between 48 kHz 
       - 96
       - 32 kHz to 48 kHz
       - XS3
+    * - ``src_ds_2_3_48t``
+      - 2/3
+      - 48
+      - 48 kHz to 32 kHz
+      - XS3
+    * - ``src_us_3_2_48t``
+      - 3/2
+      - 48
+      - 32 kHz to 48 kHz
+      - XS3
 
-The 96 tap functions always use the VPU. ``SRC_USE_VPU`` selects the VPU (the XS3 default) or the
+The 96 and 48 tap functions always use the VPU. ``SRC_USE_VPU`` selects the VPU (the XS3 default) or the
 scalar implementation of the 72 tap functions, which are not bit-exact with each other; set it as
 described in :ref:`src_configuration`. The low level kernels in ``src_low_level.h`` do not depend on
 ``SRC_USE_VPU``.
@@ -346,6 +356,55 @@ shown in :numref:`src_3_2_96t` and :numref:`src_3_2_96t_pb`.
   Fixed Factor of 3/2 Voice VPU SRC passband ripple
 
 .. doxygengroup:: src_3_2_96t
+   :content-only:
+
+Fixed factor of 3/2, 48 taps
+============================
+
+The 48 tap SRCs use fewer cycles and less memory than the 96 tap SRCs, with a narrower passband. The
+filter runs at 96 kHz. Its gain is -1.9 dB at 14 kHz and -9.2 dB at 16 kHz. The filter specification
+is shown in :numref:`src_3_2_48t_filter`.
+
+.. _src_3_2_48t_filter:
+.. list-table:: Fixed Factor of 3/2 Voice 48 tap VPU SRC characteristics
+    :header-rows: 1
+
+    * - Filter
+      - Passband
+      - Stopband
+      - Ripple
+      - Attenuation
+      - Taps
+    * - src_ds_2_3_48t
+      - 0.375
+      - 0.625
+      - ±0.02 dB
+      - 80 dB min
+      - 48
+    * - src_us_3_2_48t
+      - 0.375
+      - 0.625
+      - ±0.02 dB
+      - 80 dB min
+      - 48
+
+The downsampler uses the table ``coeffs_src_ds_2_3_48t``, which includes the x2 interpolation gain,
+and the upsampler ``coeffs_src_us_3_2_48t``. The filter characteristics are shown in
+:numref:`src_3_2_48t` and :numref:`src_3_2_48t_pb`.
+
+.. _src_3_2_48t:
+.. figure:: images/src_3_2_48t.png
+   :width: 80%
+
+   Fixed Factor of 3/2 Voice 48 tap VPU SRC filter response
+
+.. _src_3_2_48t_pb:
+.. figure:: images/src_3_2_48t_pb.png
+  :width: 80%
+
+  Fixed Factor of 3/2 Voice 48 tap VPU SRC passband ripple
+
+.. doxygengroup:: src_3_2_48t
    :content-only:
 
 .. _fixed_ratio_mips_measurement:

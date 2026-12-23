@@ -7,7 +7,7 @@ The filter is named ``<factor>_<num_taps>t``. ``<factor>`` is ``3`` or the ratio
 factor ``3_2``. Each call writes ``coeffs_src_<filter>.c`` and ``.h``.
 For the factor of 3 the files hold the ``coeffs_src_ds_3_<num_taps>t`` and
 ``coeffs_src_us_3_<num_taps>t`` tables, for the rational factor
-``coeffs_src_ds_2_3_96t`` and ``coeffs_src_us_3_2_96t``.
+``coeffs_src_ds_2_3_<num_taps>t`` and ``coeffs_src_us_3_2_<num_taps>t``.
 
 Examples::
 
@@ -19,6 +19,9 @@ Examples::
 
     # Rational factor 2/3 and 3/2, 96 taps
     python -m lib_src.voice.generate 3_2_96t -o <output_dir>
+
+    # Rational factor 2/3 and 3/2, 48 taps
+    python -m lib_src.voice.generate 3_2_48t -o <output_dir>
 """
 import argparse
 from pathlib import Path
@@ -71,16 +74,17 @@ def generate(filter_name, output_dir):
              f"q30 coefficients for the 16 -> 48 kHz src_us_{filter_name}, "
              "including the x3 upsampling gain"),
         ]
-    elif filter_name == "3_2_96t":
+    elif filter_name in ("3_2_96t", "3_2_48t"):
         fs = design.FS_2_3
-        taps = design.lowpass_2_3()
-        ds, us = design.tables_2_3()
+        num_taps = 96 if filter_name == "3_2_96t" else 48
+        taps = design.lowpass_2_3(num_taps)
+        ds, us = design.tables_2_3(num_taps)
         tables = [
-            ("coeffs_src_ds_2_3_96t", ds,
-             "q30 coefficients for the 48 -> 32 kHz src_ds_2_3_96t, "
+            (f"coeffs_src_ds_2_3_{num_taps}t", ds,
+             f"q30 coefficients for the 48 -> 32 kHz src_ds_2_3_{num_taps}t, "
              "including the x2 interpolation gain"),
-            ("coeffs_src_us_3_2_96t", us,
-             "q30 coefficients for the 32 -> 48 kHz src_us_3_2_96t, "
+            (f"coeffs_src_us_3_2_{num_taps}t", us,
+             f"q30 coefficients for the 32 -> 48 kHz src_us_3_2_{num_taps}t, "
              "including the x3 upsampling gain"),
         ]
     else:
@@ -94,7 +98,7 @@ def generate(filter_name, output_dir):
 
 
 # The filters lib_src holds in src/fixed_ratio_voice
-LIBRARY_FILTERS = ["3_96t", "3_72t", "3_2_96t"]
+LIBRARY_FILTERS = ["3_96t", "3_72t", "3_2_96t", "3_2_48t"]
 
 LIBRARY_FILES = [f"fixed_ratio_voice/coeffs_src_{f}{ext}"
                  for f in LIBRARY_FILTERS for ext in (".c", ".h")]
