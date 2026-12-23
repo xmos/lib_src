@@ -30,6 +30,8 @@ lib_src components
     * Synchronous factor of 3 oversample function (``src_us_3_96t``)
     * Synchronous factor of 3/2 downsample function (``src_ds_2_3_96t``)
     * Synchronous factor of 3/2 oversample function (``src_us_3_2_96t``)
+    * Synchronous factor of 3/2 downsample function (``src_ds_2_3_48t``)
+    * Synchronous factor of 3/2 oversample function (``src_us_3_2_48t``)
 
   * Integration support:
 
@@ -107,6 +109,16 @@ architectures.
      - No
      - No
    * - ``src_us_3_2_96t``
+     - No
+     - Yes
+     - No
+     - No
+   * - ``src_ds_2_3_48t``
+     - No
+     - Yes
+     - No
+     - No
+   * - ``src_us_3_2_48t``
      - No
      - Yes
      - No

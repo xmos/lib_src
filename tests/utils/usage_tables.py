@@ -63,6 +63,8 @@ VPU_VOICE = (
     ("src_us_3_96t", "3", 96),
     ("src_ds_2_3_96t", "2/3", 96),
     ("src_us_3_2_96t", "3/2", 96),
+    ("src_ds_2_3_48t", "2/3", 48),
+    ("src_us_3_2_48t", "3/2", 48),
 )
 # The (suite, call) results each fixed ratio MIPS run must produce
 FIXED_RATIO_CALLS = {
@@ -85,6 +87,7 @@ MEMORY_PROFILES = (
     ("fixed_3_72t_vpu", "Voice SRC, factor of 3, 72 taps (VPU)"),
     ("fixed_3_96t", "Voice SRC, factor of 3, 96 taps (VPU)"),
     ("fixed_3_2_96t", "Voice SRC, factor of 3/2, 96 taps (VPU)"),
+    ("fixed_3_2_48t", "Voice SRC, factor of 3/2, 48 taps (VPU)"),
     ("async_fifo", "Asynchronous FIFO and timestamp interpolation"),
     ("asrc_task", "ASRC task API (includes ASRC)"),
 )
@@ -93,7 +96,8 @@ MEMORY_TABLES = {
     "asrc_memory_table.rst": ("asrc_scalar", "asrc_vpu"),
     "fixed_hifi_memory_table.rst": ("fixed_ds3", "fixed_os3"),
     "fixed_voice_memory_table.rst": (
-        "fixed_3_72t_scalar", "fixed_3_72t_vpu", "fixed_3_96t", "fixed_3_2_96t"),
+        "fixed_3_72t_scalar", "fixed_3_72t_vpu", "fixed_3_96t", "fixed_3_2_96t",
+        "fixed_3_2_48t"),
     "async_fifo_memory_table.rst": ("async_fifo",),
     "asrc_task_memory_table.rst": ("asrc_task",),
 }
