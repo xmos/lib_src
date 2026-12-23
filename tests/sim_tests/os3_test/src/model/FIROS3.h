@@ -30,9 +30,9 @@
 	#define		FIROS3_N_PHASES							3						// Number of output phases (3 as OS3 over-sample by 3)
 
 	// This filter has about 20dB attenuation at 8kHz -> For OS3 this is the recommended filter
-	#define		FIROS3_COEFS_FILE						"FilterData/firos3_144.dat"
+	#define		FIROS3_COEFFS							coeffs_src_us_3_144t
 	// This filter has more than 60dB attenuation at 8kHz
-	// #define		FIROS3_COEFS_FILE						"FilterData/firos3_b_144.dat"
+	// #define		FIROS3_COEFFS							coeffs_src_us_3_144t_b
 	
 
 
@@ -69,7 +69,7 @@
 
 			unsigned int							uiNLoops;		// Number of inner loop iterations
 			unsigned int							uiNCoefs;		// Number of coefficients
-			int*									piCoefs;		// Pointer to coefficients
+			const int*								piCoefs;		// Pointer to coefficients
 		} FIROS3Ctrl_t;
 
 		

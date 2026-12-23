@@ -21,6 +21,8 @@
 
 #include "src.h"
 #include "src_ff3_os3.h"
+#include "coeffs_src_3_144t.h"
+#include "coeffs_src_3_144t_b.h"
 #include "src_ff3_fir_inner_loop_asm.h"
 
 // ===========================================================================
@@ -31,16 +33,6 @@
 
 // State init value
 #define        SRC_OS3_STATE_INIT                        0
-
-// ===========================================================================
-//
-// Variables
-//
-// ===========================================================================
-
-int                    src_os3_coeffs[SRC_FF3_OS3_N_COEFS]     = {
-    #include SRC_FF3_OS3_COEFS_FILE
-};
 
 // ===========================================================================
 //
@@ -61,7 +53,7 @@ src_ff3_return_code_t src_os3_init(src_os3_ctrl_t* src_os3_ctrl)
     src_os3_ctrl->delay_offset      = (SRC_FF3_OS3_N_COEFS/SRC_FF3_OS3_N_PHASES);
     src_os3_ctrl->inner_loops       = ((SRC_FF3_OS3_N_COEFS/SRC_FF3_OS3_N_PHASES)>>1) / SRC_FF3_N_LOOPS_PER_ASM;    // Right shift due to 2 x 32bits read for coefs per inner loop and x3 over-sampler, so only 1/3rd of coefs length needed
     src_os3_ctrl->num_coeffs        = SRC_FF3_OS3_N_COEFS;
-    src_os3_ctrl->coeffs            = src_os3_coeffs;
+    src_os3_ctrl->coeffs            = (const int *)SRC_FF3_OS3_COEFFS;
 
     // Sync the FIROS3
     if (src_os3_sync(src_os3_ctrl) != SRC_FF3_NO_ERROR) {
@@ -106,7 +98,7 @@ src_ff3_return_code_t src_os3_input(src_os3_ctrl_t* src_os3_ctrl)
 src_ff3_return_code_t                src_os3_proc(src_os3_ctrl_t* src_os3_ctrl)
 {
     int*          data;
-    int*          coeffs;
+    const int*    coeffs;
     int           data0;
     __int64_t     accumulator;
 

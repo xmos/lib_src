@@ -3,10 +3,10 @@
 """
 Generate and check every lib_src coefficient table.
 
-- Voice: ``lib_src.voice.generate`` writes the coeffs_src_* files in fixed_ratio_voice.
+``lib_src.generate`` writes the coeffs_src_* files of each filter. ``lib_src.design`` asserts that
+the tables cannot overflow the implementations that use them.
 
-``--check`` regenerates into a temporary tree, compares with the committed files and
-checks the accumulator range of the voice tables.
+``--check`` regenerates into a temporary tree and compares with the committed files.
 
 Examples::
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .voice import design, generate
+from . import generate
 
 SRC_DIR = Path(__file__).resolve().parents[2] / "lib_src" / "src"
 
@@ -39,31 +39,6 @@ def read_taps(path):
     return np.array([int(v) for v in INT_RE.findall(text)], dtype=np.int64)
 
 
-def generated_files():
-    return [Path(p) for p in generate.LIBRARY_FILES]
-
-
-def write_all(out_dir):
-    generate.write_library_files(out_dir)
-
-
-def check_voice():
-    """Voice tables: the static Q rule of ``design.check_vpu_table``, which the generator also asserts."""
-    ok = True
-    for name, tables in (("3_96t", design.tables_3(96)),
-                         ("3_72t", design.tables_3(72)),
-                         ("3_2_96t", design.tables_2_3())):
-        for direction, table in zip(("ds", "us"), tables):
-            try:
-                l1 = design.check_vpu_table(table)
-            except AssertionError as e:
-                ok = False
-                print(f"{name} {direction} Q30 FAIL: {e}")
-                continue
-            print(f"{name} {direction} Q30 lane L1={l1:.3f} ok")
-    return ok
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Generate lib_src coefficient tables")
     parser.add_argument("--check", action="store_true",
@@ -71,21 +46,20 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if not args.check:
-        write_all(SRC_DIR)
+        generate.write_library_files(SRC_DIR)
         return 0
 
     stale = []
     with tempfile.TemporaryDirectory() as tmp:
-        write_all(tmp)
-        for rel in generated_files():
+        generate.write_library_files(tmp)
+        for rel in map(Path, generate.LIBRARY_FILES):
             gen = read_text(Path(tmp) / rel).replace("\r\n", "\n")
             com = SRC_DIR / rel
             if not com.exists() or read_text(com).replace("\r\n", "\n") != gen:
                 stale.append(str(rel))
     for rel in stale:
         print(f"Out of date: {rel}")
-    ok = check_voice()
-    return 0 if ok and not stale else 1
+    return 1 if stale else 0
 
 
 if __name__ == "__main__":

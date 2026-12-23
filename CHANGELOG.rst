@@ -5,12 +5,18 @@ UNRELEASED
 ----------
 
   * ADDED: ``SRC_USE_VPU`` may be set in an optional application ``src_conf.h``
-  * ADDED: ``python -m lib_src.coefs`` generates and checks the coefficient tables
-  * CHANGED: SSRC and voice SRC tests compare with a scipy reference resampler
+  * CHANGED: SSRC, HiFi fixed factor of 3 and voice SRC tests compare with a
+    scipy reference resampler
   * FIXED: VPU voice SRC outputs saturate, and their coefficients are rounded
   * CHANGED: fir_s32_* and conv_s32_* use an int64 accumulator
   * CHANGED: coeffs_src_ds_2_3_96t and all coeffs_src_us_* tables include the x2
     or x3 gain
+  * FIXED: HiFi DS3 and OS3 tables are Q30, so OS3 cannot wrap, and outputs round
+    to nearest
+  * CHANGED: HiFi DS3 and OS3 coefficients are generated C arrays, selected with
+    SRC_FF3_DS3_COEFFS and SRC_FF3_OS3_COEFFS. These replace the .dat files,
+    SRC_FF3_DS3_COEFS_FILE and SRC_FF3_OS3_COEFS_FILE
+  * CHANGED: The coeffs member of src_ds3_ctrl_t and src_os3_ctrl_t is const int *
   * ADDED: Support for VX4 (xcore-400) VPU optimisations in lib_src SSRC and ASRC
   * ADDED: Portable C implementations of the scalar SSRC/ASRC inner loops for
     xcore-400
@@ -23,12 +29,13 @@ UNRELEASED
   * ADDED: Documentation for memory usage of all APIs
   * FIXED: ASRC/SSRC stack multipliers allocating too much memory
   * REMOVED: Support for legacy cmake build system
-  * ADDED: lib_src.voice Python package with filter design and coefficient
-    generation for the voice fixed factor of 3 and 3/2 SRCs, and host-only
-    design tests
-  * CHANGED: Voice SRC coefficient files are now generated with
-    ``python -m lib_src.coefs`` (``python -m lib_src.voice.generate`` for one
-    filter). This replaces src_ff3_fir_gen.py, src_rat_fir_gen.py and
+  * ADDED: lib_src Python package with filter design and coefficient generation
+    for the HiFi fixed factor of 3 and the voice fixed factor of 3 and 3/2 SRCs,
+    and host-only design tests
+  * CHANGED: Voice and HiFi fixed factor of 3 coefficient files are generated
+    with ``python -m lib_src.coefs``, which ``--check`` compares with the
+    committed files (``python -m lib_src.generate`` for one filter). This
+    replaces src_ff3_fir_gen.py, src_rat_fir_gen.py and
     src_ff3v_fir_generator.py
   * CHANGED: Updated voice SRC filters with new coefficients.
   * REMOVED: Unused src_ff3_fir_coefs_debug and src_ff3v_fir_coefs_debug
@@ -44,11 +51,19 @@ UNRELEASED
   * CHANGED: The 72 tap voice coefficients are the C arrays coeffs_src_ds_3_72t
     and coeffs_src_us_3_72t, and src_ff3v_fir.h is removed
   * CHANGED: Merged src/fixed_factor_of_3_voice and src/fixed_factor_vpu_voice
-    into src/fixed_ratio_voice
-  * CHANGED: Renamed src_ff3_96t_ds/us to src_ds_3_96t/src_us_3_96t,
-    src_rat_2_3_96t_ds to src_ds_2_3_96t and src_rat_3_2_96t_us to
-    src_us_3_2_96t, and their coefficient tables to
-    coeffs_src_<ds|us>_<factor>_<taps>t
+    into src/fixed_ratio_voice, and renamed src/fixed_factor_of_3 to
+    src/fixed_factor_of_3_hifi
+  * CHANGED: Renamed src_ff3_72t_ds/us to src_ds_3_72t/src_us_3_72t,
+    src_ff3_96t_ds/us to src_ds_3_96t/src_us_3_96t, src_rat_2_3_96t_ds to
+    src_ds_2_3_96t and src_rat_3_2_96t_us to src_us_3_2_96t. The
+    src_ff3v_fir_coefs, src_ff3_fir_coefs, src_rat_fir_ds_coefs and
+    src_rat_fir_us_coefs tables are replaced by
+    coeffs_src_<ds|us>_<factor>_<taps>t, with separate tables for downsampling
+    and upsampling
+
+  * Changes to dependencies:
+
+    - lib_basix: Added dependency 0.1.1
 
 2.7.1
 -----

@@ -45,7 +45,7 @@ int sine_generate(int samples[], unsigned frames, unsigned channels, unsigned sa
     }
     int sine_table[MAX_SINE_SAMPLES];
     for (unsigned i = 0; i < table_size; ++i) {
-        sine_table[i] = (int)(0.9 * INT32_MAX * sin(2.0 * 3.141592653589793 * i / phase_period));
+        sine_table[i] = (int)lround(0.9 * INT32_MAX * sin(2.0 * 3.141592653589793 * i / phase_period));
     }
 
     unsigned base_phase = 0;
