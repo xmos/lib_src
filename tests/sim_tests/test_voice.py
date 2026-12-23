@@ -88,17 +88,17 @@ TAPS_DS_3_96T, TAPS_US_3_96T = (design.prototype(table, reverse=True).astype(np.
                                 for table in design.tables_3(96))
 TAPS_DS_3_72T, TAPS_US_3_72T = (design.prototype(table, reverse=True).astype(np.int64)
                                 for table in design.tables_3(72))
-TAPS_DS_2_3, TAPS_US_3_2 = (design.prototype(table).astype(np.int64)
-                            for table in design.tables_2_3())
+TAPS_DS_2_3_96T, TAPS_US_3_2_96T = (design.prototype(table).astype(np.int64)
+                                    for table in design.tables_2_3(96))
 TAPS_DS_2_3_48T, TAPS_US_3_2_48T = (design.prototype(table).astype(np.int64)
-                                    for table in design.tables_2_3_48t())
+                                    for table in design.tables_2_3(48))
 VOICE_3_72T = Voice(16000, TAPS_DS_3_72T, TAPS_US_3_72T, level=0.8, gain_taps=design.lowpass_3(72))
 
 # The names are the build configs in fixed_ratio_voice_test/CMakeLists.txt
 VOICES = {
     "3_96t": Voice(16000, TAPS_DS_3_96T, TAPS_US_3_96T, level=0.8),
     "3_72t": VOICE_3_72T,
-    "3_2_96t": Voice(32000, TAPS_DS_2_3, TAPS_US_3_2, level=0.9),
+    "3_2_96t": Voice(32000, TAPS_DS_2_3_96T, TAPS_US_3_2_96T, level=0.9),
     "3_2_48t": Voice(32000, TAPS_DS_2_3_48T, TAPS_US_3_2_48T, level=0.9),
     "3_72t_scalar_xs2": VOICE_3_72T,
     "3_72t_scalar_xs3": VOICE_3_72T,

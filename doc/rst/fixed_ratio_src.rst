@@ -131,22 +131,22 @@ The voice quality SRC components convert by a fixed factor of 3, between 48 kHz 
     * - ``src_ds_2_3_96t``
       - 2/3
       - 96
-      - 48 kHz to 32 kHz
+      - 48 kHz to 32 kHz, 24 kHz to 16 kHz
       - XS3
     * - ``src_us_3_2_96t``
       - 3/2
       - 96
-      - 32 kHz to 48 kHz
+      - 32 kHz to 48 kHz, 16 kHz to 24 kHz
       - XS3
     * - ``src_ds_2_3_48t``
       - 2/3
       - 48
-      - 48 kHz to 32 kHz
+      - 48 kHz to 32 kHz, 24 kHz to 16 kHz
       - XS3
     * - ``src_us_3_2_48t``
       - 3/2
       - 48
-      - 32 kHz to 48 kHz
+      - 32 kHz to 48 kHz, 16 kHz to 24 kHz
       - XS3
 
 The 96 and 48 tap functions always use the VPU. ``SRC_USE_VPU`` selects the VPU (the XS3 default) or the

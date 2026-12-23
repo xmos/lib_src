@@ -21,11 +21,9 @@ F_STOP_3 = 9000
 
 # Rational factor 2/3 and 3/2, 48 <-> 32 kHz, designed at 96 kHz
 FS_2_3 = 96000
-F_PASS_2_3 = 14000
-F_STOP_2_3 = 18000
-
-# The 48 tap 2/3 and 3/2 SRCs, at 96 kHz. 48 taps cannot reach the 14 and 18 kHz edges of the
-# 96 tap design, so the stopband starts at the image of a 12 kHz passband edge.
+F_PASS_2_3_96T = 14000
+F_STOP_2_3_96T = 18000
+# 48 taps cannot reach the band edges of the 96 tap design
 F_PASS_2_3_48T = 12000
 F_STOP_2_3_48T = 20000
 
@@ -180,20 +178,16 @@ def lowpass_3(num_taps):
     raise ValueError(f"no factor of 3 design with {num_taps} taps")
 
 
-def lowpass_2_3():
-    """
-    16 kHz low-pass prototype for the 48 <-> 32 kHz SRCs, with 96 taps.
-
-    Its band edges are the same fractions of its sample rate as those of the 96 tap factor of 3
-    design, so the taps are the same.
-    """
-    return lowpass_3(96)
-
-
-def lowpass_2_3_48t():
-    """16 kHz low-pass prototype for the 48 <-> 32 kHz SRCs, with 48 taps."""
-    return lowpass(48, FS_2_3, F_PASS_2_3_48T, F_STOP_2_3_48T, ripple_db=0.02, stop_db=-80,
-                   points=[])
+def lowpass_2_3(num_taps):
+    """16 kHz low-pass prototype for the 48 <-> 32 kHz SRCs, with 48 or 96 taps."""
+    if num_taps == 96:
+        # The band edges are the same fractions of the sample rate as those of the 96 tap factor
+        # of 3 design, so the taps are the same
+        return lowpass_3(96)
+    if num_taps == 48:
+        return lowpass(48, FS_2_3, F_PASS_2_3_48T, F_STOP_2_3_48T, ripple_db=0.02, stop_db=-80,
+                       points=[])
+    raise ValueError(f"no rational factor design with {num_taps} taps")
 
 
 def polyphase(taps, num_phases, reverse=False):
@@ -280,13 +274,7 @@ def tables_3(num_taps):
     return ds, us
 
 
-def tables_2_3():
-    """Q30 ds and us tables of the rational factor design."""
-    taps = lowpass_2_3()
-    return coeffs_2_3_q30(taps), coeffs_3_2_q30(taps)
-
-
-def tables_2_3_48t():
-    """Q30 ds and us tables of the 48 tap rational factor design."""
-    taps = lowpass_2_3_48t()
+def tables_2_3(num_taps):
+    """Q30 ds and us tables of the rational factor design with 48 or 96 taps."""
+    taps = lowpass_2_3(num_taps)
     return coeffs_2_3_q30(taps), coeffs_3_2_q30(taps)

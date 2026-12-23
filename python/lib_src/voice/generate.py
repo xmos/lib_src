@@ -74,34 +74,23 @@ def generate(filter_name, output_dir):
              f"q30 coefficients for the 16 -> 48 kHz src_us_{filter_name}, "
              "including the x3 upsampling gain"),
         ]
-    elif filter_name == "3_2_96t":
+    elif filter_name in ("3_2_96t", "3_2_48t"):
         fs = design.FS_2_3
-        taps = design.lowpass_2_3()
-        ds, us = design.tables_2_3()
+        num_taps = 96 if filter_name == "3_2_96t" else 48
+        taps = design.lowpass_2_3(num_taps)
+        ds, us = design.tables_2_3(num_taps)
         tables = [
-            ("coeffs_src_ds_2_3_96t", ds,
-             "q30 coefficients for the 48 -> 32 kHz src_ds_2_3_96t, "
+            (f"coeffs_src_ds_2_3_{num_taps}t", ds,
+             f"q30 coefficients for the 48 -> 32 kHz src_ds_2_3_{num_taps}t, "
              "including the x2 interpolation gain"),
-            ("coeffs_src_us_3_2_96t", us,
-             "q30 coefficients for the 32 -> 48 kHz src_us_3_2_96t, "
-             "including the x3 upsampling gain"),
-        ]
-    elif filter_name == "3_2_48t":
-        fs = design.FS_2_3
-        taps = design.lowpass_2_3_48t()
-        ds, us = design.tables_2_3_48t()
-        tables = [
-            ("coeffs_src_ds_2_3_48t", ds,
-             "q30 coefficients for the 48 -> 32 kHz src_ds_2_3_48t, "
-             "including the x2 interpolation gain"),
-            ("coeffs_src_us_3_2_48t", us,
-             "q30 coefficients for the 32 -> 48 kHz src_us_3_2_48t, "
+            (f"coeffs_src_us_3_2_{num_taps}t", us,
+             f"q30 coefficients for the 32 -> 48 kHz src_us_3_2_{num_taps}t, "
              "including the x3 upsampling gain"),
         ]
     else:
         raise ValueError(f"{filter_name} is not one of {', '.join(LIBRARY_FILTERS)}")
 
-    for _, table, _ in tables:
+    for table in (ds, us):
         design.check_vpu_table(table)
 
     codegen.write_coeffs_files(output_dir, file_name, tables, cmd, years)
