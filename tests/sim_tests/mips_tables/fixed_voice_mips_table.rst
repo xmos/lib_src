@@ -1,70 +1,73 @@
 .. _fig_fixed_voice_mhz:
 
-.. list-table:: Voice SRC usage per channel (MHz): Scalar (xcore-200 and XS3)
+.. list-table:: Voice SRC usage per channel
    :header-rows: 1
    :width: 100%
-   :widths: 46 27 27
-
-   * - Conversion
-     - xcore-200
-     - XS3
-   * - 48 kHz to 16 kHz (``src_ds_3_72t``)
-     - 3.80
-     - 3.78
-   * - 16 kHz to 48 kHz (``src_us_3_72t``)
-     - 3.56
-     - 3.56
-
-.. list-table:: Voice SRC thread cycles per call: Scalar (xcore-200 and XS3)
-   :header-rows: 1
-   :width: 100%
-   :widths: 46 18 18 18
+   :widths: 26 10 10 22 16 16
 
    * - Function
-     - Calls per 16 kHz sample
-     - xcore-200
-     - XS3
-   * - ``src_ds_3_72t``
-     - 1
-     - 237
-     - 236
-   * - ``src_us_3_72t``
-     - 1
-     - 222
-     - 222
-
-.. _fig_fixed_vpu_mhz:
-
-.. list-table:: Voice SRC usage per channel (MHz): XS3 VPU
-   :header-rows: 1
-   :width: 100%
-   :widths: 34 30 18 18
-
-   * - Function
-     - Conversion
+     - Ratio
+     - Taps
+     - Implementation
      - Thread cycles per call
      - MHz
    * - ``src_ds_3_72t``
-     - 48 kHz to 16 kHz
+     - 1/3
+     - 72
+     - xcore-200 scalar
+     - 237
+     - 3.80
+   * - ``src_ds_3_72t``
+     - 1/3
+     - 72
+     - XS3 scalar
+     - 236
+     - 3.78
+   * - ``src_ds_3_72t``
+     - 1/3
+     - 72
+     - XS3 VPU
      - 132
      - 2.12
    * - ``src_us_3_72t``
-     - 16 kHz to 48 kHz
+     - 3
+     - 72
+     - xcore-200 scalar
+     - 222
+     - 3.56
+   * - ``src_us_3_72t``
+     - 3
+     - 72
+     - XS3 scalar
+     - 222
+     - 3.56
+   * - ``src_us_3_72t``
+     - 3
+     - 72
+     - XS3 VPU
      - 114
      - 1.83
    * - ``src_ds_3_96t``
-     - 48 kHz to 16 kHz
+     - 1/3
+     - 96
+     - XS3 VPU
      - 147
      - 2.36
    * - ``src_us_3_96t``
-     - 16 kHz to 48 kHz
+     - 3
+     - 96
+     - XS3 VPU
      - 125
      - 2.00
    * - ``src_ds_2_3_96t``
-     - 48 kHz to 32 kHz
+     - 2/3
+     - 96
+     - XS3 VPU
      - 154
      - 2.47
    * - ``src_us_3_2_96t``
-     - 32 kHz to 48 kHz
+     - 3/2
+     - 96
+     - XS3 VPU
      - 142
      - 2.28

@@ -177,9 +177,8 @@ Voice resource utilisation
 ==========================
 
 Each function is called 16000 times per second for one channel. The MHz and thread cycles use the
-method described in :ref:`fixed_ratio_mips_measurement`. :numref:`fig_fixed_voice_mhz` shows the
-scalar implementation of the 72 tap functions and :numref:`fig_fixed_vpu_mhz` the VPU
-implementations.
+method described in :ref:`fixed_ratio_mips_measurement`. :numref:`fig_fixed_voice_mhz` shows each
+implementation.
 
 .. include:: ../../tests/sim_tests/mips_tables/fixed_voice_mips_table.rst
 
