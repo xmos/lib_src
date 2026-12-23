@@ -131,22 +131,22 @@ The voice quality SRC components convert by a fixed factor of 3, between 48 kHz 
     * - ``src_ds_2_3_96t``
       - 2/3
       - 96
-      - 48 kHz to 32 kHz, 24 kHz to 16 kHz
+      - 48 kHz to 32 kHz
       - XS3
     * - ``src_us_3_2_96t``
       - 3/2
       - 96
-      - 32 kHz to 48 kHz, 16 kHz to 24 kHz
+      - 32 kHz to 48 kHz
       - XS3
     * - ``src_ds_2_3_48t``
       - 2/3
       - 48
-      - 48 kHz to 32 kHz, 24 kHz to 16 kHz
+      - 48 kHz to 32 kHz
       - XS3
     * - ``src_us_3_2_48t``
       - 3/2
       - 48
-      - 32 kHz to 48 kHz, 16 kHz to 24 kHz
+      - 32 kHz to 48 kHz
       - XS3
 
 The 96 and 48 tap functions always use the VPU. ``SRC_USE_VPU`` selects the VPU (the XS3 default) or the
@@ -362,9 +362,8 @@ Fixed factor of 3/2, 48 taps
 ============================
 
 The 48 tap SRCs use fewer cycles and less memory than the 96 tap SRCs, with a narrower passband. The
-filter runs at 96 kHz, or 48 kHz for conversion between 24 kHz and 16 kHz. For 48 kHz and 32 kHz, its
-gain is -1.9 dB at 14 kHz and -9.2 dB at 16 kHz. The filter specification is shown in
-:numref:`src_3_2_48t_filter`.
+filter runs at 96 kHz. Its gain is -1.9 dB at 14 kHz and -9.2 dB at 16 kHz. The filter specification
+is shown in :numref:`src_3_2_48t_filter`.
 
 .. _src_3_2_48t_filter:
 .. list-table:: Fixed Factor of 3/2 Voice 48 tap VPU SRC characteristics
